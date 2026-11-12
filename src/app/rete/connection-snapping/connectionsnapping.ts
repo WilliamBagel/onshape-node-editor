@@ -215,4 +215,22 @@ export function useConnectionSnapping(
 
         return context;
     });
+
+    /**
+     * Escape cancels a wire drag that is in flight. Without this the pseudo
+     * connection lived until the pointer was released: the area container kept
+     * `pseudo-connection-active` while the user had already abandoned the drag.
+     * `drop()` routes through the flow's cancel path — it unmounts the pseudo
+     * connection, clears the current flow and emits `connectiondrop` (handled
+     * above), so the next pointerup is a no-op and the next drag starts clean.
+     * The listener lives as long as the editor, which is one per document.
+     */
+    const onEscapeKeydown = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || connection.active == null) return;
+        event.preventDefault();
+        connection.drop();
+        connection.active = null;
+        connection.pointerSnapped = false;
+    };
+    document.addEventListener('keydown', onEscapeKeydown);
 }

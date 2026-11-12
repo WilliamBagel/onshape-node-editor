@@ -18,7 +18,13 @@ import SvgIcon from './SvgIcon.vue'
 /* ── Props ─────────────────────────────────────────────────────── */
 defineProps<{
   /** Display name of the currently active graph */
-  graphName?: string
+  graphName?: string;
+  /**
+   * Live binding for the Search actions command (`bindings.actionPalette`).
+   * Rendered as the keycap; omitted falls back to the registry default (F3).
+   * Hard-coding 'F3' here meant a rebind left the chip advertising the old key.
+   */
+  searchShortcut?: string;
 }>()
 
 /* ── Emits ─────────────────────────────────────────────────────── */
@@ -55,7 +61,7 @@ const hoveredButton = ref<'search' | null>(null)
           @click="emit('search')">
           <SvgIcon href="#svg-icon-search" :size="14" aria-label="Search" />
           <span class="btn-label">Search</span>
-          <kbd class="btn-keycap">F3</kbd>
+          <kbd class="btn-keycap">{{ searchShortcut ?? 'F3' }}</kbd>
         </button>
       </div>
 

@@ -8,7 +8,7 @@
     <div ref="panel" class="actions" role="dialog" aria-modal="true" aria-label="Search actions" @keydown="onPanelKeydown">
       <div class="actions-header">
         <h2 class="actions-title">Search actions</h2>
-        <span class="actions-keycap">F3</span>
+        <span class="actions-keycap">{{ bindings.actionPalette ?? ACTION_PALETTE_SHORTCUT }}</span>
       </div>
       <input
         ref="search"
@@ -208,8 +208,8 @@ function onPanelKeydown(event: KeyboardEvent) {
   }
 }
 
-// Referenced so the template keycap stays in sync with the registry shortcut.
-void ACTION_PALETTE_SHORTCUT
+// ACTION_PALETTE_SHORTCUT is the fallback for the header keycap above; the live
+// binding comes from `bindings`, so a rebind updates this chip too.
 </script>
 
 <style scoped>

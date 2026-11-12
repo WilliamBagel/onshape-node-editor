@@ -1,5 +1,16 @@
+/*
+ * The canvas keeps text unselectable: dragging a node must never smear a
+ * selection across labels. Reading panes opt back in — the documentation body
+ * and the build log hold text the user is meant to read and copy, and
+ * inheriting `none` made a Range selection there collapse to nothing.
+ */
 body {
     user-select: none;
+}
+
+.docs-body,
+.log-body {
+    user-select: text;
 }
 
 /*

@@ -98,7 +98,7 @@ export const COMMANDS: readonly CommandDefinition[] = [
     { id: 'open', label: 'Open', description: 'Pick and load a saved graph.', defaultCombo: 'Ctrl+O' },
     { id: 'settings', label: 'Settings', description: 'Open this settings dialog.', defaultCombo: 'Ctrl+,' },
     { id: 'fitView', label: 'Fit view', description: 'Zoom the canvas to fit all nodes.', defaultCombo: 'Ctrl+0' },
-    { id: 'deleteSelected', label: 'Delete selected nodes', description: 'Remove the currently selected nodes from the canvas.', defaultCombo: 'Delete' },
+    { id: 'deleteSelected', label: 'Delete selected nodes', description: 'Remove the currently selected nodes from the canvas. Backspace deletes too.', defaultCombo: 'Delete' },
     { id: 'copy', label: 'Copy', description: 'Copy the selected nodes and the wires between them.', defaultCombo: 'Ctrl+C' },
     { id: 'paste', label: 'Paste', description: 'Paste the copied nodes with fresh ids, offset from the originals.', defaultCombo: 'Ctrl+V' },
     { id: 'createFrame', label: 'Frame selected nodes', description: 'Wrap the selected nodes in a grouping frame (#13).', defaultCombo: 'Ctrl+G' },
@@ -361,6 +361,13 @@ export class EditorSettingsStore {
 /** The one live store: browser storage when available, memory otherwise. */
 export const editorSettings = new EditorSettingsStore(browserStorage() ?? new MemoryStorage());
 
+/**
+ * Keys that mean "delete". Backspace is the delete key on macOS keyboards, so
+ * both are honoured for `deleteSelected` without forcing a rebind — an explicit
+ * binding for either key still wins (the loop in `matchCommand` runs first).
+ */
+export const DELETE_KEYS = ['Delete', 'Backspace'] as const;
+
 /** Which command (if any) a keyboard event triggers, or null. Typing targets never match. */
 export function matchCommand(
     event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; shiftKey?: boolean },
@@ -373,6 +380,8 @@ export function matchCommand(
     for (const cmd of COMMANDS) {
         if (bindings[cmd.id] === combo) return cmd.id;
     }
+    const isDeleteKey = (value: string) => (DELETE_KEYS as readonly string[]).includes(value);
+    if (isDeleteKey(combo) && isDeleteKey(bindings.deleteSelected)) return 'deleteSelected';
     return null;
 }
 

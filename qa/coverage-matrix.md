@@ -77,26 +77,28 @@ Two questions this answers:
 Not fixed, deliberately: `explore:ui`'s listeners are recorded but not asserted
 (advisory by design), and `verify:ui` is a CDP dev tool that no workflow runs.
 
-## 4. Product gaps recorded, not fixed
+## 4. Product gaps found by this harness — fixed
 
-`qa/known-defects.json` registers 6 defects covering 12 `qa:keyboard` labels.
-They are printed as `KNOWN`, recorded in `report.json`, and **fail the run the
-moment they start passing** (`stale known-defect entry`), so they cannot rot.
-Product code was not touched — each is the repository owner's call:
+`qa:keyboard` measured six product defects on `master` @ `6fc5f6c`. Each was
+recorded in `qa/known-defects.json` and asserted through `reporter.defect()`
+(prints `KNOWN`, fails the run the moment it starts passing), which is how the
+fixes were confirmed: with the fixes in place the registry fired
+`stale known-defect entry` for all twelve labels, so the entries were removed and
+the run is green again at 38/38 with an empty registry.
 
-| id | area | symptom |
-|---|---|---|
-| `docs-text-not-selectable` | docs panel | `common.css:2` sets `body { user-select: none }` and `.docs-body` never opts in; API signatures cannot be selected or copied |
-| `backspace-does-not-delete` | keybindings | `Delete` deletes the selected node, `Backspace` does nothing (no `Backspace` reference anywhere in `src/app`) |
-| `escape-does-not-cancel-wire-drag` | wire drag UX | Escape leaves `pseudo-connection-active` until mouse-up; the deeper stuck-`currentFlow` bug does not reproduce on master (the next drag works), so this is UX, and the intended behaviour needs confirming |
-| `keycap-chips-ignore-rebinding` | settings | rebinding "Search actions" works (Ctrl+K opens the palette) but every displayed chip still reads F3 |
-| `context-menu-category-no-haspopup` | context menu a11y | the "Math" category row has no `aria-haspopup` |
-| `math-toggle-a11y` | math node a11y | the collapse button is a glyph with a `title`: no label, no `aria-expanded`, no focus ring |
+| id | area | symptom on master | fix |
+|---|---|---|---|
+| `docs-text-not-selectable` | docs panel | `common.css` set `body { user-select: none }` and `.docs-body` never opted out, so a Range selection in the docs body was empty and could not be copied | reading panes (`.docs-body`, `.log-body`) opt back in |
+| `backspace-does-not-delete` | keybindings | `Delete` deleted the selected node, `Backspace` did nothing (no `Backspace` reference anywhere in `src/app`) | `DELETE_KEYS` + a `matchCommand` fallback, unless a command is explicitly bound to that key; typing targets still never match |
+| `escape-does-not-cancel-wire-drag` | wire drag UX | Escape left `pseudo-connection-active` on `main.rete` until mouse-up | an Escape keydown with a live pseudo connection calls `ConnectionPlugin.drop()`, which unmounts it, clears the flow and emits `connectiondrop` |
+| `keycap-chips-ignore-rebinding` | settings | rebinding "Search actions" to Ctrl+K worked, but every chip still read F3 | the bindings read is now reactive state fed by `editorSettings.subscribe()`, the bottom bar takes a `searchShortcut` prop, and the palette header renders the live binding |
+| `context-menu-category-no-haspopup` | context menu a11y | the "Math" category row never advertised its submenu | `aria-haspopup="menu"` on rows with subitems |
+| `math-toggle-a11y` | math node a11y | collapse button was a glyph with a `title`: no label, no `aria-expanded`, no focus ring | `aria-label`, `aria-expanded`, `data-testid` and a `:focus-visible` 2px ring |
 
 `qa:keyboard` also records 10 `[Vue warn]: Missing required prop: "width"/"height"`
 warnings for `MathExpressionNodeView` (rete-vue-plugin never passes them). They
 are ignored by that harness's `assertClean` and left as a code smell to fix at
-the source rather than a registered defect.
+the source rather than registered as a defect.
 
 ## 5. Evidence
 

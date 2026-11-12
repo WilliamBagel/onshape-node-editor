@@ -14,6 +14,9 @@
       <button
         type="button"
         class="math-toggle"
+        data-testid="math-toggle"
+        :aria-label="data.collapsed ? 'Expand math expression' : 'Collapse math expression'"
+        :aria-expanded="data.collapsed ? 'false' : 'true'"
         :title="data.collapsed ? 'Expand math expression' : 'Collapse math expression'"
         @click="toggleCollapse"
         @pointerdown.stop
@@ -387,6 +390,15 @@ export default defineComponent({
   border: none;
   cursor: pointer;
   color: var(--text-secondary);
+}
+
+/* Keyboard-only ring (never on mouse click), like every other control:
+ * 2px steel on the white card. The glyph button had no outline of its own,
+ * so a keyboard user could not see where focus was. */
+.math-toggle:focus-visible {
+  outline: 2px solid var(--accent-steel);
+  outline-offset: 1px;
+  border-radius: 2px;
 }
 
 /* Return socket row: top-right, outside the collapsible body, so the port is

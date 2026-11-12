@@ -1,17 +1,18 @@
 {
-  "$comment": "Defects the permanent QA harness detects and reports but does not fail CI on while the owning card is open. Every entry must name the exact check labels that reproduce it: an entry whose checks start passing FAILS the run (stale entry), and a failing check that is not listed here FAILS the run (no silent masking). Owner = the card that must fix the product, not the harness. Consumed by qa/harness/lib/report.mjs (reporter.defect).",
+  "$comment": "Defects the permanent QA harness detects and reports but does not fail CI on while the owning card is open. Every entry must name the exact check labels that reproduce it: an entry whose checks start passing FAILS the run (stale entry), and a failing check that is not listed here FAILS the run (no silent masking). Owner = the card that must fix the product, not the harness. Consumed by qa/harness/lib/report.mjs (reporter.defect). Entries are removed once their product fix lands; a fix that makes a registered label pass is caught immediately as a 'stale known-defect entry' failure (that is how the six below were confirmed).",
   "$struck": {
     "id": "math-return-wire-drop",
     "removed": "2026-11-11",
     "why": "Stale. Verified fixed on master 6fc5f6c by 04fdb27: qa:math-field wires a quantity producer into a math consumer with a real pointer drag and passes 50/50, and the same drag broken deliberately makes it fail. The interrupted harness branch (base 0545ccf) still carried this entry; master needs none."
   },
-  "defects": [
+  "defects": [],
+  "$fixed": [
     {
       "id": "docs-text-not-selectable",
       "area": "documentation panel",
-      "owner": "documentation panel (product)",
-      "symptom": "src/app/common.css:2 sets body { user-select: none } and .docs-body never opts back in, so getComputedStyle(.docs-body).userSelect === 'none' and a user cannot select or copy an API signature out of the docs panel.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/common.css: the canvas opt-out stays on body, reading panes (.docs-body, .log-body) opt back in with user-select: text; the Range selection in the docs body is non-empty again and survives Ctrl+C.",
       "labels": [
         "documentation text can be selected (reading panes opt out of user-select: none)",
         "the text selection survives Ctrl+C"
@@ -20,9 +21,9 @@
     {
       "id": "backspace-does-not-delete",
       "area": "editor keybindings",
-      "owner": "regression sweep (key handling)",
-      "symptom": "Delete deletes the selected node; Backspace does not (grep for 'Backspace' in src/app returns nothing outside vendor CSS; editorSettings has a single deleteSelected: 'Delete' binding). On macOS keyboards Backspace is the delete key users press.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/ui/editorSettings.ts: DELETE_KEYS = ['Delete','Backspace'] and matchCommand() falls back to deleteSelected when either key is pressed, unless a command is explicitly bound to that key (typing targets still never match). Unit-tested.",
       "labels": [
         "Backspace removes the selected node (macOS delete key)"
       ]
@@ -30,9 +31,9 @@
     {
       "id": "escape-does-not-cancel-wire-drag",
       "area": "wire dragging",
-      "owner": "design decision (wire drag UX)",
-      "symptom": "Pressing Escape while a wire drag is in flight leaves main.rete with pseudo-connection-active until the pointer is released. The deeper bug the previous session chased (a stuck rete currentFlow swallowing later socket presses) does not reproduce on master: after mouse-up a new drag starts, so this is a UX gap, not data loss. Confirm the intended behaviour before fixing.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/rete/connection-snapping/connectionsnapping.ts: an Escape keydown with a pseudo connection live calls ConnectionPlugin.drop() (unmounts the pseudo connection, clears the flow, emits connectiondrop which removes pseudo-connection-active); the following pointerup is a no-op and the next drag starts clean.",
       "labels": [
         "Escape cancels the wire drag in flight"
       ]
@@ -40,9 +41,9 @@
     {
       "id": "keycap-chips-ignore-rebinding",
       "area": "settings / shortcut chips",
-      "owner": "settings dialog (product)",
-      "symptom": "The settings dialog captures a new binding for 'Search actions' (Ctrl+K) but every chip that displays it keeps showing F3: the bottom bar .btn-keycap, the action palette header, and the 'Search actions' row. The binding itself does take effect (Ctrl+K opens the palette, F3 stops working), so only the displayed shortcut is stale.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/App.vue: the bindings computed never invalidated (framework-free store), so it is now data fed by editorSettings.subscribe(); BottomBar takes a searchShortcut prop and ActionPalette's header renders bindings.actionPalette instead of a hard-coded 'F3'.",
       "labels": [
         "the bottom-bar keycap updates to the new binding",
         "the palette header keycap shows the live binding",
@@ -52,9 +53,9 @@
     {
       "id": "context-menu-category-no-haspopup",
       "area": "context menu a11y",
-      "owner": "context menu (product)",
-      "symptom": "A category row that opens a submenu ('Math') has no aria-haspopup attribute, so a screen reader cannot tell it expands. Rows do have accessible names.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/customization/EditorContextMenu.vue: category rows get :aria-haspopup=\"'menu'\" when they have subitems.",
       "labels": [
         "a category row advertises its submenu (aria-haspopup)"
       ]
@@ -62,9 +63,9 @@
     {
       "id": "math-toggle-a11y",
       "area": "math node a11y",
-      "owner": "math node card (product)",
-      "symptom": "The math node's collapse button is <button class=\"math-toggle\"> with a title and a glyph only: no data-testid, no aria-label, no aria-expanded, and no :focus-visible ring (asserted as outline solid/2px, so a UA default outline does not satisfy it). Screen readers announce the raw glyph and never learn the expanded state.",
       "firstSeen": "2026-11-11",
+      "fixed": "2026-11-11",
+      "how": "src/app/customization/MathExpressionNodeView.vue: the collapse button gained data-testid, a live aria-label, aria-expanded and a :focus-visible 2px ring.",
       "labels": [
         "the math collapse button has an accessible name (not the glyph)",
         "the math collapse button exposes aria-expanded",

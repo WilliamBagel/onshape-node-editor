@@ -178,6 +178,11 @@ Every harness owes these four things. `qa/coverage-matrix.md` records which
 harness covers which feature and which step runs it; re-read it before adding
 coverage, so a feature is not silently uncovered.
 
+Current state: `qa/known-defects.json` is **empty**. The six product defects the
+keyboard harness measured were fixed (see `qa/coverage-matrix.md` §4), and the
+registry is the mechanism that proved it — the stale-entry guard failed the run
+for all twelve labels the moment they started passing.
+
 1. **Resolve the app through `lib/dev-server.mjs`.** `ensureServer({ port, label })`
    (or `assertOwnServer(url, …)` if the harness needs its own boot logic) — never
    read `QA_URL` yourself. With `QA_URL` set, the server is asked `/__qa-identity`

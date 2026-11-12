@@ -23,6 +23,7 @@
       <div v-for="item in items" :key="item.key" class="block"
         :class="{ hasSubitems: hasChildren(item), 'block--active': item.key === activeKey, 'block--section-start': item.sectionStart }"
         role="menuitem" :id="`cm-${item.key}`" tabindex="-1"
+        :aria-haspopup="hasChildren(item) ? 'menu' : undefined"
         :aria-expanded="hasChildren(item) ? openKey === item.key : undefined"
         @mouseenter="activeKey = item.key" @focus="activeKey = item.key"
         @click.stop="activate(item)">

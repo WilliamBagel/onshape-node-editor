@@ -211,6 +211,23 @@ describe('editorSettings: combo normalisation and matching', () => {
     expect(matchCommand({ key: 'b', ctrlKey: true }, { tagName: 'DIV', isContentEditable: true }, bindings)).toBeNull();
   });
 
+  it('treats Backspace as Delete for the delete command (macOS keyboards)', () => {
+    const bindings = { ...DEFAULT_BINDINGS };
+    expect(matchCommand({ key: 'Backspace' }, null, bindings)).toBe('deleteSelected');
+    // Symmetric: rebinding the command to Backspace makes Delete work too.
+    const rebound = { ...DEFAULT_BINDINGS, deleteSelected: 'Backspace' };
+    expect(matchCommand({ key: 'Delete' }, null, rebound)).toBe('deleteSelected');
+    // An explicit binding for the key still wins over the alias.
+    const hijacked = { ...DEFAULT_BINDINGS, actionPalette: 'Backspace' };
+    expect(matchCommand({ key: 'Backspace' }, null, hijacked)).toBe('actionPalette');
+    // Rebound away: neither key is a delete shortcut any more.
+    const moved = { ...DEFAULT_BINDINGS, deleteSelected: 'Ctrl+Shift+D' };
+    expect(matchCommand({ key: 'Backspace' }, null, moved)).toBeNull();
+    expect(matchCommand({ key: 'Delete' }, null, moved)).toBeNull();
+    // Never while typing: Backspace is an editing key first.
+    expect(matchCommand({ key: 'Backspace' }, { tagName: 'INPUT' }, bindings)).toBeNull();
+  });
+
   it('defaults Add node to Shift+A', () => {
     expect(DEFAULT_BINDINGS.addNode).toBe('Shift+A');
     expect(COMMANDS.find((c) => c.id === 'addNode')?.defaultCombo).toBe('Shift+A');

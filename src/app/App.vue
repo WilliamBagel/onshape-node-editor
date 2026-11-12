@@ -29,7 +29,7 @@ import FeatureConfigPanel from './components/FeatureConfigPanel.vue';
 import type { DefineFeatureState } from './rete/nodes/definefeaturenode';
 import { buildPaletteInsertables, type PaletteInsertable } from './rete/catalog-node-factory';
 import { canDispatchAction } from './ui/actionPalette';
-import type { CommandId } from './ui/editorSettings';
+import type { CommandId, ShortcutBindings } from './ui/editorSettings';
 import { defaultCatalog } from './onshape/catalog/spec-catalog';
 import type { DebugNodeSource, DebugSelection, EvalFeatureScriptApiLike } from './onshape-utils/evalfeaturescript';
 import { selectedNodeIds } from './rete/modified-rete/connection-raise';
@@ -135,6 +135,17 @@ export default defineComponent({
       docsTopic: undefined as string | undefined,
       /** Documentation: unsubscribe for the node help request bus. */
       docHelpUnsubscribe: null as (() => void) | null,
+      /**
+       * #73: live shortcut bindings for the keycap chips (bottom bar, action
+       * palette header and rows). This must be *reactive state fed by a
+       * subscription*: `editorSettings` is a framework-free store, so a
+       * `computed` reading `getBindings()` never invalidates and every chip
+       * kept showing the binding it had at first render — the rebind itself
+       * worked, only the display was stale (#91).
+       */
+      bindings: editorSettings.getBindings() as ShortcutBindings,
+      /** Unsubscribe for the settings store subscription above. */
+      settingsUnsubscribe: null as (() => void) | null,
       catalogEntries: defaultCatalog.entries
     }
   },
@@ -166,10 +177,6 @@ export default defineComponent({
       const target = this.debugTarget;
       return target != null && target.wvm === 'm' ? target.wvmid : null;
     },
-    /** #73: live shortcut bindings for the action palette keycaps. */
-    bindings() {
-      return editorSettings.getBindings();
-    },
     /** #73: the full insertable catalog for the node palette. */
     paletteInsertables(): PaletteInsertable[] {
       return buildPaletteInsertables(this.catalogEntries, this.paletteGroupDefs);
@@ -199,6 +206,12 @@ export default defineComponent({
   },
   async mounted() {
     window.addEventListener('keydown', this.onShortcutKeydown);
+    // #91: keep the shortcut chips live. The store notifies on every persisted
+    // change (rebind, reset, reset-all), so the bottom bar and palette re-render
+    // with the new key instead of the one they were first rendered with.
+    this.settingsUnsubscribe = editorSettings.subscribe(() => {
+      this.bindings = editorSettings.getBindings();
+    });
     // Documentation: node cards request their topic through a small
     // module-level bus (they are rendered by rete, not as App children).
     this.docHelpUnsubscribe = onDocHelp((request: DocHelpRequest) => this.openDocs(request));
@@ -237,6 +250,8 @@ export default defineComponent({
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onShortcutKeydown);
+    this.settingsUnsubscribe?.();
+    this.settingsUnsubscribe = null;
     this.docHelpUnsubscribe?.();
     this.docHelpUnsubscribe = null;
   },
@@ -775,7 +790,7 @@ export default defineComponent({
     @remove-param="onFeatureParamRemove"
     @close="closeFeatureConfigPanel"
   />
-  <BottomBar :graph-name="graphName" @search="runSearch" />
+  <BottomBar :graph-name="graphName" :search-shortcut="bindings.actionPalette" @search="runSearch" />
   <LogPanel :store="logStore" />
   <DocumentationPanel
     :open="docsOpen"
