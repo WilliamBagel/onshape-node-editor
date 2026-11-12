@@ -26,9 +26,14 @@
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { attachHealth } from './lib/health.mjs';
+import { assertOwnServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_URL ?? 'http://127.0.0.1:5222/onshape-node-editor/';
 const PORT = '5222';
+// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
+await assertOwnServer(URL, { label: 'collapsed-grid', port: 5222, explicit: process.env.QA_URL != null });
+
 const OUT = 'tmp/qa-runs/collapsed-grid/';
 const MAX_ROWS = 3;
 const ROW_HEIGHT = 14;
@@ -95,6 +100,8 @@ const browser = await chromium.launch({
     args: ['--no-sandbox'],
 });
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+// Attach before the first navigation so a boot-time exception is captured.
+const health = attachHealth(page);
 const shot = (name) => page.screenshot({ path: `${OUT}${name}.png` });
 
 try {
@@ -453,6 +460,7 @@ try {
             2,
         ),
     );
+    health.report(check);
     console.log(JSON.stringify({ checks: checks.length, failed: failures, outputs: outputNode.outputs, inputs: chamfer.inputs }, null, 2));
 } catch (error) {
     failures.push(`harness error: ${error.message}`);

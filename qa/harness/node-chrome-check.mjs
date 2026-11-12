@@ -9,9 +9,15 @@
 // the worktree) then: node scripts/qa-nodechrome-probe.mjs
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { attachHealth } from './lib/health.mjs';
+import { ensureServer } from './lib/dev-server.mjs';
 const failures = [];
 
-const URL = process.env.QA_URL ?? 'http://127.0.0.1:5199/onshape-node-editor/';
+// Resolve the served app: with QA_URL set this validates that the server is
+// serving THIS worktree (and refuses otherwise); without it, port 5199 is
+// reclaimed and a dev server for this worktree is started.
+const server = await ensureServer({ port: 5199, label: 'node-chrome' });
+const URL = process.env.QA_URL ?? server.url;
 const OUT = 'tmp/qa-runs/node-chrome/';
 mkdirSync(OUT, { recursive: true });
 
@@ -22,6 +28,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 const results = {};
+const health = attachHealth(page);
 const shot = async (name) => page.screenshot({ path: `${OUT}${name}.png` });
 
 await page.goto(URL, { waitUntil: 'networkidle' });
@@ -218,6 +225,8 @@ if (!results.collapsed?.inCol || results.collapsed.inCol.columns < 2) fail('coll
 if (!results.collapsed?.outCol || results.collapsed.outCol.direction !== 'rtl') fail('collapsed output columns do not grow leftwards');
 if (!results.collapsed?.strip || results.collapsed.strip.h > 52) fail(`collapsed strip height ${results.collapsed?.strip?.h}px > 52`);
 if (!selected || !/connection-node-selected/.test(selected.cls) || Number(selected.z) <= -5) fail(`selected connection not raised: ${JSON.stringify(selected)}`);
+if (health.consoleErrors.length) fail(`console errors: ${health.consoleErrors.slice(0, 3).join(' | ')}`);
+if (health.pageErrors.length) fail(`page errors: ${health.pageErrors.slice(0, 3).join(' | ')}`);
 results.failures = failures;
 writeFileSync(`${OUT}results.json`, JSON.stringify(results, null, 2));
 console.log(JSON.stringify(results.summary, null, 2));

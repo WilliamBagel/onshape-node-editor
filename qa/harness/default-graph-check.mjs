@@ -18,8 +18,10 @@
 //   pnpm run qa:default-graph                       (or QA_URL=... node qa/harness/default-graph-check.mjs)
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { ensureServer } from './lib/dev-server.mjs';
 
-const URL = process.env.QA_URL ?? 'http://127.0.0.1:5212/onshape-node-editor/';
+const server = await ensureServer({ port: 5212, label: 'default-graph' });
+const URL = process.env.QA_URL ?? server.url;
 const OUT = 'tmp/qa-runs/default-graph/';
 mkdirSync(OUT, { recursive: true });
 

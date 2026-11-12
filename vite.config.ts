@@ -22,6 +22,33 @@ const outDirRelativeToRoot = path.relative(appRoot, distApp)
 // from cad.onshape.com at runtime. index.html loads onshape/icons.svg with
 // fetch() and injects it (see src/app/index.html); baseapp.initDev() links
 // the three CSS files from ./onshape/ (already correct in dev, now in prod too).
+// QA harness identity (#harness-audit): a harness must be able to prove WHICH
+// checkout a server is serving before it reports a result. Vite's
+// `server.fs.allow` spans the whole pnpm workspace, which contains
+// `.worktrees/`, so a foreign worktree's server answers 200 for this tree's
+// files and a `/@fs` probe cannot tell two checkouts apart (measured) — a
+// harness pointed at another worktree's server then reports THIS tree's
+// verdict from another tree's code. This endpoint answers with the repo root
+// the server was started from; the harness lib refuses anything but its own.
+// Registered for both `vite` (dev) and `vite preview` (built artifacts).
+function qaIdentity() {
+  const payload = JSON.stringify({ root: repoRoot, app: appRoot });
+  const handler = (req: any, res: any, next: any) => {
+    // Match by suffix: whether the base middleware has stripped
+    // `/onshape-node-editor` or not, this stays reachable.
+    const pathname = String(req.url ?? '').split('?')[0];
+    if (!pathname.endsWith('/__qa-identity')) return next();
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('cache-control', 'no-store');
+    res.end(payload);
+  };
+  return {
+    name: 'qa-identity',
+    configureServer(server: any) { server.middlewares.use(handler); },
+    configurePreviewServer(server: any) { server.middlewares.use(handler); },
+  };
+}
+
 function copyOnshapeAssets() {
   return {
     name: 'copy-onshape-assets',
@@ -59,6 +86,7 @@ export default defineConfig({
     vueDevTools(),
     svgr(),
     copyOnshapeAssets(),
+    qaIdentity(),
   ],
   build: {
     outDir: outDirRelativeToRoot, // will resolve to ../../dist/app when root=src/app

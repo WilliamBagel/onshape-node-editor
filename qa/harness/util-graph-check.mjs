@@ -7,6 +7,14 @@
 //   math      — a math return type propagates through wires drawn in either
 //               order, follows the first producer, falls back to the next when
 //               it is removed, and cascades after a source edit.
+//
+//               Those wires are created through `editor.addConnection()`, NOT
+//               by a pointer drag — the labels say "via editor API" for that
+//               reason. Measured: with the math sockets' TranslateLock removed
+//               (breaking the real drag completely, so qa:math-field fails 11
+//               checks) this harness still reported OK 29/29. Real-interaction
+//               wiring is qa:math-field's job; do not read these as coverage of
+//               the drag.
 //   clipboard — custom-feature parameters survive copy/paste; frames are not
 //               copied so a pasted child is ungrouped; a group instance keeps
 //               its definition; a pasted node can be deleted without leaving
@@ -24,8 +32,12 @@
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { assertOwnServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_UTIL_URL ?? 'http://127.0.0.1:5243/onshape-node-editor/';
+// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
+await assertOwnServer(URL, { label: 'util-graph', port: 5243, explicit: process.env.QA_UTIL_URL != null });
+
 const PORT = '5243';
 const OUT = 'tmp/qa-runs/util-graph/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -210,22 +222,22 @@ try {
         return { before, downstreamOnly, afterUpstream, afterSecond, afterFirstRemoved, afterAllRemoved, afterSourceEdit,
             ids: { source: source.id, middle: middle.id, last: last.id } };
     });
-    check('math: an untyped upstream leaves the downstream variable unbound',
+    check('math (via editor API): an untyped upstream leaves the downstream variable unbound',
         math.before.last == null && math.downstreamOnly.last == null,
         JSON.stringify({ before: math.before, downstreamOnly: math.downstreamOnly }));
-    check('math: connecting upstream after downstream retypes the whole chain',
+    check('math (via editor API): connecting upstream after downstream retypes the whole chain',
         math.afterUpstream.middle?.name === 'ValueWithUnits' && math.afterUpstream.last?.name === 'ValueWithUnits',
         JSON.stringify(math.afterUpstream));
-    check('math: a second producer does not override the first',
+    check('math (via editor API): a second producer does not override the first',
         math.afterSecond.middle?.name === 'ValueWithUnits' && math.afterSecond.last?.name === 'ValueWithUnits',
         JSON.stringify(math.afterSecond));
-    check('math: removing the first producer falls back to the next',
+    check('math (via editor API): removing the first producer falls back to the next',
         math.afterFirstRemoved.middle?.name === 'number' && math.afterFirstRemoved.last?.name === 'number',
         JSON.stringify(math.afterFirstRemoved));
-    check('math: removing the last producer reverts the chain to unknown',
+    check('math (via editor API): removing the last producer reverts the chain to unknown',
         math.afterAllRemoved.middle == null && math.afterAllRemoved.last == null,
         JSON.stringify(math.afterAllRemoved));
-    check('math: a source edit retypes downstream consumers',
+    check('math (via editor API): a source edit retypes downstream consumers',
         math.afterSourceEdit.middle?.name === 'number' && math.afterSourceEdit.last?.name === 'number',
         JSON.stringify(math.afterSourceEdit));
 

@@ -172,9 +172,47 @@ prompt: qa/review/visual-review-prompt.md
 
 It returns confirmed / not-reproduced / unclear per issue with pixel evidence.
 
+## Harness contract
+
+Every harness owes these four things. `qa/coverage-matrix.md` records which
+harness covers which feature and which step runs it; re-read it before adding
+coverage, so a feature is not silently uncovered.
+
+1. **Resolve the app through `lib/dev-server.mjs`.** `ensureServer({ port, label })`
+   (or `assertOwnServer(url, …)` if the harness needs its own boot logic) — never
+   read `QA_URL` yourself. With `QA_URL` set, the server is asked `/__qa-identity`
+   (registered in `vite.config.ts` for both `vite` and `vite preview`) and the run
+   is refused unless it serves *this* worktree; with `QA_URL` unset, the port is
+   reclaimed and a dev server for this worktree is started. `QA_ALLOW_UNVERIFIED=1`
+   overrides the refusal for deliberate cross-checks. Reason: a harness pointed at
+   a sibling worktree's server reports *this* worktree's verdict from *another*
+   worktree's code — measured, it passes.
+2. **Assert page health.** `reporter.watch(page)` + `reporter.assertClean()`, or
+   `attachHealth(page).report(check)` in a harness that keeps its own `check()`.
+   Attach before the first navigation. A harness that measures geometry or
+   contrast passes happily while the page throws: four CI-gating harnesses used
+   to listen to neither `console` nor `pageerror`.
+3. **Drive the UI with real input.** If a check can only be written against
+   `window.editor`, say so in the label (`math (via editor API): …`). An
+   API-driven check is not coverage of the drag it stands in for — measured: with
+   the math drag completely broken, the API-driven harness still reported OK.
+4. **Register a gap, never widen an assertion.** A defect you expect to fail goes
+   in `qa/known-defects.json` with its exact labels, and is asserted with
+   `reporter.defect(label, …)`. It then prints `KNOWN`, is recorded in
+   `report.json`, and **fails the run** once it starts passing, so the entry
+   cannot rot. Registering it against a `check()` call does not work: staleness is
+   only evaluated on `defect()`.
+
 ## CI/CD
 
-- `ci.yml` check job: builds the dashboard and runs `dashboard.smoke.mjs`.
+- `ci.yml` check job: `pnpm test` (830 node tests) + `pnpm test:ui` (21 files /
+  129 jsdom tests), builds the dashboard and runs `dashboard.smoke.mjs`. The
+  `test:ui` step was missing until 2026-11-12: `pnpm test` uses
+  `vitest.config.ts`, which excludes `src/app/test-utils/**`, so the whole jsdom
+  suite was unenforced.
+- `ci.yml` ui-qa job runs every `qa:*` harness against one dev server on 5173 via
+  `QA_URL`, including `qa:context-menu-audit` and `qa:keyboard` (both were
+  registered in `package.json` but wired into neither workflow until 2026-11-12).
 - `ci.yml` ui-qa job (advisory, retained): explorer -> `tmp/qa-runs/<run_id>`,
   builds dashboard, copies build + `data/report.json` + screenshots/annotated into
   `dist/app/qa/`, uploads `dist/app/qa` + run dir as artifact.

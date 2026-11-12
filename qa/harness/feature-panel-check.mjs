@@ -28,6 +28,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { ensureServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_URL ?? 'http://127.0.0.1:5214/onshape-node-editor/';
 const OUT = 'tmp/qa-runs/feature-panel/';
@@ -42,6 +43,10 @@ function check(name, ok, detail = '') {
 }
 const dialogs = [];
 const CONSOLE = [];
+// Uncaught exceptions are a different class of failure from a console.error:
+// the check below only looked at console errors, so a thrown boot error that
+// never touched console.error passed silently.
+const PAGEERRORS = [];
 
 // rete renders one `.node` element per editor node, but `area.update("node")`
 // destroys/recreates the view and re-appends it, so DOM order is NOT stable.
@@ -130,10 +135,13 @@ async function measureTypePicker(page, pickerTestId) {
 }
 
 async function main() {
+  // Validates QA_URL points at THIS worktree, or boots one on 5214.
+  await ensureServer({ port: 5214, label: 'feature-panel' });
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss().catch(() => {}); });
   page.on('console', (m) => { if (m.type() === 'error') CONSOLE.push(m.text()); });
+  page.on('pageerror', (err) => { PAGEERRORS.push(String(err?.message ?? err)); });
 
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
@@ -358,6 +366,7 @@ async function main() {
   check('5: no "Select a member socket" anywhere', !((await page.locator('body').textContent().catch(() => '')) ?? '').includes('Select a member socket'));
   check('5: no browser dialogs fired', dialogs.length === 0, dialogs.join(' | '));
   check('5: no page console errors', CONSOLE.length === 0, CONSOLE.slice(0, 3).join(' | '));
+  check('5: no uncaught page errors', PAGEERRORS.length === 0, PAGEERRORS.slice(0, 3).join(' | '));
 
   await page.screenshot({ path: path.join(OUT, 'feature-panel-final.png'), fullPage: false }).catch(() => {});
   await browser.close();

@@ -17,11 +17,19 @@
 //   [--url <url>] [--out <dir>]   (QA_URL env also honoured)
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { ensureServer } from './lib/dev-server.mjs';
+import { attachHealth } from './lib/health.mjs';
 import path from 'node:path';
 
 const argv = process.argv.slice(2);
 const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : null; };
-const URL = arg('url') || process.env.QA_URL || 'http://localhost:5199/';
+// The default used to be 'http://localhost:5199/' — wrong host (the other
+// harnesses use 127.0.0.1) and missing the '/onshape-node-editor/' base, so the
+// documented `pnpm qa:search-menus` died on ERR_CONNECTION_REFUSED before any
+// check ran. Port 5199 is owned here as well, so a standalone run boots the
+// worktree's own server instead of demanding one.
+const server = await ensureServer({ port: 5199, label: 'search-menus' });
+const URL = arg('url') || process.env.QA_URL || server.url;
 const OUT = path.resolve(arg('out') || 'tmp/qa-runs/search-menus');
 mkdirSync(OUT, { recursive: true });
 
@@ -106,6 +114,7 @@ const measureSource = `({ listSel, activeSel, parts }) => {
 
 const browser = await chromium.launch({ executablePath: findChrome(), args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const health = attachHealth(page);
 await page.goto(URL, { waitUntil: 'load' });
 await sleep(2500);
 
@@ -432,6 +441,7 @@ check('Toolbar ring: Run focus-visible outline 2px solid steel',
   JSON.stringify(ring));
 check('Toolbar ring: focused differs from unfocused', ringUnfocused === 'none' && ring?.fs !== ringUnfocused);
 
+health.report(check);
 report.results = results;
 report.passed = results.every((r) => r.ok);
 writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));

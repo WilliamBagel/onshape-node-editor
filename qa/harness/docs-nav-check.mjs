@@ -24,8 +24,15 @@
 //   QA_URL=http://127.0.0.1:5226/onshape-node-editor/ pnpm qa:docs-nav
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { ensureServer } from './lib/dev-server.mjs';
 
-const URL = process.env.QA_URL ?? 'http://127.0.0.1:5226/onshape-node-editor/';
+// Resolve the served app: with QA_URL set this validates that the server serves
+// THIS worktree (and refuses otherwise, see lib/dev-server.mjs); without it,
+// port 5226 is reclaimed and a dev server for this worktree is started — this
+// harness used to require an already-running server and die with a raw
+// ERR_CONNECTION_REFUSED stack when run standalone.
+const server = await ensureServer({ port: 5226, label: 'docs-nav' });
+const URL = process.env.QA_URL ?? server.url;
 const OUT = 'tmp/qa-runs/docs-nav/';
 mkdirSync(OUT, { recursive: true });
 

@@ -1,0 +1,76 @@
+{
+  "$comment": "Defects the permanent QA harness detects and reports but does not fail CI on while the owning card is open. Every entry must name the exact check labels that reproduce it: an entry whose checks start passing FAILS the run (stale entry), and a failing check that is not listed here FAILS the run (no silent masking). Owner = the card that must fix the product, not the harness. Consumed by qa/harness/lib/report.mjs (reporter.defect).",
+  "$struck": {
+    "id": "math-return-wire-drop",
+    "removed": "2026-11-11",
+    "why": "Stale. Verified fixed on master 6fc5f6c by 04fdb27: qa:math-field wires a quantity producer into a math consumer with a real pointer drag and passes 50/50, and the same drag broken deliberately makes it fail. The interrupted harness branch (base 0545ccf) still carried this entry; master needs none."
+  },
+  "defects": [
+    {
+      "id": "docs-text-not-selectable",
+      "area": "documentation panel",
+      "owner": "documentation panel (product)",
+      "symptom": "src/app/common.css:2 sets body { user-select: none } and .docs-body never opts back in, so getComputedStyle(.docs-body).userSelect === 'none' and a user cannot select or copy an API signature out of the docs panel.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "documentation text can be selected (reading panes opt out of user-select: none)",
+        "the text selection survives Ctrl+C"
+      ]
+    },
+    {
+      "id": "backspace-does-not-delete",
+      "area": "editor keybindings",
+      "owner": "regression sweep (key handling)",
+      "symptom": "Delete deletes the selected node; Backspace does not (grep for 'Backspace' in src/app returns nothing outside vendor CSS; editorSettings has a single deleteSelected: 'Delete' binding). On macOS keyboards Backspace is the delete key users press.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "Backspace removes the selected node (macOS delete key)"
+      ]
+    },
+    {
+      "id": "escape-does-not-cancel-wire-drag",
+      "area": "wire dragging",
+      "owner": "design decision (wire drag UX)",
+      "symptom": "Pressing Escape while a wire drag is in flight leaves main.rete with pseudo-connection-active until the pointer is released. The deeper bug the previous session chased (a stuck rete currentFlow swallowing later socket presses) does not reproduce on master: after mouse-up a new drag starts, so this is a UX gap, not data loss. Confirm the intended behaviour before fixing.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "Escape cancels the wire drag in flight"
+      ]
+    },
+    {
+      "id": "keycap-chips-ignore-rebinding",
+      "area": "settings / shortcut chips",
+      "owner": "settings dialog (product)",
+      "symptom": "The settings dialog captures a new binding for 'Search actions' (Ctrl+K) but every chip that displays it keeps showing F3: the bottom bar .btn-keycap, the action palette header, and the 'Search actions' row. The binding itself does take effect (Ctrl+K opens the palette, F3 stops working), so only the displayed shortcut is stale.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "the bottom-bar keycap updates to the new binding",
+        "the palette header keycap shows the live binding",
+        "the Search actions row shows the same live binding"
+      ]
+    },
+    {
+      "id": "context-menu-category-no-haspopup",
+      "area": "context menu a11y",
+      "owner": "context menu (product)",
+      "symptom": "A category row that opens a submenu ('Math') has no aria-haspopup attribute, so a screen reader cannot tell it expands. Rows do have accessible names.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "a category row advertises its submenu (aria-haspopup)"
+      ]
+    },
+    {
+      "id": "math-toggle-a11y",
+      "area": "math node a11y",
+      "owner": "math node card (product)",
+      "symptom": "The math node's collapse button is <button class=\"math-toggle\"> with a title and a glyph only: no data-testid, no aria-label, no aria-expanded, and no :focus-visible ring (asserted as outline solid/2px, so a UA default outline does not satisfy it). Screen readers announce the raw glyph and never learn the expanded state.",
+      "firstSeen": "2026-11-11",
+      "labels": [
+        "the math collapse button has an accessible name (not the glyph)",
+        "the math collapse button exposes aria-expanded",
+        "the math collapse button shows a focus ring when keyboard-focused",
+        "the math collapse button reports the collapsed state"
+      ]
+    }
+  ]
+}

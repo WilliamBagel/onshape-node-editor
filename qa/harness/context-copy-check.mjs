@@ -21,9 +21,13 @@
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { assertOwnServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_URL ?? 'http://127.0.0.1:5231/onshape-node-editor/';
 const PORT = '5231';
+// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
+await assertOwnServer(URL, { label: 'context-copy', port: 5231, explicit: process.env.QA_URL != null });
+
 const OUT = 'tmp/qa-runs/context-copy/';
 const OFFSET = 24;
 

@@ -30,7 +30,11 @@ function findChrome() {
   return null;
 }
 
+import { attachHealth } from './lib/health.mjs';
+import { ensureServer } from './lib/dev-server.mjs';
+
 let browser, page;
+let health = { consoleErrors: [], pageErrors: [] };
 const rel = (p) => path.relative(OUT, p).split(path.sep).join('/');
 async function shot(name) {
   const full = path.join(OUT, 'screenshots', 'actions', name);
@@ -299,12 +303,15 @@ async function checkPaletteDescriptorsAndCase() {
 }
 
 async function main() {
+  // Validates QA_URL points at THIS worktree, or boots one on 5173.
+  await ensureServer({ port: 5173, label: 'defect-checks' });
   const exec = findChrome();
   if (!exec) { console.error('FAIL no Chrome binary; set CHROME_BIN'); process.exit(2); }
   console.log(`defect-checks: browser=${exec} url=${URL} out=${OUT} advisory=${advisory}`);
   browser = await chromium.launch({ executablePath: exec, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   page = await context.newPage();
+  health = attachHealth(page);
   await page.goto(URL, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.node', { timeout: 20000 }).catch(() => {});
   await sleep(1200);
@@ -315,6 +322,18 @@ async function main() {
   await page.waitForSelector('.node', { timeout: 20000 }).catch(() => {});
   await sleep(1000);
   await checkPaletteDescriptorsAndCase();
+
+  // Page health is a defect like any other: an uncaught exception or console
+  // error during the run invalidates the rest of the measurements.
+  if (health.consoleErrors.length || health.pageErrors.length) {
+    await addIssue({
+      title: 'Page reported console errors / uncaught exceptions during the run',
+      severity: 'high', category: 'runtime', area: 'app',
+      description: 'The app logged errors while the checks ran; measurements may be unreliable.',
+      expected: 'no console errors and no uncaught exceptions',
+      actual: `console=[${health.consoleErrors.slice(0, 3).join(' | ')}] page=[${health.pageErrors.slice(0, 3).join(' | ')}]`,
+    });
+  }
 
   const report = {
     schemaVersion: 1, generatedAt: new Date().toISOString(), url: URL, durationMs: Date.now() - startedAt,

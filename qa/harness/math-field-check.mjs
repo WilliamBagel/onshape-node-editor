@@ -25,9 +25,13 @@
 import { chromium } from 'playwright-core';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { assertOwnServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_URL ?? 'http://127.0.0.1:5232/onshape-node-editor/';
 const PORT = '5232';
+// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
+await assertOwnServer(URL, { label: 'math-field', port: 5232, explicit: process.env.QA_URL != null });
+
 const OUT = 'tmp/qa-runs/math-field/';
 const EXPRESSION = 'sqrt(x^2 + y^2) / PI';
 

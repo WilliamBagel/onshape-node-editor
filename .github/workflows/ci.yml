@@ -69,6 +69,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: UI (jsdom) tests
+        run: pnpm run test:ui
+
+
       - name: Dashboard controls smoke test
         run: |
           node --check qa/dashboard/dashboard.smoke.mjs
@@ -145,6 +149,16 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:context-copy
+
+      - name: Context menu interaction audit
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:context-menu-audit
+
+      - name: Keyboard and accessibility check
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:keyboard
 
       - name: Math field check
         env:

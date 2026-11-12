@@ -25,11 +25,16 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { assertOwnServer } from './lib/dev-server.mjs';
+import { attachHealth } from './lib/health.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PORT = 5221;
 const DEFAULT_URL = `http://127.0.0.1:${PORT}/onshape-node-editor/`;
 const URL = process.env.QA_URL ?? DEFAULT_URL;
+// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
+await assertOwnServer(URL, { label: 'build-validation', port: 5221, explicit: process.env.QA_URL != null });
+
 const OUT = 'tmp/qa-runs/build-validation/';
 mkdirSync(OUT, { recursive: true });
 
@@ -95,6 +100,7 @@ async function main() {
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const health = attachHealth(page);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
@@ -171,6 +177,7 @@ async function main() {
       buildCall.resolved ? 'resolved' : buildCall.message);
 
     await page.screenshot({ path: `${OUT}build-validation.png` });
+    check('no console errors', health.consoleErrors.length === 0, health.consoleErrors.slice(0, 3).join(' | ') || 'none');
     check('no page errors', pageErrors.length === 0, pageErrors.join('; ') || 'none');
   } finally {
     await browser.close();

@@ -1,0 +1,405 @@
+#!/usr/bin/env node
+// Keyboard / interaction utility check (qa:keyboard).
+//
+// The UI harnesses exercised clicks and menus; nothing asserted the keyboard
+// and focus plumbing that the new menus, clipboard and math field depend on.
+// Every check here drives the real app with real key presses and reads state
+// back from the live DOM/editor:
+//
+//   1. focus in an input/textarea/select suppresses every command (Delete,
+//      Backspace, Ctrl+B) — a shortcut must never fire while typing;
+//   2. Ctrl+C with a live text selection is left to the browser (copy event not
+//      prevented), and Ctrl+C with no text selection copies the node selection
+//      (copy event prevented);
+//   3. Delete and Backspace both delete the selected node;
+//   4. a repeated keydown (event.repeat) does not run a command twice;
+//   5. Escape cancels an abandoned wire drag and the next drag works again;
+//   6. shortcut chips follow the live binding: rebinding Search actions to
+//      Ctrl+K updates the bottom bar and the palette header, Ctrl+K opens it
+//      and F3 no longer does;
+//   7. accessibility: context-menu rows have accessible names, the action
+//      palette rows expose role=option + aria-selected, and the math node's
+//      collapse button has a name, aria-expanded and a focus ring.
+//
+// Dev server: own port 5237 via qa/harness/lib/dev-server.mjs (reclaims the
+// port, refuses a foreign QA_URL, always cleans up).
+import { chromium } from 'playwright-core';
+import { ensureServer } from './lib/dev-server.mjs';
+import { createReporter } from './lib/report.mjs';
+
+const OUT = 'tmp/qa-runs/keyboard/';
+const server = await ensureServer({ port: 5237, label: 'keyboard' });
+const URL = server.url;
+const reporter = createReporter({ name: 'keyboard-check', outDir: OUT, url: URL });
+const check = (name, ok, detail = '') => reporter.check(name, ok, detail);
+const defect = (name, ok, detail = '') => reporter.defect(name, ok, detail);
+// The a11y/keybinding checks below measure a contract the product does not meet
+// yet (recorded in qa/known-defects.json with the same labels). `defect()`
+// prints KNOWN instead of FAIL and leaves the run green, and it FAILS as
+// 'stale known-defect entry' the moment one of them starts passing — so a fix
+// forces the registry entry to be removed instead of rotting silently.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = (name) => page.screenshot({ path: `${OUT}${name}.png` });
+
+const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',
+    args: ['--no-sandbox'],
+});
+const page = await browser.newPage({ viewport: { width: 1400, height: 950 } });
+reporter.watch(page);
+
+const nodeCount = () => page.evaluate(() => window.editor.getNodes().length);
+const idleCanvas = () => page.evaluate(() => !document.querySelector('main.rete')?.classList.contains('pseudo-connection-active'));
+
+async function reload() {
+    await page.goto(URL, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.querySelectorAll('.node').length >= 4 && window.editor != null, null, { timeout: 30000 });
+    await sleep(700);
+}
+
+/** Click the first node whose title matches, by its header (a real click). */
+async function selectNode(title) {
+    const header = page.locator('.node').filter({ hasText: title }).first().locator('.node-title').first();
+    await header.click();
+    await sleep(250);
+}
+
+/** Open the real Add-node palette and insert a math node. */
+async function addMathNode() {
+    await page.mouse.click(700, 620);
+    await page.keyboard.press('Shift+A');
+    await page.locator('.palette[role="dialog"]').waitFor({ state: 'visible', timeout: 10000 });
+    await page.locator('.palette-search').fill('math');
+    await page.locator('.palette-item', { hasText: 'Math expression' }).first().click();
+    await page.locator('.palette[role="dialog"]').waitFor({ state: 'hidden', timeout: 10000 });
+    await sleep(500);
+}
+
+try {
+    // ── 1. Typing targets suppress every command ────────────────────────────
+    await reload();
+    const before = await nodeCount();
+    await selectNode('Chamfer');
+    const selected = await page.evaluate(() => document.querySelectorAll('.node .selected, .node.selected').length);
+    check('a node can be selected by clicking its header', selected > 0, `${selected} selected`);
+
+    // Focus the action palette's search field: Delete / Backspace / Ctrl+B must
+    // be text editing, not commands.
+    await page.keyboard.press('F3');
+    await page.locator('.actions-search').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('.actions-search').click();
+    await page.locator('.actions-search').fill('chamfer');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Control+b');
+    await sleep(300);
+    const afterTyping = await nodeCount();
+    check('Delete/Backspace/Ctrl+B in a focused search input run no command',
+        afterTyping === before, `${before} -> ${afterTyping} nodes`);
+    check('the search field keeps its text after those keys',
+        (await page.locator('.actions-search').inputValue()) === 'chamfe',
+        await page.locator('.actions-search').inputValue());
+    await page.keyboard.press('Escape');
+    await sleep(300);
+
+    // Same for a real <textarea>: the math field's source editor.
+    await addMathNode();
+    const mathField = page.locator('[data-testid="math-field-rendered"]').first();
+    await mathField.click();
+    const source = page.locator('[data-testid="math-field-source"]').first();
+    await source.waitFor({ state: 'visible', timeout: 5000 });
+    await source.fill('1 + 2');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Delete');
+    await sleep(200);
+    check('Backspace/Delete edit the math textarea instead of deleting nodes',
+        (await nodeCount()) === before + 1 && (await source.inputValue()) === '1 + ',
+        `value="${await source.inputValue()}"`);
+    await page.keyboard.press('Enter');
+    await sleep(300);
+    await shot('01-typing-targets');
+
+    // ── 2. Ctrl+C and the browser's own copy ────────────────────────────────
+    // `body { user-select: none }` keeps the canvas unselectable, so the only
+    // place a user can select text is a reading pane (docs body / log entry).
+    // Ctrl+C there must copy that text, not the node selection.
+    await reload();
+    await page.evaluate(() => {
+        window.__keys = { copyKeydown: null, copy: 0, selection: null };
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'c') setTimeout(() => { window.__keys.copyKeydown = event.defaultPrevented; }, 0);
+        }, true);
+        document.addEventListener('copy', () => { window.__keys.copy += 1; });
+    });
+    await selectNode('Chamfer');
+    await page.locator('button[aria-label="Documentation"]').click();
+    await page.locator('.docs-body').first().waitFor({ state: 'visible', timeout: 5000 });
+    await sleep(400);
+    const textSelected = await page.evaluate(() => {
+        const body = document.querySelector('.docs-body');
+        if (body == null) return { ok: false, reason: 'no docs body' };
+        const range = document.createRange();
+        range.selectNodeContents(body);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return { ok: selection.toString().trim() !== '', length: selection.toString().length, selectable: getComputedStyle(body).userSelect };
+    });
+    defect('documentation text can be selected (reading panes opt out of user-select: none)',
+        textSelected.ok === true, JSON.stringify(textSelected));
+    await page.keyboard.press('Control+c');
+    await sleep(300);
+    const copyState = await page.evaluate(() => ({ ...window.__keys, selection: (window.getSelection()?.toString() ?? '').length }));
+    check('Ctrl+C with docs text selected is not intercepted by the app',
+        copyState.copyKeydown === false && copyState.copy === 1, JSON.stringify(copyState));
+    defect('the text selection survives Ctrl+C', copyState.selection > 0, `chars=${copyState.selection}`);
+
+    // Same key, no text selection, a node selected: the app owns it.
+    await page.evaluate(() => {
+        window.getSelection()?.removeAllRanges();
+        window.__keys = { copyKeydown: null, copy: 0, selection: null };
+    });
+    await page.keyboard.press('Escape');
+    await sleep(400);
+    await selectNode('Chamfer');
+    await page.keyboard.press('Control+c');
+    await sleep(300);
+    const nodeCopy = await page.evaluate(() => window.__keys);
+    check('Ctrl+C with a node selection is handled by the app (keydown prevented)',
+        nodeCopy.copyKeydown === true, JSON.stringify(nodeCopy));
+    await shot('02-copy');
+
+    // ── 3. Delete and Backspace delete the selected node ────────────────────
+    await reload();
+    const start = await nodeCount();
+    await selectNode('Chamfer');
+    await page.keyboard.press('Delete');
+    await sleep(400);
+    const afterDelete = await nodeCount();
+    check('Delete removes the selected node', afterDelete === start - 1, `${start} -> ${afterDelete}`);
+
+    await selectNode('Chamfer');
+    await page.keyboard.press('Backspace');
+    await sleep(400);
+    const afterBackspace = await nodeCount();
+    defect('Backspace removes the selected node (macOS delete key)', afterBackspace === afterDelete - 1,
+        `${afterDelete} -> ${afterBackspace}`);
+    await shot('03-delete-backspace');
+
+    // ── 4. Key repeat must not run a command twice ──────────────────────────
+    await reload();
+    await selectNode('Chamfer');
+    await page.keyboard.press('Control+c');
+    await sleep(200);
+    const beforeRepeat = await nodeCount();
+    await page.evaluate(() => {
+        const repeat = new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, repeat: true, bubbles: true, cancelable: true });
+        document.body.dispatchEvent(repeat);
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, repeat: true, bubbles: true, cancelable: true }));
+    });
+    await sleep(400);
+    check('a repeated Ctrl+V keydown does not paste again',
+        (await nodeCount()) === beforeRepeat, `${beforeRepeat} -> ${await nodeCount()} nodes`);
+    await page.evaluate(() => {
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true }));
+    });
+    await sleep(500);
+    check('a fresh Ctrl+V keydown still pastes once',
+        (await nodeCount()) === beforeRepeat + 1, `${beforeRepeat} -> ${await nodeCount()} nodes`);
+    await shot('04-key-repeat');
+
+    // ── 5. Escape cancels an abandoned wire drag ────────────────────────────
+    await reload();
+    const socket = await page.evaluate(() => {
+        const el = document.querySelector('.node [data-testid="output-socket"] .snap-target');
+        if (el == null) return null;
+        const box = el.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    // An empty canvas point: below every node, inside the rete container.
+    const emptyPoint = await page.evaluate(() => {
+        const canvas = document.querySelector('main.rete');
+        if (canvas == null) return null;
+        const area = canvas.getBoundingClientRect();
+        const lowest = Math.max(0, ...[...document.querySelectorAll('.node')].map((n) => n.getBoundingClientRect().bottom));
+        const y = Math.min(area.bottom - 80, Math.max(lowest + 60, area.top + 200));
+        const x = area.left + 120;
+        const hit = document.elementFromPoint(x, y);
+        return { x, y, hit: hit?.className?.toString?.() ?? null, onCanvas: hit != null && hit.closest('.node') == null };
+    });
+    check('an empty canvas point is available for the abandoned-drop test',
+        emptyPoint != null && emptyPoint.onCanvas === true, JSON.stringify(emptyPoint));
+    check('a socket hit area is on screen for the drag test', socket != null);
+    if (socket != null && emptyPoint != null) {
+        // (a) Drop a wire on empty canvas: the flow must not stay active.
+        await page.mouse.move(socket.x, socket.y);
+        await page.mouse.down();
+        await page.mouse.move(socket.x + 60, socket.y + 40, { steps: 10 });
+        await sleep(250);
+        await page.mouse.move(emptyPoint.x, emptyPoint.y, { steps: 20 });
+        await page.mouse.up();
+        await sleep(400);
+        check('dropping a wire on empty canvas leaves no pseudo-connection active', await idleCanvas(),
+            'main.rete.pseudo-connection-active');
+
+        // (b) Escape while a drag is in flight cancels it. This is the path that
+        // used to leave rete's `currentFlow` set (a drop on a node body did the
+        // same), which then swallowed every later socket press.
+        await page.mouse.move(socket.x, socket.y);
+        await page.mouse.down();
+        await page.mouse.move(socket.x + 50, socket.y + 30, { steps: 10 });
+        await sleep(250);
+        const dragging = !(await idleCanvas());
+        check('a wire drag is in flight before Escape', dragging);
+        await page.keyboard.press('Escape');
+        await sleep(250);
+        defect('Escape cancels the wire drag in flight', await idleCanvas(), 'main.rete.pseudo-connection-active');
+        await page.mouse.up();
+        await sleep(250);
+
+        // (c) And wiring still works afterwards: a stuck flow used to swallow it.
+        await page.mouse.move(socket.x, socket.y);
+        await page.mouse.down();
+        await page.mouse.move(socket.x + 50, socket.y + 30, { steps: 10 });
+        await sleep(250);
+        check('a new wire drag starts after Escape', !(await idleCanvas()));
+        await page.keyboard.press('Escape');
+        await page.mouse.up();
+        await sleep(200);
+        await shot('05-escape-wire');
+    }
+
+    // ── 6. Chips follow the live binding ────────────────────────────────────
+    await reload();
+    const defaultChip = await page.locator('.btn-keycap').first().innerText();
+    check('the Search button shows the default binding', defaultChip.trim() === 'F3', defaultChip);
+
+    await page.keyboard.press('Control+,');
+    await page.locator('.settings').waitFor({ state: 'visible', timeout: 5000 });
+    const row = page.locator('.settings-row').filter({ hasText: 'Search actions' }).first();
+    await row.locator('button', { hasText: 'Rebind' }).click();
+    await page.keyboard.press('Control+k');
+    await sleep(300);
+    const captured = await row.locator('.settings-keycap').first().innerText();
+    check('the settings dialog captured Ctrl+K for Search actions', captured.trim() === 'Ctrl+K', captured);
+    await page.keyboard.press('Escape');
+    await sleep(400);
+
+    defect('the bottom-bar keycap updates to the new binding',
+        (await page.locator('.btn-keycap').first().innerText()).trim() === 'Ctrl+K',
+        await page.locator('.btn-keycap').first().innerText());
+    await page.keyboard.press('F3');
+    await sleep(400);
+    check('the old F3 binding no longer opens the action palette',
+        (await page.locator('.actions').count()) === 0);
+    await page.keyboard.press('Control+k');
+    await sleep(500);
+    const paletteOpen = (await page.locator('.actions').count()) > 0;
+    check('the new Ctrl+K binding opens the action palette', paletteOpen);
+    if (paletteOpen) {
+        defect('the palette header keycap shows the live binding',
+            (await page.locator('.actions-header .actions-keycap').innerText()).trim() === 'Ctrl+K',
+            await page.locator('.actions-header .actions-keycap').innerText());
+        defect('the Search actions row shows the same live binding',
+            (await page.locator('.actions-item', { hasText: 'Search actions' }).first().locator('.actions-keycap').innerText()).trim() === 'Ctrl+K');
+        await page.keyboard.press('Escape');
+        await sleep(300);
+    }
+    await shot('06-live-chips');
+
+    // Reset so the run leaves no persisted rebinding behind.
+    await page.keyboard.press('Control+,');
+    await page.locator('.settings').waitFor({ state: 'visible', timeout: 5000 });
+    await page.locator('.settings-row').filter({ hasText: 'Search actions' }).first()
+        .locator('button', { hasText: 'Reset' }).click();
+    await sleep(200);
+    await page.keyboard.press('Escape');
+    await sleep(300);
+    check('reset restores the F3 chip',
+        (await page.locator('.btn-keycap').first().innerText()).trim() === 'F3',
+        await page.locator('.btn-keycap').first().innerText());
+
+    // ── 7. Accessibility names, roles and focus rings ───────────────────────
+    await reload();
+    await page.mouse.click(700, 500, { button: 'right' });
+    await page.locator('[rete-context-menu]').waitFor({ state: 'visible', timeout: 5000 });
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[rete-context-menu] [role="menuitem"]')].map((el) => ({
+        name: (el.querySelector('.content')?.textContent ?? '').trim(),
+        id: el.id,
+        haspoup: el.getAttribute('aria-haspopup'),
+    })));
+    check('the context menu has rows', rows.length > 0, `${rows.length} rows`);
+    check('every context-menu row has an accessible name',
+        rows.length > 0 && rows.every((r) => r.name !== ''), rows.filter((r) => r.name === '').length + ' unnamed');
+    const categoryRow = rows.find((r) => r.name === 'Math');
+    defect('a category row advertises its submenu (aria-haspopup)', categoryRow?.haspoup === 'menu', JSON.stringify(categoryRow));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+
+    await page.keyboard.press('F3');
+    await page.locator('.actions-list').waitFor({ state: 'visible', timeout: 5000 });
+    const options = await page.evaluate(() => {
+        const list = document.querySelector('.actions-list');
+        const active = list?.querySelector('.actions-item--active');
+        return {
+            role: list?.getAttribute('role') ?? null,
+            options: list?.querySelectorAll('[role="option"]').length ?? 0,
+            selected: active?.getAttribute('aria-selected') ?? null,
+            label: list?.getAttribute('aria-label') ?? null,
+        };
+    });
+    check('the action palette list is a labelled listbox', options.role === 'listbox' && (options.label ?? '') !== '', JSON.stringify(options));
+    check('every palette row is an option and the active one is aria-selected',
+        options.options > 0 && options.selected === 'true', JSON.stringify(options));
+    await page.keyboard.press('Escape');
+    await sleep(300);
+
+    // Math node: the collapse button must have a name, an expanded state and a
+    // visible focus ring when focused from the keyboard.
+    await addMathNode();
+    // The button carries no test id on master (class `.math-toggle` only), so
+    // match the class and accept a test id if one is ever added. Asserting a
+    // selector that does not exist produced an opaque 5s timeout instead of the
+    // four measured a11y gaps below.
+    const toggle = page
+        .locator('[data-testid="math-expression-node"] [data-testid="math-toggle"], [data-testid="math-expression-node"] .math-toggle')
+        .first();
+    await toggle.waitFor({ state: 'visible', timeout: 5000 });
+    const toggleA11y = await toggle.evaluate((el) => ({
+        label: el.getAttribute('aria-label'),
+        expanded: el.getAttribute('aria-expanded'),
+        text: (el.textContent ?? '').trim(),
+    }));
+    defect('the math collapse button has an accessible name (not the glyph)',
+        (toggleA11y.label ?? '') === 'Collapse math expression' && toggleA11y.text !== (toggleA11y.label ?? ''),
+        JSON.stringify(toggleA11y));
+    defect('the math collapse button exposes aria-expanded', toggleA11y.expanded === 'true', String(toggleA11y.expanded));
+    // Focus from the keyboard (Tab) so :focus-visible applies.
+    await toggle.evaluate((el) => el.focus());
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await sleep(200);
+    const ring = await toggle.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { focused: el === document.activeElement, fv: el.matches(':focus-visible'), width: style.outlineWidth, style: style.outlineStyle, color: style.outlineColor };
+    });
+    defect('the math collapse button shows a focus ring when keyboard-focused',
+        ring.focused && ring.fv && ring.style === 'solid' && ring.width === '2px', JSON.stringify(ring));
+    await toggle.click();
+    await sleep(250);
+    defect('the math collapse button reports the collapsed state',
+        (await toggle.getAttribute('aria-expanded')) === 'false', String(await toggle.getAttribute('aria-expanded')));
+    await shot('07-a11y');
+
+    reporter.assertClean({ ignoreWarnings: [/\[Vue warn\]: Missing required prop: "(width|height)"/] });
+} catch (error) {
+    reporter.failures.push(`harness error: ${error.message}`);
+    console.error('KEYBOARD ERROR:', error.stack ?? error.message);
+    try { await shot('99-error'); } catch { /* page may be closed */ }
+} finally {
+    await browser.close().catch(() => {});
+    server.stop();
+}
+
+process.exit(reporter.finish());
