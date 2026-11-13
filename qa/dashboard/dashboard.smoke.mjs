@@ -11,6 +11,7 @@ import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, cpSync, writeFileSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { ownOutputDir } from '../harness/own-output.mjs';
 
 const argv = process.argv.slice(2);
 let appDir = null, reportPath = null;
@@ -37,6 +38,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 async function main() {
   if (!existsSync(path.join(appDir, 'index.html'))) { console.log(`FAIL built dashboard missing: ${appDir} (run pnpm run build:qa-dashboard)`); process.exit(1); }
   const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  // Own the output dir: a previous build's hashed assets must not survive the copy.
+  ownOutputDir(rootDir);
   mkdirSync(wwwDir, { recursive: true });
   cpSync(appDir, wwwDir, { recursive: true });
   mkdirSync(path.join(wwwDir, 'data'), { recursive: true });

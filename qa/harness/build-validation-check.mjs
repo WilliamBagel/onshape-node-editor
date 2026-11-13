@@ -21,7 +21,8 @@
 //   pnpm run qa:build-validation                     (boots vite on 5221)
 //   QA_URL=http://127.0.0.1:5221/onshape-node-editor/ node qa/harness/build-validation-check.mjs
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -36,7 +37,7 @@ const URL = process.env.QA_URL ?? DEFAULT_URL;
 await assertOwnServer(URL, { label: 'build-validation', port: 5221, explicit: process.env.QA_URL != null });
 
 const OUT = 'tmp/qa-runs/build-validation/';
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const failures = [];

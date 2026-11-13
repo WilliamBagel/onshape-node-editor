@@ -26,13 +26,14 @@
 //
 // Usage: QA_URL=http://127.0.0.1:5214/onshape-node-editor/ node qa/harness/feature-panel-check.mjs
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import path from 'node:path';
 import { ensureServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_URL ?? 'http://127.0.0.1:5214/onshape-node-editor/';
 const OUT = 'tmp/qa-runs/feature-panel/';
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];

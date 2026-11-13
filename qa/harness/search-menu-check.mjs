@@ -16,7 +16,8 @@
 // Exit 1 on any failure. Usage: node qa/harness/search-menu-check.mjs
 //   [--url <url>] [--out <dir>]   (QA_URL env also honoured)
 import { chromium } from 'playwright-core';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import { ensureServer } from './lib/dev-server.mjs';
 import { attachHealth } from './lib/health.mjs';
 import path from 'node:path';
@@ -31,7 +32,7 @@ const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 
 const server = await ensureServer({ port: 5199, label: 'search-menus' });
 const URL = arg('url') || process.env.QA_URL || server.url;
 const OUT = path.resolve(arg('out') || 'tmp/qa-runs/search-menus');
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];

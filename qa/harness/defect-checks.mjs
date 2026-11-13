@@ -9,6 +9,7 @@
 //   QA_URL env also honoured. Dev server must serve the worktree app.
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import path from 'node:path';
 
 const argv = process.argv.slice(2);
@@ -16,6 +17,7 @@ const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 
 const advisory = argv.includes('--advisory');
 const URL = arg('url') || process.env.QA_URL || 'http://127.0.0.1:5173/onshape-node-editor/';
 const OUT = path.resolve(arg('out') || 'tmp/qa-runs/defect-checks');
+ownOutputDir(OUT);
 mkdirSync(path.join(OUT, 'screenshots', 'actions'), { recursive: true });
 mkdirSync(path.join(OUT, 'screenshots', 'issues'), { recursive: true });
 

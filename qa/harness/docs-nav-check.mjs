@@ -23,7 +23,8 @@
 //   pnpm exec vite --port 5226 --host 127.0.0.1   (or the build/preview server)
 //   QA_URL=http://127.0.0.1:5226/onshape-node-editor/ pnpm qa:docs-nav
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import { ensureServer } from './lib/dev-server.mjs';
 
 // Resolve the served app: with QA_URL set this validates that the server serves
@@ -34,7 +35,7 @@ import { ensureServer } from './lib/dev-server.mjs';
 const server = await ensureServer({ port: 5226, label: 'docs-nav' });
 const URL = process.env.QA_URL ?? server.url;
 const OUT = 'tmp/qa-runs/docs-nav/';
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const failures = [];
