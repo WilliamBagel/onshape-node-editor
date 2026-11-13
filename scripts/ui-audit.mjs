@@ -663,7 +663,7 @@ let collapseNode = null;
     })()`);
     let openedVia = 'double-click';
     if (!titleState.visible || !titleState.focused) {
-      // single click on the title also starts the edit (onTitleClick)
+      // single click on the title must NOT open the edit (rename is double-click only)
       await cdp.click(title.x, title.y);
       await cdp.sleep(500);
       openedVia = 'single-click';

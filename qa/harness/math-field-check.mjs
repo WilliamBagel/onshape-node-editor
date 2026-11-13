@@ -1031,14 +1031,57 @@ try {
         JSON.stringify({ before: chrome.ariaExpanded }),
     );
 
-    // (a) Editable title: a click swaps in the shared inline editor, Enter
-    //     commits it to the node, and the header keeps it through a re-render.
+    // (a) Editable title: a DOUBLE-click swaps in the shared inline editor;
+    //     a SINGLE click must not (it used to steal focus from the canvas and
+    //     break Ctrl+C/Ctrl+V — see fix-01). Enter commits the draft to the
+    //     node, and the header keeps it through a re-render.
+    //     SPEC CHANGE (fix-01): the old assertion "a click opens the editor"
+    //     encoded the regression and is replaced by this stronger pair.
     await chromeNode.locator('[data-testid="math-title"]').click();
+    await sleep(300);
+    const singleClick = await readChrome();
+    const activeAfterSingle = await page.evaluate(() => {
+        const el = document.activeElement;
+        return el ? `${el.tagName}${el.className ? '.' + el.className : ''}` : null;
+    });
+    check(
+        'a single click on the title does NOT open the inline title editor',
+        singleClick.editorVisible === false && singleClick.editorFocused === false,
+        JSON.stringify({ visible: singleClick.editorVisible, focused: singleClick.editorFocused, activeElement: activeAfterSingle }),
+    );
+    // ...and canvas copy/paste still works right after that click.
+    const pasteBefore = await page.evaluate(() => window.editor.getNodes().length);
+    await page.keyboard.press('Control+c');
+    await sleep(250);
+    await page.keyboard.press('Control+v');
+    await sleep(1400);
+    const pasteAfterState = await page.evaluate((oldCount) => {
+        const nodes = window.editor.getNodes();
+        const clones = nodes.filter((n) => n.type === 'math-expression' && n.source === 'x * 2');
+        return { total: nodes.length, mathClones: clones.map((n) => n.id) };
+    }, pasteBefore);
+    check(
+        'Ctrl+C/Ctrl+V pastes the selected math node after a single title click',
+        pasteAfterState.total === pasteBefore + 1,
+        JSON.stringify({ before: pasteBefore, after: pasteAfterState.total }),
+    );
+    // Remove the pasted clone so later checks see the original node only.
+    await page.evaluate(async (chromeIdArg) => {
+        const clones = window.editor.getNodes().filter((n) => n.type === 'math-expression' && n.source === 'x * 2' && n.id !== chromeIdArg);
+        for (const c of clones) {
+            for (const conn of window.editor.getConnections()) {
+                if (conn.source === c.id || conn.target === c.id) await window.editor.removeConnection(conn.id);
+            }
+            await window.editor.removeNode(c.id);
+        }
+    }, chromeId);
+    await sleep(300);
+    await chromeNode.locator('[data-testid="math-title"]').dblclick();
     await chromeNode.locator('[data-testid="math-title-editor"]').waitFor({ state: 'visible', timeout: 3000 });
     await sleep(150);
     const editing = await readChrome();
     check(
-        'clicking the title opens the inline title editor with the current title',
+        'double-clicking the title opens the inline title editor with the current title',
         editing.editorVisible === true &&
             editing.editorValue === 'Math expression' &&
             editing.editorFocused === true,
@@ -1078,7 +1121,7 @@ try {
     );
 
     // Escape discards the draft: the previous title stays.
-    await chromeNode.locator('[data-testid="math-title"]').click();
+    await chromeNode.locator('[data-testid="math-title"]').dblclick();
     await chromeNode.locator('[data-testid="math-title-editor"]').waitFor({ state: 'visible', timeout: 3000 });
     await chromeNode.locator('[data-testid="math-title-editor"]').fill('Discarded');
     await page.keyboard.press('Escape');
