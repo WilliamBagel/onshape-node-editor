@@ -41,9 +41,9 @@
     </div>
 
     <div class="math-body" v-if="!data.collapsed">
-      <!-- One field, two representations (Blender-style): idle shows the
-           typeset formula; clicking/focusing swaps in the editable source in
-           the same box. Rendered markup is a view only (DR-006). -->
+      <!-- One field, one representation (Desmos-style): the box is always the
+           typeset formula — idle, and live while editing. Rendered markup is a
+           view only (DR-006). -->
       <div
         class="math-field"
         :class="{ editing, invalid: !data.isValid, empty: isEmpty }"
@@ -67,7 +67,10 @@
             v-html="rendered.html"
           ></span>
           <span v-else-if="isEmpty" class="math-placeholder">Enter an expression</span>
-          <span v-else class="math-fallback">{{ source }}</span>
+          <!-- Invalid committed source: no typeset and — deliberately — no
+               raw-text fallback. The red field border plus the error region
+               below the field are the state; the source characters are never
+               painted. -->
           <svg
             class="math-edit-cue"
             data-testid="math-edit-cue"
@@ -94,21 +97,38 @@
           </svg>
         </button>
 
-        <!-- Monospace source with light syntax highlighting: the highlighted
-             <pre> sits behind a transparent-text <textarea>, so caret and
-             selection stay native while the tinted text stays visible. -->
-        <div v-else class="math-source-wrap">
-          <pre
-            class="math-highlight"
-            data-testid="math-field-highlight"
-            aria-hidden="true"
-          ><code v-html="highlightedSource"></code></pre>
+        <!-- Desmos-style editing: the draft is typeset again on every
+             keystroke and the source characters are never painted. The only
+             element carrying the source text is a real <textarea> laid over
+             the typeset output with transparent text and a visible caret, so
+             typing, arrow keys, selection and backspace stay native.
+
+             CARET DECISION: the caret stays the textarea's own native caret,
+             so it tracks the raw-text cursor column (roughly where the next
+             character will be typed), not the corresponding typeset glyph
+             cluster. A caret snapped inside the typeset expression is a full
+             Desmos layout engine and is out of scope; using the real caret is
+             honest about which character the edit hits. -->
+        <div v-else class="math-edit" data-testid="math-field-editing">
+          <div class="math-live" data-testid="math-field-live" aria-hidden="true">
+            <!-- `displayRendered` is the live typeset, or — while an
+                 intermediate draft does not parse yet — the last typeset that
+                 did, so invalid input never falls back to showing text. -->
+            <span
+              v-if="displayRendered != null"
+              class="math-rendered"
+              v-html="displayRendered.html"
+            ></span>
+            <span v-else-if="isEmpty" class="math-placeholder">Enter an expression</span>
+          </div>
           <textarea
             ref="editorRef"
             class="math-source"
             data-testid="math-field-source"
-            rows="2"
+            rows="1"
             spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
             :value="source"
             :aria-label="`Math expression source. ${data.errorMessage ?? ''}`"
             @input="onInput"
@@ -158,6 +178,7 @@ import {
   onMounted,
   onUpdated,
   ref,
+  watch,
   type PropType,
 } from "vue";
 import { Ref } from "rete-vue-plugin";
@@ -168,35 +189,6 @@ import {
   getMathRenderer,
   type RenderedMath,
 } from "../rete/nodes/math-renderer";
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-/**
- * Light syntax tint over the raw source. Tokenize first, then escape each
- * piece: escaping before matching would let the regex rewrite the generated
- * `<span class="tok-…">` markup itself.
- */
-const TOKEN_RE = /(\d+(?:\.\d+)?(?:e[+-]?\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|([+\-*/%^~<>=!]+)/g;
-
-export function highlight(source: string): string {
-  let html = "";
-  let last = 0;
-  for (const match of source.matchAll(TOKEN_RE)) {
-    const index = match.index ?? 0;
-    html += escapeHtml(source.slice(last, index));
-    const cls =
-      match[1] != null ? "tok-number" : match[2] != null ? "tok-ident" : "tok-op";
-    html += `<span class="${cls}">${escapeHtml(match[0])}</span>`;
-    last = index + match[0].length;
-  }
-  html += escapeHtml(source.slice(last));
-  return html + "\n";
-}
 
 export default defineComponent({
   name: "MathExpressionNodeView",
@@ -236,28 +228,53 @@ export default defineComponent({
     // onUpdated is where an external `setSource` becomes visible.
     onUpdated(syncFromData);
 
+    /**
+     * Bumped on every keystroke after the node recompiles. `getLatex()` reads
+     * a plain class field, so the source ref alone is not enough of a
+     * dependency: typing into an already-invalid draft leaves the source
+     * string changed but the parse unchanged, and the live typeset must still
+     * re-evaluate against the freshly compiled node.
+     */
+    const renderTick = ref(0);
+
     const rendered = computed<RenderedMath | null>(() => {
       // Depend on the reactive source: recompute on edit/commit/external sync.
       void source.value;
+      void renderTick.value;
       const latex = props.data.getLatex();
       // The field is the formula, so typeset it in display style: a fraction
       // reads at full size instead of the cramped inline form.
       return latex != null ? getMathRenderer().render(latex, { displayMode: true }) : null;
     });
 
-    const highlightedSource = computed(() => highlight(source.value));
+    /**
+     * Last typeset output that parsed. An intermediate draft (`sqrt(x^`) is
+     * invalid mid-keystroke; the field keeps this render on screen instead of
+     * ever falling back to the raw source text.
+     */
+    const lastRendered = ref<RenderedMath | null>(null);
+    watch(
+      rendered,
+      (value) => {
+        if (value != null) lastRendered.value = value;
+      },
+      { immediate: true },
+    );
+
     const isEmpty = computed(() => source.value.trim() === "");
+
+    /**
+     * What the editing field paints: the live typeset, else the last good one.
+     * An emptied draft falls through to the placeholder — a stale formula on an
+     * empty field would misreport what is about to be typed.
+     */
+    const displayRendered = computed<RenderedMath | null>(() =>
+      isEmpty.value ? null : rendered.value ?? lastRendered.value,
+    );
 
     function syncNode(): void {
       props.data.setSource(source.value);
       props.data.update();
-    }
-
-    function autoGrow(): void {
-      const el = editorRef.value;
-      if (el == null) return;
-      el.style.height = "auto";
-      el.style.height = `${el.scrollHeight}px`;
     }
 
     async function beginEdit(): Promise<void> {
@@ -269,13 +286,15 @@ export default defineComponent({
       el.focus();
       const end = el.value.length;
       el.setSelectionRange(end, end);
-      autoGrow();
     }
 
     function onInput(event: Event): void {
       source.value = (event.target as HTMLTextAreaElement).value;
+      // The node is the parser: compile the draft first, then let the live
+      // typeset re-read it in the same tick, so the field shows the formula
+      // for this keystroke — never the text that produced it.
       syncNode();
-      autoGrow();
+      renderTick.value += 1;
     }
 
     /** Blur or Enter: keep the draft, re-typeset in place. */
@@ -325,7 +344,7 @@ export default defineComponent({
       source,
       editing,
       rendered,
-      highlightedSource,
+      displayRendered,
       isEmpty,
       fieldRef,
       editorRef,
@@ -507,19 +526,6 @@ export default defineComponent({
   opacity: var(--opacity-secondary);
 }
 
-.math-fallback {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-field);
-  color: var(--text-primary);
-  text-decoration: underline wavy var(--danger);
-  text-underline-offset: 3px;
-}
-
 /* Subtle affordance: faint until the field is hovered/focused. */
 .math-edit-cue {
   flex: 0 0 auto;
@@ -532,66 +538,63 @@ export default defineComponent({
   opacity: var(--opacity-secondary);
 }
 
-.math-source-wrap {
+/*
+ * Editing is a live typeset layer plus one transparent editable layer on top.
+ * Nothing in the live layer carries the source characters, and the textarea's
+ * own glyphs are unpainted (`color`/`-webkit-text-fill-color` transparent), so
+ * the field only ever shows the formula. The caret stays visible because it is
+ * the textarea's native caret.
+ */
+.math-edit {
   position: relative;
   flex: 1 1 auto;
   width: 100%;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-field);
+  min-height: 2.8em;
+  display: flex;
+  align-items: center;
 }
 
-.math-highlight,
-.math-source {
-  font: inherit;
-  line-height: 1.4;
-  margin: 0;
-  padding: 0;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  word-break: break-word;
-}
-
-.math-highlight {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: var(--text-primary);
-}
-
-.math-highlight code {
-  font: inherit;
-}
-
-.math-source {
+.math-live {
   position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  /* Every click belongs to the editor overlay, not the typeset output. */
+  pointer-events: none;
+}
+
+.math-source {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
   display: block;
   width: 100%;
+  height: 100%;
   box-sizing: border-box;
-  min-height: 2.8em;
+  margin: 0;
+  padding: 0;
   background: transparent;
   border: none;
   outline: none;
   resize: none;
   overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-field);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  /* Unpainted source: the text is there for caret/selection/typing only. */
   color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
   caret-color: var(--text-primary);
 }
 
 .math-source::selection {
   background: var(--active-tint);
-}
-
-.tok-number {
-  color: var(--text-secondary);
-}
-
-.tok-op {
-  color: var(--text-secondary);
-  opacity: var(--opacity-secondary);
-}
-
-.tok-ident {
-  color: var(--text-primary);
 }
 
 .math-error {

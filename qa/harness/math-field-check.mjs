@@ -1,21 +1,27 @@
 #!/usr/bin/env node
 // Math expression field check (permanent harness, qa:math-field).
 //
-// The math node's field is one representation (Blender-style): idle shows the
-// typeset formula, clicking swaps in the editable source in the same box, and
-// Enter re-typesets. This harness drives the real app end to end:
+// The math node's field is one representation (Desmos-style): the box is
+// always the typeset formula — idle, and re-typeset live on every keystroke
+// while editing. The editable element is a text-transparent textarea overlaid
+// on the typeset output, so the raw source characters are never painted (only
+// its caret/selection are). This harness drives the real app end to end:
 //
 //   1. open the real Add-node palette (Shift+A), search "math", insert
 //      "Math expression" — no test hooks, no direct node creation;
 //   2. click the field, type `sqrt(x^2 + y^2) / PI`, press Enter, and assert
 //      the field itself renders a KaTeX sqrt and fraction;
 //   3. assert there is no separate `.math-preview` block below the field;
-//   4. click the rendered field and assert the source text is actually
-//      visible: the highlight layer carries the text, its contrast against
-//      the field surface is >= 4.5:1, the caret is visible, and the
-//      highlight box overlaps the textarea;
-//   5. press Enter and assert the formula is typeset again in the same field;
-//   6. fail on any console error / page error.
+//   4. click the field and type a NEW expression WITHOUT committing: assert
+//      the typeset output already follows the draft (KaTeX sqrt/fraction and
+//      MathML msqrt/mfrac), that the textarea's colour/fill are transparent
+//      and that no visible element anywhere on the page paints the source
+//      string, that the caret is visible and the textarea is focused;
+//   5. press Enter and assert the formula is typeset again in the same field
+//      with no editable layer and no painted source;
+//   6. assert an invalid draft keeps the last typeset (never the text) and a
+//      committed-invalid field is an error surface with no text fallback;
+//   7. fail on any console error / page error.
 //
 // Dev server: port 5232 (strictPort), started if nothing is listening and
 // stopped on exit. Report + screenshots: tmp/qa-runs/math-field/.
@@ -119,7 +125,18 @@ page.on('console', (msg) => {
 });
 page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
 
-/** Read the math field's state and computed colours from the live page. */
+/**
+ * Read the math field's state and computed colours from the live page.
+ *
+ * The source-visibility checks need more than colours: they need proof that
+ * no visible element paints the raw source characters. `paintedSource` is a
+ * DOM walk over every text node in the field (and, as a safety net, the whole
+ * document), keeping only nodes whose characters include the current source,
+ * that are actually paintable (non-zero box, not display:none/visibility:
+ * hidden/opacity 0, not clipped by KaTeX's MathML a11y layer) and whose
+ * computed colour has alpha. The only allowed carrier is the transparent
+ * <textarea> itself.
+ */
 const readField = () =>
     page.evaluate(() => {
         const parse = (value) => {
@@ -128,25 +145,61 @@ const readField = () =>
             const parts = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
             return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 };
         };
-        const luminance = ({ r, g, b }) => {
-            const channel = (v) => {
-                const s = v / 255;
-                return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-            };
-            return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-        };
-        const contrast = (fg, bg) => {
-            if (fg == null || bg == null) return 0;
-            const l1 = luminance(fg);
-            const l2 = luminance(bg);
-            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-        };
         const background = (el) => {
             for (let cur = el; cur != null; cur = cur.parentElement) {
                 const parsed = parse(getComputedStyle(cur).backgroundColor);
                 if (parsed != null && parsed.a > 0.5) return parsed;
             }
             return parse(getComputedStyle(document.body).backgroundColor);
+        };
+        const rectOf = (el) => {
+            if (el == null) return null;
+            const r = el.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        /** Is this element's text painted (visible and not clipped away)? */
+        const paints = (el) => {
+            if (el == null) return false;
+            if (el.closest('textarea') != null) return false;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            if (Number(cs.opacity) <= 0.05) return false;
+            for (let cur = el; cur != null; cur = cur.parentElement) {
+                const style = getComputedStyle(cur);
+                // KaTeX's <span class="katex-mathml"> a11y layer is clipped to
+                // a 1px box; its characters are not painted anywhere.
+                if (style.clipPath != null && style.clipPath !== 'none') return false;
+                if (style.clip != null && style.clip !== 'auto' && style.clip !== '') return false;
+                if (style.overflow === 'hidden' && cur.clientWidth <= 1 && cur.clientHeight <= 1) return false;
+            }
+            const color = parse(cs.color);
+            const fill = parse(cs.webkitTextFillColor ?? cs.color);
+            if (color == null || color.a <= 0.05) return false;
+            if (fill != null && fill.a <= 0.05) return false;
+            // A text node's parent can still be an empty inline wrapper; require
+            // a real box so a 0×0 span cannot fake "visible".
+            const r = el.getBoundingClientRect();
+            return r.width > 1 && r.height > 1;
+        };
+        const scan = (root, needle, exclude) => {
+            const hits = [];
+            if (needle === '') return hits;
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const el = node.parentElement;
+                if (el == null || el === exclude || el.closest('textarea') != null) continue;
+                if (!(node.nodeValue ?? '').includes(needle)) continue;
+                if (!paints(el)) continue;
+                hits.push({
+                    tag: el.tagName.toLowerCase(),
+                    cls: el.className?.toString?.() ?? '',
+                    text: (node.nodeValue ?? '').trim().slice(0, 60),
+                    color: getComputedStyle(el).color,
+                    rect: rectOf(el),
+                });
+            }
+            return hits;
         };
 
         const field = document.querySelector('[data-testid="math-field"]');
@@ -155,37 +208,50 @@ const readField = () =>
         const source = field.querySelector('[data-testid="math-field-source"]');
         const highlight = field.querySelector('[data-testid="math-field-highlight"]');
         const idle = field.querySelector('[data-testid="math-field-rendered"]');
-        const bg = background(field);
-        const highlightStyle = highlight ? getComputedStyle(highlight) : null;
+        const live = field.querySelector('[data-testid="math-field-live"]');
         const sourceStyle = source ? getComputedStyle(source) : null;
-        const highlightRect = highlight?.getBoundingClientRect();
-        const sourceRect = source?.getBoundingClientRect();
+        const raw = (source?.value ?? '').trim();
+        const bg = background(field);
 
         return {
             hasField: true,
             previews: document.querySelectorAll('.math-preview').length,
+            // Idle field (committed formula).
             katex: field.querySelectorAll('.katex').length,
             sqrt: field.querySelectorAll('.katex .sqrt').length,
             frac: field.querySelectorAll('.katex .mfrac').length,
+            // Editing field (live typeset of the draft).
             editing: source != null,
+            liveKatex: live?.querySelectorAll('.katex').length ?? 0,
+            liveSqrt: live?.querySelectorAll('.katex .sqrt').length ?? 0,
+            liveFrac: live?.querySelectorAll('.katex .mfrac').length ?? 0,
+            liveMathmlSqrt: live?.querySelectorAll('.katex-mathml msqrt, .katex-mathml .msqrt').length ?? 0,
+            liveMathmlFrac: live?.querySelectorAll('.katex-mathml mfrac, .katex-mathml .mfrac').length ?? 0,
+            liveTex: live?.querySelector('.katex-mathml annotation[encoding="application/x-tex"]')?.textContent ?? null,
+            livePlaceholder: live?.querySelector('.math-placeholder')?.textContent ?? null,
+            liveText: live?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 80) ?? null,
+            // The old painted-source design must be gone entirely.
+            highlightPresent: highlight != null || field.querySelector('.math-highlight') != null,
+            // Unpainted source: colour AND the WebKit fill are transparent.
             sourceValue: source?.value ?? null,
             sourceLabel: source?.getAttribute('aria-label') ?? null,
-            highlightText: highlight?.textContent?.trim() ?? null,
-            highlightTokens: highlight?.querySelectorAll('span[class^="tok-"]').length ?? 0,
-            highlightColor: highlightStyle?.color ?? null,
-            highlightRatio: highlightStyle ? contrast(parse(highlightStyle.color), bg) : 0,
-            background: bg,
             sourceColor: sourceStyle?.color ?? null,
+            sourceFill: sourceStyle?.webkitTextFillColor ?? null,
+            sourceOpacity: sourceStyle?.opacity ?? null,
             caretColor: sourceStyle?.caretColor ?? null,
-            selectionBackground: source
-                ? getComputedStyle(source, '::selection').backgroundColor
-                : null,
-            highlightRect: highlightRect
-                ? { left: highlightRect.left, top: highlightRect.top, width: highlightRect.width, height: highlightRect.height }
-                : null,
-            sourceRect: sourceRect
-                ? { left: sourceRect.left, top: sourceRect.top, width: sourceRect.width, height: sourceRect.height }
-                : null,
+            sourceSelectionStart: source?.selectionStart ?? null,
+            sourceSelectionEnd: source?.selectionEnd ?? null,
+            selectedText: (() => {
+                if (source == null || source.selectionStart == null) return null;
+                return source.value.slice(source.selectionStart, source.selectionEnd);
+            })(),
+            // Any visible element painting the raw source characters.
+            paintedSource: scan(field, raw, source),
+            paintedSourceAnywhere: scan(document.body, raw, source),
+            background: bg,
+            fieldRect: rectOf(field),
+            liveRect: rectOf(live),
+            sourceRect: rectOf(source),
             idleLabel: idle?.getAttribute('aria-label') ?? null,
             focusedTestId: document.activeElement?.getAttribute?.('data-testid') ?? null,
             nodeWidth: node.getBoundingClientRect().width,
@@ -244,49 +310,130 @@ try {
     );
     await shot('03-rendered');
 
-    // 3. Click the rendered formula and prove the source text is visible.
+    // 3. Desmos-style editing: the field typesets the DRAFT live, before any
+    //    commit, and never paints the source characters.
     await page.locator('[data-testid="math-field-rendered"]').first().click();
     await page.locator('[data-testid="math-field-source"]').first().waitFor({ state: 'visible', timeout: 5000 });
     await sleep(200);
 
     state = await readField();
-    check('click replaces the formula with the source in the same field', state != null && state.editing, JSON.stringify({ editing: state?.editing }));
+    check(
+        'click keeps the field on the typeset formula (no source swap)',
+        state != null && state.editing && (state.liveKatex ?? 0) > 0 && (state.liveSqrt ?? 0) > 0,
+        JSON.stringify({ editing: state?.editing, liveKatex: state?.liveKatex, liveSqrt: state?.liveSqrt }),
+    );
     check('textarea holds the committed expression', state?.sourceValue === EXPRESSION, state?.sourceValue ?? 'null');
-    check('highlight layer paints the same text (not empty)', state?.highlightText === EXPRESSION, state?.highlightText ?? 'null');
-    check('syntax highlighting emitted token spans', (state?.highlightTokens ?? 0) >= 5, `tokens=${state?.highlightTokens}`);
     check(
-        'source text has readable contrast (>= 4.5:1)',
-        (state?.highlightRatio ?? 0) >= 4.5,
-        `ratio=${state?.highlightRatio?.toFixed(2)} color=${state?.highlightColor}`,
+        'the old painted-source layer is gone (no <pre>/highlight element)',
+        state?.highlightPresent === false,
+        `highlightPresent=${state?.highlightPresent}`,
     );
-    check(
-        'caret is visible (caret-color not transparent)',
-        state?.caretColor != null && state.caretColor !== 'rgba(0, 0, 0, 0)' && state.caretColor !== 'transparent',
-        state?.caretColor ?? 'null',
-    );
-    check(
-        'highlight box aligns with the textarea',
-        state?.highlightRect != null &&
-            state.sourceRect != null &&
-            Math.abs(state.highlightRect.left - state.sourceRect.left) <= 2 &&
-            Math.abs(state.highlightRect.height - state.sourceRect.height) <= 4,
-        JSON.stringify({ highlight: state?.highlightRect, source: state?.sourceRect }),
-    );
-    check(
-        'textarea text is transparent so only the highlight layer shows (no double print)',
-        state?.sourceColor === 'rgba(0, 0, 0, 0)',
-        state?.sourceColor ?? 'null',
-    );
-    check('textarea keeps its accessibility label', state?.sourceLabel?.includes('Math expression source') === true, state?.sourceLabel ?? '');
-    check('editing does not resize the node card', Math.abs((state?.nodeWidth ?? 0) - widthAfterRender) <= 1, JSON.stringify({ before: widthAfterRender, editing: state?.nodeWidth }));
-    await shot('04-editing');
 
-    // 4. Enter re-renders in place.
+    // Clear the draft: the live layer must stop showing the committed formula,
+    // so what follows can only be the new draft being typeset.
+    await source.fill('');
+    await sleep(150);
+    state = await readField();
+    check(
+        'cleared draft shows the placeholder, not a stale formula',
+        (state?.liveKatex ?? -1) === 0 && state?.livePlaceholder === 'Enter an expression',
+        JSON.stringify({ liveKatex: state?.liveKatex, placeholder: state?.livePlaceholder }),
+    );
+
+    // Type a partial, still-invalid draft: one complete fraction, no sqrt yet.
+    await page.keyboard.type('x / y');
+    await sleep(200);
+    state = await readField();
+    check(
+        'live render before Enter: the drafted fraction is already typeset',
+        (state?.liveFrac ?? 0) >= 1 && (state?.liveSqrt ?? 0) === 0 && (state?.editing ?? false),
+        JSON.stringify({ liveFrac: state?.liveFrac, liveSqrt: state?.liveSqrt, editing: state?.editing }),
+    );
+
+    // Replace it with the target expression, typed key by key, and check the
+    // typeset output THROUGH THE WHOLE EDIT — nothing is committed yet.
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type(EXPRESSION);
+    await sleep(250);
+    const liveState = await readField();
+    check(
+        'live render before Enter: field typesets sqrt + fraction of the draft',
+        (liveState?.liveSqrt ?? 0) > 0 && (liveState?.liveFrac ?? 0) > 0 && (liveState?.liveKatex ?? 0) > 0,
+        JSON.stringify({ liveSqrt: liveState?.liveSqrt, liveFrac: liveState?.liveFrac, liveKatex: liveState?.liveKatex }),
+    );
+    check(
+        'live render before Enter: KaTeX MathML follows the draft (msqrt/mfrac)',
+        (liveState?.liveMathmlSqrt ?? 0) > 0 && (liveState?.liveMathmlFrac ?? 0) > 0 && /sqrt/.test(liveState?.liveTex ?? ''),
+        JSON.stringify({ msqrt: liveState?.liveMathmlSqrt, mfrac: liveState?.liveMathmlFrac, tex: liveState?.liveTex }),
+    );
+    check(
+        'live render before Enter: the commit has not happened (still editing)',
+        liveState?.editing === true && liveState?.sourceValue === EXPRESSION,
+        JSON.stringify({ editing: liveState?.editing, source: liveState?.sourceValue }),
+    );
+
+    // (b) No painted source text: the textarea's glyphs are unpainted, and no
+    //     visible element in the field (or the document) carries the source.
+    check(
+        'textarea text is unpainted (color and -webkit-text-fill-color transparent)',
+        /rgba?\([^)]*,\s*0\)|transparent/.test(liveState?.sourceColor ?? '') &&
+            /rgba?\([^)]*,\s*0\)|transparent/.test(liveState?.sourceFill ?? ''),
+        `color=${liveState?.sourceColor} fill=${liveState?.sourceFill} opacity=${liveState?.sourceOpacity}`,
+    );
+    check(
+        'the source string is painted by no visible element in the field',
+        (liveState?.paintedSource?.length ?? -1) === 0,
+        JSON.stringify(liveState?.paintedSource),
+    );
+    check(
+        'the source string is painted by no visible element anywhere on the page',
+        (liveState?.paintedSourceAnywhere?.length ?? -1) === 0,
+        JSON.stringify(liveState?.paintedSourceAnywhere?.slice(0, 3)),
+    );
+
+    // (c) The real editable element keeps working: focused, caret visible.
+    check(
+        'caret is visible while editing (caret-color not transparent)',
+        liveState?.caretColor != null &&
+            liveState.caretColor !== 'rgba(0, 0, 0, 0)' &&
+            liveState.caretColor !== 'transparent',
+        liveState?.caretColor ?? 'null',
+    );
+    check(
+        'the textarea is focused and its caret is at the typed end',
+        liveState?.focusedTestId === 'math-field-source' &&
+            liveState?.sourceSelectionStart === EXPRESSION.length &&
+            liveState?.sourceSelectionEnd === EXPRESSION.length,
+        JSON.stringify({ focus: liveState?.focusedTestId, start: liveState?.sourceSelectionStart, end: liveState?.sourceSelectionEnd }),
+    );
+    check(
+        'the editable layer overlays the typeset output inside the field',
+        liveState?.sourceRect != null &&
+            liveState?.liveRect != null &&
+            liveState?.fieldRect != null &&
+            // The transparent input covers the typeset box on every side, so
+            // clicks/selection land on the glyphs the user is looking at.
+            liveState.sourceRect.left <= liveState.liveRect.left + 2 &&
+            liveState.sourceRect.right >= liveState.liveRect.right - 2 &&
+            liveState.sourceRect.top <= liveState.liveRect.top + 2 &&
+            liveState.sourceRect.bottom >= liveState.liveRect.bottom - 2 &&
+            // And the overlay stays inside the field box (not off-screen).
+            liveState.sourceRect.left >= liveState.fieldRect.left - 1 &&
+            liveState.sourceRect.right <= liveState.fieldRect.right + 1,
+        JSON.stringify({ source: liveState?.sourceRect, live: liveState?.liveRect, field: liveState?.fieldRect }),
+    );
+    check('textarea keeps its accessibility label', liveState?.sourceLabel?.includes('Math expression source') === true, liveState?.sourceLabel ?? '');
+    check('editing does not resize the node card', Math.abs((liveState?.nodeWidth ?? 0) - widthAfterRender) <= 1, JSON.stringify({ before: widthAfterRender, editing: liveState?.nodeWidth }));
+    await shot('04-editing-live');
+
+    // 4. Enter commits; the field is typeset with no editable layer left.
     await page.keyboard.press('Enter');
     await sleep(400);
     state = await readField();
-    check('Enter re-typesets the formula in the same field', state != null && state.katex > 0 && !state.editing, JSON.stringify({ katex: state?.katex, editing: state?.editing }));
+    check('Enter commits and re-typesets the formula in the same field', state != null && state.katex > 0 && !state.editing, JSON.stringify({ katex: state?.katex, editing: state?.editing }));
     check('fraction and sqrt survive the edit round-trip', (state?.frac ?? 0) > 0 && (state?.sqrt ?? 0) > 0, JSON.stringify({ frac: state?.frac, sqrt: state?.sqrt }));
+    check('commit leaves no editable layer and no painted source', state?.highlightPresent === false && (state?.paintedSourceAnywhere?.length ?? -1) === 0, JSON.stringify(state?.paintedSourceAnywhere?.slice(0, 3)));
+    check('focus returned to the rendered field after Enter', state?.focusedTestId === 'math-field-rendered', state?.focusedTestId ?? '');
     check('still no separate .math-preview block', state != null && state.previews === 0, `found=${state?.previews}`);
     check('render round-trip leaves the node size unchanged', Math.abs((state?.nodeWidth ?? 0) - widthAfterRender) <= 1, JSON.stringify({ before: widthAfterRender, after: state?.nodeWidth }));
     await shot('05-rendered-again');
@@ -660,9 +807,21 @@ try {
     );
     await shot('09-type-disconnected');
 
-    // 8. Invalid expression keeps the error surface (field stays, styled).
+    // 8. Invalid expression keeps the error surface and never shows the
+    //    source: mid-edit the last typeset stays up; once committed the field
+    //    is an error surface with no text fallback.
     await page.locator('[data-testid="math-field-rendered"]').first().click();
     await page.locator('[data-testid="math-field-source"]').first().fill('sqrt(');
+    await sleep(250);
+    const midInvalid = await readField();
+    check(
+        'invalid intermediate draft keeps the last typeset, paints no source',
+        midInvalid?.editing === true &&
+            (midInvalid?.paintedSourceAnywhere?.length ?? -1) === 0 &&
+            (midInvalid?.liveKatex ?? 0) > 0,
+        JSON.stringify({ editing: midInvalid?.editing, liveKatex: midInvalid?.liveKatex, painted: midInvalid?.paintedSourceAnywhere?.slice(0, 2) }),
+    );
+
     await page.keyboard.press('Enter');
     await sleep(300);
     const invalid = await page.evaluate(() => {
@@ -672,10 +831,12 @@ try {
             invalid: field?.classList.contains('invalid') ?? false,
             katex: field?.querySelectorAll('.katex').length ?? 0,
             previews: document.querySelectorAll('.math-preview').length,
+            // No visible element (nor any text node) carries the raw source.
+            paintsSource: (field?.textContent ?? '').includes('sqrt('),
         };
     });
     check('invalid expression shows the error and marks the field', invalid.invalid && invalid.error != null && invalid.error.length > 0, JSON.stringify(invalid));
-    check('invalid expression falls back to plain source, not stale math', invalid.katex === 0 && invalid.previews === 0, JSON.stringify(invalid));
+    check('committed-invalid shows no typeset and never the raw source', invalid.katex === 0 && invalid.previews === 0 && invalid.paintsSource === false, JSON.stringify(invalid));
 
     // Restore a valid expression so the final screenshots are representative.
     await page.locator('[data-testid="math-field-rendered"]').first().click();
