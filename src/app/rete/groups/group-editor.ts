@@ -17,6 +17,7 @@
 import type { NodeEditor } from "rete";
 import type { Schemes } from "../types";
 import { GroupNode } from "../nodes/groupinstancenode";
+import { wireEndColorKey } from "../wire-color";
 import { GroupInputNode, GroupOutputNode, GROUP_INPUT_PLACEHOLDER_KEY, GROUP_OUTPUT_PLACEHOLDER_KEY } from "../nodes/groupboundarynode";
 import type { OnshapeNode } from "../nodes/onshapenode";
 import { FrameNode } from "../nodes/framenode";
@@ -194,10 +195,20 @@ export class GroupEditorController {
             const rebuilt = new Connection(
                 source,
                 connection.sourceOutput,
-                source.outputs[connection.sourceOutput]?.socket.name ?? connection.sourceOutput,
+                wireEndColorKey(
+                    source,
+                    connection.sourceOutput,
+                    'output',
+                    source.outputs[connection.sourceOutput]?.socket.name ?? connection.sourceOutput,
+                ),
                 target,
                 connection.targetInput,
-                target.inputs[connection.targetInput]?.socket.name ?? connection.targetInput,
+                wireEndColorKey(
+                    target,
+                    connection.targetInput,
+                    'input',
+                    target.inputs[connection.targetInput]?.socket.name ?? connection.targetInput,
+                ),
                 styleSettings,
             );
             await this.editor.addConnection(rebuilt);
@@ -300,10 +311,20 @@ export class GroupEditorController {
         const rebuilt = new Connection(
             source,
             sourceOutput,
-            source.outputs[sourceOutput]?.socket.name ?? sourceOutput,
+            wireEndColorKey(
+                source,
+                sourceOutput,
+                'output',
+                source.outputs[sourceOutput]?.socket.name ?? sourceOutput,
+            ),
             target,
             targetInput,
-            target.inputs[targetInput]?.socket.name ?? targetInput,
+            wireEndColorKey(
+                target,
+                targetInput,
+                'input',
+                target.inputs[targetInput]?.socket.name ?? targetInput,
+            ),
             new StyleSettings(),
         );
         await this.editor.addConnection(rebuilt);

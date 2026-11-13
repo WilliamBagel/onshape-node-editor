@@ -49,6 +49,8 @@ import { editorContextMenuPreset } from "./editor-context-menu";
 import { buildEditorContextMenuList } from "./editor-context-menu-items";
 import { captureClipboard, planPaste, restoreClipboardNode, type ClipboardSnapshot } from "./clipboard";
 import { propagateMathReturnType, syncMathInputType } from "./math-type-propagation";
+import { wireEndColorKey } from "./wire-color";
+import { connectionColorKey } from "../onshape-utils/valuetypes";
 import { defaultCatalog } from "../onshape/catalog/spec-catalog";
 import type { CatalogEntry } from "../onshape/catalog/types";
 import { createArrayNode, createMathExpressionNode, createNodeFromCatalogEntry, createUtilityNode, groupByCategory, nodeableEntries, type ArrayNodeVariant } from "./catalog-node-factory";
@@ -377,10 +379,20 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                         new Connection(
                             sourceNode,
                             source.key as never,
-                            (source as OnshapeSocketData).btType,
+                            wireEndColorKey(
+                                sourceNode,
+                                source.key as string,
+                                'output',
+                                (source as OnshapeSocketData).btType,
+                            ),
                             targetNode,
                             target.key as never,
-                            (target as OnshapeSocketData).btType,
+                            wireEndColorKey(
+                                targetNode,
+                                target.key as string,
+                                'input',
+                                (target as OnshapeSocketData).btType,
+                            ),
                             styleSettings
                         )
                     );
@@ -505,7 +517,34 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
             // connection or a source edit); retype its consumers then, so the
             // direction/order the wires were drawn in does not matter.
             if (node instanceof MathExpressionNode) {
-                node.onReturnTypeChanged = (changed) => propagateMathReturnType(editor, changed);
+                node.onReturnTypeChanged = (changed) => {
+                    // The return socket's value type may have just changed
+                    // (a source edit, or an upstream binding retype). Wire
+                    // colour is carried in the connection payload from snap
+                    // time, so push the fresh key into the live connections
+                    // and re-render them; otherwise the wire keeps the
+                    // pre-retype colour (or the `return` fallback teal) while
+                    // the socket dot follows the new type.
+                    const returnSocket = changed.outputs?.['return']?.socket as OnshapeSocket | undefined;
+                    if (returnSocket != null) {
+                        const key = connectionColorKey(returnSocket.valueType, 'return');
+                        for (const connection of editor.getConnections()) {
+                            if (connection.source !== changed.id || connection.sourceOutput !== 'return') {
+                                continue;
+                            }
+                            connection.sourceType = key;
+                            try {
+                                // Rete re-renders the connection view when asked
+                                // by kind+id; guarded so a rete change can never
+                                // take the editor down with it.
+                                void area.update('connection', connection.id);
+                            } catch (error) {
+                                console.warn('[math-wire-color] could not re-render connection after retype', error);
+                            }
+                        }
+                    }
+                    propagateMathReturnType(editor, changed);
+                };
                 // Editing a source can drop a variable whose input is wired.
                 // The socket must not vanish before its wire does, or the
                 // saved graph names an input the node no longer has. Defer the
@@ -796,10 +835,10 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                 new Connection(
                     source,
                     wire.sourceOutput,
-                    output.socket.name,
+                    wireEndColorKey(source, wire.sourceOutput, 'output', output.socket.name),
                     target,
                     wire.targetInput,
-                    input.socket.name,
+                    wireEndColorKey(target, wire.targetInput, 'input', input.socket.name),
                     styleSettings,
                 ),
             );
@@ -1294,10 +1333,15 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                 const rewired = new Connection(
                     sourceNode,
                     connection.sourceOutput,
-                    sourceNode.outputs[connection.sourceOutput]?.socket.name ?? connection.sourceOutput,
+                    wireEndColorKey(
+                        sourceNode,
+                        connection.sourceOutput,
+                        'output',
+                        sourceNode.outputs[connection.sourceOutput]?.socket.name ?? connection.sourceOutput,
+                    ),
                     instance,
                     socketId,
-                    instance.inputs[socketId].socket.name,
+                    wireEndColorKey(instance, socketId, 'input', instance.inputs[socketId].socket.name),
                     styleSettings,
                 );
                 await editor.addConnection(rewired);
@@ -1309,10 +1353,15 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                 const rewired = new Connection(
                     instance,
                     socketId,
-                    instance.outputs[socketId].socket.name,
+                    wireEndColorKey(instance, socketId, 'output', instance.outputs[socketId].socket.name),
                     targetNode,
                     connection.targetInput,
-                    targetNode.inputs[connection.targetInput]?.socket.name ?? connection.targetInput,
+                    wireEndColorKey(
+                        targetNode,
+                        connection.targetInput,
+                        'input',
+                        targetNode.inputs[connection.targetInput]?.socket.name ?? connection.targetInput,
+                    ),
                     styleSettings,
                 );
                 await editor.addConnection(rewired);
