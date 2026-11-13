@@ -40,6 +40,17 @@ import type {
 
 const UNKNOWN: ValueType = { name: 'unknown' };
 
+/** Fallback title of an expanded node that has not been renamed. */
+const MATH_EXPRESSION_DEFAULT_TITLE = 'Math expression';
+
+/**
+ * The explicit rename. `title` is not on the shared `SerializedMathExpressionNode`
+ * schema yet (only source + bindings + literals + collapsed), so it is carried
+ * as an optional extra field and only written when a user actually renamed the
+ * node — an untouched graph serializes exactly as before.
+ */
+type SerializedMathExpressionNodeWithTitle = SerializedMathExpressionNode & { title?: string };
+
 /** Free variables of a parsed expression: identifiers minus constants/functions. */
 export function freeVariables(ast: MathExprNode): string[] {
     const names: string[] = [];
@@ -75,6 +86,12 @@ export class MathExpressionNode extends OnshapeNode {
     private sourceVariables: string[] = [];
     /** Collapsed nodes show the typeset expression as their title. */
     public collapsed = false;
+    /**
+     * Explicit user title (an inline rename), or null when the user has not
+     * renamed this node. See `getTitle()` for the precedence against the
+     * derived titles.
+     */
+    private titleOverride: string | null = null;
     private compiled: CompileResult | undefined;
     private outputType: ValueType = UNKNOWN;
     /** Per-variable FeatureScript literals for unconnected inputs (group defaults). */
@@ -165,13 +182,40 @@ export class MathExpressionNode extends OnshapeNode {
     }
 
     /**
-     * Collapsed-title decision: a collapsed node is titled by its typeset
-     * expression (LaTeX), so a canvas stays readable at a glance; an
-     * expanded node keeps the plain `Math expression` title.
+     * Title precedence, highest first:
+     *
+     *   1. an EXPLICIT user title (inline rename) always wins — the user's
+     *      words are never replaced by a derived label;
+     *   2. otherwise a collapsed node is titled by its typeset expression
+     *      (LaTeX), so a canvas stays readable at a glance;
+     *   3. otherwise an expanded node keeps the plain `Math expression` title.
+     *
+     * Cases 2-3 are the DERIVED fallback, not a second stored title: nothing is
+     * persisted for them, so a graph saved before renames existed still titles
+     * itself from its source/collapsed state, and clearing an explicit title
+     * (a blank rename) returns the node to its derived title instead of
+     * leaving it unnamed.
      */
     public getTitle(): string {
+        if (this.titleOverride != null) return this.titleOverride;
         if (this.collapsed) return this.getLatex() ?? this.source;
-        return 'Math expression';
+        return MATH_EXPRESSION_DEFAULT_TITLE;
+    }
+
+    /**
+     * Set (or, with a blank value, clear) the explicit title. Clearing is not
+     * the same as renaming to "": it restores the derived title above, so a
+     * node never ends up unnamed. The inline editor commits through here
+     * (`commitTitleEdit` already keeps the previous title for a blank draft).
+     */
+    public setTitle(newTitle: unknown): void {
+        const value = typeof newTitle === 'string' ? newTitle : newTitle == null ? '' : String(newTitle);
+        this.titleOverride = value.trim() === '' ? null : value;
+    }
+
+    /** The explicit user title, or null while the title is derived. */
+    public getExplicitTitle(): string | null {
+        return this.titleOverride;
     }
 
     public setCollapsed(collapsed: boolean): void {
@@ -331,7 +375,7 @@ export class MathExpressionNode extends OnshapeNode {
         return `Math expression "${this.source}" is invalid: ${first.message}`;
     }
 
-    public toJSON(): SerializedMathExpressionNode {
+    public toJSON(): SerializedMathExpressionNodeWithTitle {
         return {
             ...(super.toJSON() as SerializedNodeBase),
             kind: 'math-expression',
@@ -339,10 +383,13 @@ export class MathExpressionNode extends OnshapeNode {
             ...(Object.keys(this.bindings).length > 0 ? { bindings: { ...this.bindings } } : {}),
             ...(Object.keys(this.literals).length > 0 ? { literals: { ...this.literals } } : {}),
             ...(this.collapsed ? { collapsed: true } : {}),
-        } as SerializedMathExpressionNode;
+            // Only an explicit rename is stored; the derived title is rebuilt
+            // from source + collapsed on load, so derived titles never go stale.
+            ...(this.titleOverride != null ? { title: this.titleOverride } : {}),
+        } as SerializedMathExpressionNodeWithTitle;
     }
 
-    public static fromJSON(data: SerializedMathExpressionNode): MathExpressionNode {
+    public static fromJSON(data: SerializedMathExpressionNodeWithTitle): MathExpressionNode {
         const node = new MathExpressionNode();
         node.bindings = { ...(data.bindings ?? {}) };
         if (data.literals != null) {
@@ -351,8 +398,9 @@ export class MathExpressionNode extends OnshapeNode {
         node.setSource(data.source ?? '');
         node.setCollapsed(data.collapsed ?? false);
         node.applySerializedBase(data);
-        // Restore the (derived) title override to the serialized base title
-        // only if present; getTitle() derives from source/collapsed anyway.
+        // Restore an explicit rename only; without one getTitle() derives from
+        // source/collapsed, exactly as it did before renames existed.
+        if (data.title != null) node.setTitle(data.title);
         return node;
     }
 }

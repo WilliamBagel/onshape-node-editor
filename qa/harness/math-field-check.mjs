@@ -768,7 +768,10 @@ try {
     await sleep(450);
 
     // Copy/paste: source and the propagated type binding must survive.
-    await consumer.locator('[data-testid="math-title"]').click();
+    // Select from the return-row label: the title is a rename target now (a
+    // click there opens the inline editor), so it can no longer double as the
+    // selection click this check uses.
+    await consumer.locator('.math-output-label').click();
     await page.keyboard.press('Control+c');
     await sleep(250);
     await page.mouse.click(900, 850);
@@ -961,6 +964,183 @@ try {
     await page.keyboard.press('Enter');
     await sleep(300);
     await shot('06-final');
+
+    // 9. Node chrome (feat-05): the collapse control sits on the LEFT of the
+    //    title like every other node, the title is editable in place, and the
+    //    help button opens the in-app documentation for the math node.
+    const chromeId = await page.evaluate(
+        () => window.editor.getNodes().find((n) => n.source === 'x * 2')?.id ?? null,
+    );
+    const chromeNode = page.locator(`[data-testid="math-expression-node"][data-node-id="${chromeId}"]`);
+    const readChrome = () =>
+        chromeNode.evaluate((el) => {
+            const rectOf = (selector) => {
+                const box = el.querySelector(selector)?.getBoundingClientRect();
+                return box == null
+                    ? null
+                    : { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) };
+            };
+            const toggle = el.querySelector('[data-testid="math-toggle"]');
+            const help = el.querySelector('[data-testid="math-help"]');
+            const editor = el.querySelector('[data-testid="math-title-editor"]');
+            const icon = help?.querySelector('use');
+            return {
+                toggle: rectOf('[data-testid="math-toggle"]'),
+                title: rectOf('[data-testid="math-title"]'),
+                help: rectOf('[data-testid="math-help"]'),
+                titleText: el.querySelector('[data-testid="math-title"]')?.textContent?.trim() ?? null,
+                ariaExpanded: toggle?.getAttribute('aria-expanded') ?? null,
+                helpLabel: help?.getAttribute('aria-label') ?? null,
+                helpIcon: icon?.getAttribute('href') ?? icon?.getAttribute('xlink:href') ?? null,
+                editorVisible: editor != null && getComputedStyle(editor).display !== 'none',
+                editorValue: editor instanceof HTMLInputElement ? editor.value : null,
+                editorFocused: document.activeElement === editor,
+            };
+        });
+
+    const chrome = await readChrome();
+    check(
+        'collapse control sits to the LEFT of the title (toggle.x < title.x)',
+        chrome.toggle != null &&
+            chrome.title != null &&
+            chrome.toggle.w > 0 &&
+            chrome.title.w > 0 &&
+            chrome.toggle.x < chrome.title.x,
+        `toggle.x=${chrome.toggle?.x} title.x=${chrome.title?.x} ${JSON.stringify(chrome.toggle)} ${JSON.stringify(chrome.title)}`,
+    );
+    check(
+        'collapse control is the first control in the header',
+        await chromeNode.evaluate((el) => {
+            const first = el.querySelector('.math-header')?.firstElementChild;
+            return first?.getAttribute('data-testid') === 'math-toggle';
+        }),
+        chrome.ariaExpanded ?? 'null',
+    );
+    check(
+        'collapse control is expanded before the click and flips on click',
+        chrome.ariaExpanded === 'true' &&
+            (await (async () => {
+                await chromeNode.locator('[data-testid="math-toggle"]').click();
+                await sleep(450);
+                const collapsedState = await readChrome();
+                await chromeNode.locator('[data-testid="math-toggle"]').click();
+                await sleep(450);
+                const expandedAgain = await readChrome();
+                return collapsedState.ariaExpanded === 'false' && expandedAgain.ariaExpanded === 'true';
+            })()),
+        JSON.stringify({ before: chrome.ariaExpanded }),
+    );
+
+    // (a) Editable title: a click swaps in the shared inline editor, Enter
+    //     commits it to the node, and the header keeps it through a re-render.
+    await chromeNode.locator('[data-testid="math-title"]').click();
+    await chromeNode.locator('[data-testid="math-title-editor"]').waitFor({ state: 'visible', timeout: 3000 });
+    await sleep(150);
+    const editing = await readChrome();
+    check(
+        'clicking the title opens the inline title editor with the current title',
+        editing.editorVisible === true &&
+            editing.editorValue === 'Math expression' &&
+            editing.editorFocused === true,
+        JSON.stringify({ visible: editing.editorVisible, value: editing.editorValue, focused: editing.editorFocused }),
+    );
+    await chromeNode.locator('[data-testid="math-title-editor"]').fill('Perimeter');
+    await page.keyboard.press('Enter');
+    await sleep(350);
+    const commitState = await page.evaluate(() => {
+        const node = window.editor.getNodes().find((n) => n.source === 'x * 2');
+        return { title: node?.getTitle?.() ?? null, explicit: node?.getExplicitTitle?.() ?? null };
+    });
+    const committed = await readChrome();
+    check(
+        'Enter commits the renamed title to the node',
+        commitState.title === 'Perimeter' && commitState.explicit === 'Perimeter',
+        JSON.stringify(commitState),
+    );
+    check(
+        'header shows the renamed title',
+        committed.titleText === 'Perimeter' && committed.editorVisible === false,
+        JSON.stringify({ titleText: committed.titleText, editorVisible: committed.editorVisible }),
+    );
+
+    // A canvas re-render (collapse/expand) must not lose the rename — and it
+    // must beat the derived collapsed title, which would show the typeset.
+    await chromeNode.locator('[data-testid="math-toggle"]').click();
+    await sleep(450);
+    const renamedCollapsed = await readChrome();
+    await chromeNode.locator('[data-testid="math-toggle"]').click();
+    await sleep(450);
+    const renamedExpanded = await readChrome();
+    check(
+        'renamed title survives a collapse/expand re-render (wins while collapsed)',
+        renamedCollapsed.titleText === 'Perimeter' && renamedExpanded.titleText === 'Perimeter',
+        JSON.stringify({ collapsed: renamedCollapsed.titleText, expanded: renamedExpanded.titleText }),
+    );
+
+    // Escape discards the draft: the previous title stays.
+    await chromeNode.locator('[data-testid="math-title"]').click();
+    await chromeNode.locator('[data-testid="math-title-editor"]').waitFor({ state: 'visible', timeout: 3000 });
+    await chromeNode.locator('[data-testid="math-title-editor"]').fill('Discarded');
+    await page.keyboard.press('Escape');
+    await sleep(350);
+    const cancelled = await readChrome();
+    const cancelledNode = await page.evaluate(
+        () => window.editor.getNodes().find((n) => n.source === 'x * 2')?.getTitle?.() ?? null,
+    );
+    check(
+        'Escape cancels the rename and keeps the previous title',
+        cancelledNode === 'Perimeter' && cancelled.titleText === 'Perimeter' && cancelled.editorVisible === false,
+        JSON.stringify({ node: cancelledNode, titleText: cancelled.titleText }),
+    );
+
+    // An unrenamed node keeps its derived title (the rename is opt-in).
+    const untouched = await page.evaluate(() => {
+        const node = window.editor.getNodes().find((n) => n.source === 'sqrt(x^2 + y^2) / PI');
+        return {
+            title: node?.getTitle?.() ?? null,
+            explicit: typeof node?.getExplicitTitle === 'function' ? node.getExplicitTitle() : 'no accessor',
+        };
+    });
+    check(
+        'an unrenamed math node still derives "Math expression"',
+        untouched.title === 'Math expression' && untouched.explicit === null,
+        JSON.stringify(untouched),
+    );
+
+    // (c) Help: a labelled button that opens the node's documentation topic.
+    check(
+        'help button is present, labelled, and carries the help glyph',
+        committed.help != null &&
+            committed.help.w > 0 &&
+            typeof committed.helpLabel === 'string' &&
+            /^Open documentation for .+/.test(committed.helpLabel) &&
+            committed.helpLabel.includes('Perimeter') &&
+            committed.helpIcon === '#svg-icon-help-button',
+        JSON.stringify({ label: committed.helpLabel, icon: committed.helpIcon, rect: committed.help }),
+    );
+    await chromeNode.locator('[data-testid="math-help"]').click();
+    let docs = { visible: false, title: null, summary: null };
+    try {
+        await page.locator('.docs-panel').waitFor({ state: 'visible', timeout: 4000 });
+        await sleep(250);
+        docs = await page.evaluate(() => ({
+            visible: true,
+            title: document.querySelector('.docs-panel .docs-article-title')?.textContent?.trim() ?? null,
+            summary: document.querySelector('.docs-panel .docs-summary')?.textContent?.trim() ?? null,
+        }));
+    } catch {
+        /* asserted below */
+    }
+    check(
+        'clicking help opens the documentation panel on the Math expression topic',
+        docs.visible === true && docs.title === 'Math expression' && /Evaluates a free-form/.test(docs.summary ?? ''),
+        JSON.stringify(docs),
+    );
+    await shot('10-math-help-docs');
+    if (docs.visible) {
+        await page.locator('.docs-panel .docs-close').click();
+        await sleep(350);
+    }
 
     check('no console errors or page errors', consoleErrors.length === 0, consoleErrors.slice(0, 4).join(' | '));
 

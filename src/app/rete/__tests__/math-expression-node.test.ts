@@ -70,6 +70,62 @@ describe('MathExpressionNode', () => {
         }
     });
 
+    describe('title precedence', () => {
+        it('an unset title still derives: label expanded, typeset collapsed', () => {
+            const node = new MathExpressionNode('2 * PI * r');
+            expect(node.getExplicitTitle()).toBeNull();
+            expect(node.getTitle()).toBe('Math expression');
+
+            node.setCollapsed(true);
+            const compiled = node.getCompiled();
+            expect(compiled?.ok).toBe(true);
+            if (compiled?.ok) {
+                expect(node.getTitle()).toBe(toLatex(compiled.ast));
+                expect(node.getTitle()).toContain('\\pi');
+            }
+            // Derivation is not a stored title: nothing to serialize.
+            expect('title' in node.toJSON()).toBe(false);
+        });
+
+        it('an explicit title wins, and survives a serialize/restore round trip', () => {
+            const node = new MathExpressionNode('2 * PI * r');
+            node.setTitle('Perimeter');
+
+            expect(node.getExplicitTitle()).toBe('Perimeter');
+            expect(node.getTitle()).toBe('Perimeter');
+            // It still wins over the collapsed typeset title.
+            node.setCollapsed(true);
+            expect(node.getTitle()).toBe('Perimeter');
+
+            const json = node.toJSON();
+            expect(json.title).toBe('Perimeter');
+            const restored = MathExpressionNode.fromJSON(json);
+            expect(restored.getExplicitTitle()).toBe('Perimeter');
+            expect(restored.getTitle()).toBe('Perimeter');
+            expect(restored.collapsed).toBe(true);
+        });
+
+        it('serializes no title field, and restores the derived title, when unset', () => {
+            const node = new MathExpressionNode('x + 1');
+            const json = node.toJSON();
+            expect('title' in json).toBe(false);
+
+            const restored = MathExpressionNode.fromJSON(json);
+            expect(restored.getExplicitTitle()).toBeNull();
+            expect(restored.getTitle()).toBe('Math expression');
+        });
+
+        it('a blank rename clears the explicit title back to the derived one', () => {
+            const node = new MathExpressionNode('x + 1');
+            node.setTitle('Custom');
+            expect(node.getTitle()).toBe('Custom');
+
+            node.setTitle('   ');
+            expect(node.getExplicitTitle()).toBeNull();
+            expect(node.getTitle()).toBe('Math expression');
+        });
+    });
+
     it('serialization round-trip stores only source + bindings', () => {
         const node = new MathExpressionNode('2 * PI * r');
         node.setBinding('r', { name: 'number' });

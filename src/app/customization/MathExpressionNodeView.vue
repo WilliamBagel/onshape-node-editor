@@ -13,7 +13,9 @@
     }"
   >
     <div class="math-header">
-      <span class="math-title" data-testid="math-title" :title="data.source">{{ data.getTitle() }}</span>
+      <!-- Collapse control first, like every other node card (leftmost chrome).
+           Same semantics as before: aria-expanded tracks the collapsed state,
+           pointerdown does not start a node translate. -->
       <button
         type="button"
         class="math-toggle"
@@ -24,7 +26,58 @@
         @click="toggleCollapse"
         @pointerdown.stop
       >
-        {{ data.collapsed ? "▸" : "▾" }}
+        <svg
+          class="math-toggle-icon"
+          :class="{ expanded: !data.collapsed }"
+          viewBox="0 0 12 12"
+          width="14"
+          height="14"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M2 4.5 6 9l4-4.5z" fill="currentColor" />
+        </svg>
+      </button>
+
+      <!-- Editable title, like every other node: the text is what the node
+           reports (an explicit rename, else the derived title), and pressing
+           it swaps in the inline editor below. `title` carries the SOURCE so
+           lookups by expression keep working after a rename. -->
+      <span
+        class="math-title"
+        data-testid="math-title"
+        :title="data.source"
+        v-show="!titleEditing"
+        @pointerdown="onTitlePress"
+        @pointerup="onTitleRelease"
+        @click="onTitleClick"
+        @dblclick="beginTitleEdit"
+      >{{ data.getTitle() }}</span>
+      <input
+        ref="titleEditorRef"
+        maxlength="256"
+        class="math-title-editor node-title-editor"
+        data-testid="math-title-editor"
+        v-model="titleDraft"
+        v-show="titleEditing"
+        @blur="onTitleEditBlur"
+        @keydown="onTitleEditKeydown"
+        @pointerdown.stop
+      />
+
+      <!-- In-app documentation, same request the other node cards make. -->
+      <button
+        type="button"
+        class="os-help-link os-center-content node-help-btn math-help-btn"
+        data-testid="math-help"
+        :aria-label="`Open documentation for ${data.getTitle()}`"
+        :title="`Documentation: ${data.getTitle()}`"
+        @pointerdown.stop
+        @click.stop="openNodeHelp"
+      >
+        <svg class="os-svg-icon os-help-btn" xmlns="http://www.w3.org/2000/svg">
+          <use xlink:href="#svg-icon-help-button"></use>
+        </svg>
       </button>
     </div>
 
@@ -191,6 +244,12 @@ import { TranslateLock } from "../utils/translatelock";
 import { valueTypeLabel } from "../onshape-utils/valuetypes";
 import { FUNCTION_SIGNATURES } from "../onshape-utils/mathexpr";
 import type { MathExpressionNode } from "../rete/nodes/mathexpressionnode";
+import { requestDocHelp } from "../docs/help-request";
+import {
+  commitTitleEdit,
+  shouldStartTitleEdit,
+  titleEditActionForKey,
+} from "./nodechrome-helpers.js";
 import {
   getMathRenderer,
   type RenderedMath,
@@ -354,6 +413,106 @@ export default defineComponent({
       props.data.update();
     }
 
+    /*
+     * Title chrome, shared with the Onshape node cards: `nodechrome-helpers`
+     * decides when a press counts as a click (a drag moves the node instead),
+     * Enter/Escape, and what a blank commit means. The interaction itself is
+     * not reimplemented here.
+     *
+     * Unlike `source`, the title is NOT mirrored in a ref: `getTitle()` also
+     * depends on the collapsed state and the last compile, so the template
+     * calls it and every re-render (`props.data.update()`) re-reads it. Only
+     * the draft is local, so Escape can restore the previous title untouched.
+     */
+    const titleEditing = ref(false);
+    const titleDraft = ref(props.data.getTitle());
+    const titleEditorRef = ref<HTMLInputElement | null>(null);
+    let titleBeforeEdit = props.data.getTitle();
+    let titleEditCancelled = false;
+    let titlePressX: number | null = null;
+    let titlePressY: number | null = null;
+    let titlePressed = false;
+
+    function beginTitleEdit(): void {
+      titleBeforeEdit = props.data.getTitle();
+      titleDraft.value = titleBeforeEdit;
+      titleEditCancelled = false;
+      titleEditing.value = true;
+      void nextTick(() => {
+        const el = titleEditorRef.value;
+        el?.focus();
+        el?.select();
+      });
+    }
+
+    function onTitlePress(event: PointerEvent): void {
+      // Remember where the press landed: a press that turns into a node drag
+      // must move the card, not open the rename box.
+      titlePressed = true;
+      titlePressX = event.clientX;
+      titlePressY = event.clientY;
+    }
+
+    /**
+     * The canvas drag plugin calls `preventDefault()` on pointerdown, which per
+     * the pointer-events spec suppresses the compatibility `click` (measured:
+     * only pointerdown/pointerup reach the title). So the press-and-release is
+     * what opens the editor here; `click` below still covers a plain DOM
+     * `.click()` (tests) and any browser that does deliver one. The same
+     * helper decides both, so a drag that moved more than the click radius
+     * never renames.
+     */
+    function onTitleRelease(event: PointerEvent): void {
+      if (!titlePressed) return;
+      titlePressed = false;
+      startTitleEditFromPress(event.clientX, event.clientY);
+    }
+
+    function onTitleClick(event: MouseEvent): void {
+      startTitleEditFromPress(event.clientX, event.clientY);
+    }
+
+    function startTitleEditFromPress(upX: number, upY: number): void {
+      if (titleEditing.value) return;
+      if (!shouldStartTitleEdit(titlePressX, titlePressY, upX, upY)) {
+        return;
+      }
+      beginTitleEdit();
+    }
+
+    function onTitleEditKeydown(event: KeyboardEvent): void {
+      const action = titleEditActionForKey(event.key);
+      if (action === "cancel") {
+        // Escape discards the draft; the blur that follows is guarded by
+        // `titleEditCancelled`, so it cannot commit the restored value.
+        titleDraft.value = titleBeforeEdit;
+        titleEditCancelled = true;
+        titleEditing.value = false;
+      } else if (action === "commit") {
+        (event.target as HTMLInputElement).blur();
+      }
+    }
+
+    function onTitleEditBlur(): void {
+      if (titleEditCancelled) {
+        titleEditCancelled = false;
+        titleEditing.value = false;
+        return;
+      }
+      const committed = commitTitleEdit(titleBeforeEdit, titleDraft.value);
+      titleEditing.value = false;
+      if (committed !== props.data.getTitle()) {
+        props.data.setTitle(committed);
+        // Plain class field: re-render so the header reads the new title.
+        props.data.update();
+      }
+    }
+
+    /** Same in-app documentation request every node card makes. */
+    function openNodeHelp(): void {
+      requestDocHelp({ section: "nodes", topic: "Math expression" });
+    }
+
     /**
      * Sockets must not start a node translate: without this the card follows
      * the pointer while a wire is being dragged, so the source port stays
@@ -388,6 +547,16 @@ export default defineComponent({
       commitEdit,
       cancelEdit,
       toggleCollapse,
+      titleEditing,
+      titleDraft,
+      titleEditorRef,
+      beginTitleEdit,
+      onTitlePress,
+      onTitleRelease,
+      onTitleClick,
+      onTitleEditKeydown,
+      onTitleEditBlur,
+      openNodeHelp,
       lockTranslate,
       returnTypeKey,
       inputs: () => Object.entries(props.data.inputs),
@@ -427,9 +596,14 @@ export default defineComponent({
 
 .math-title {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* Title presses start a rename, so the text cursor says so; selection is
+     the node's business, not the glyph's. */
+  cursor: text;
+  user-select: none;
   /* Same 14px/700 sans title scale as every Onshape node (STYLE_GUIDE
      Typography); the typeset expression is a title, not a literal. */
   font-family: var(--font-sans, 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif);
@@ -439,11 +613,90 @@ export default defineComponent({
   color: var(--text-primary);
 }
 
+/* The inline editor replaces the title text in place, so it must carry the
+   same title scale — an unstyled input would drop to the browser default
+   and shift the header. */
+.math-title-editor {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 4px;
+  font-family: var(--font-sans, 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif);
+  font-size: var(--font-size-title, 14px);
+  font-weight: var(--font-weight-title, 700);
+  line-height: var(--line-height-title, 1.2);
+  color: var(--text-primary);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+}
+
+/* Same focus treatment as the expression field: the border turns accent
+   instead of stacking a ring on top of it. */
+.math-title-editor:focus {
+  border-color: var(--accent);
+}
+
 .math-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
   background: none;
   border: none;
   cursor: pointer;
   color: var(--text-secondary);
+}
+
+/* Chevron that points down while expanded and right while collapsed, the
+   same affordance the Onshape cards use. */
+.math-toggle-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.math-toggle-icon.expanded {
+  transform: rotate(0deg);
+}
+
+.math-toggle-icon:not(.expanded) {
+  transform: rotate(-90deg);
+}
+
+/* Help glyph: the vendored .os-help-link/.os-help-btn classes supply the box;
+   this only pins its size and alignment in the header. */
+.math-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.math-help-btn .os-help-btn {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.math-help-btn:hover .os-help-btn {
+  opacity: 0.72;
+}
+
+.math-help-btn:focus-visible {
+  outline: 2px solid var(--accent-steel);
+  outline-offset: 1px;
+  border-radius: 2px;
 }
 
 /* Keyboard-only ring (never on mouse click), like every other control:
