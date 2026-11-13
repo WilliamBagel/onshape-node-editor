@@ -145,6 +145,28 @@ export function valueTypeColorKey(t: ValueType): string {
     return t.name;
 }
 
+/**
+ * Colour key for the *wire* segments attached to a socket, given the socket's
+ * value type (or the legacy key a caller already holds — usually the socket's
+ * name, which older code stored in `Connection.sourceType/targetType`).
+ *
+ * The wire can only colour itself from a string captured when the connection
+ * was created (rete keeps no live reference from the view to the nodes), so
+ * every creation path must pass the same key the socket dot uses: the
+ * value-type name (arrays unwrap to their element). When the socket carries no
+ * meaningful type (`unknown`, or untyped legacy sockets) the legacy key is
+ * kept so the BT-parameter-spec aliases in `StyleSettings` still resolve.
+ */
+export function connectionColorKey(
+    type: ValueType | null | undefined,
+    legacyKey: string,
+): string {
+    if (type != null && type.name !== 'unknown') {
+        return valueTypeColorKey(type);
+    }
+    return legacyKey;
+}
+
 /** A coercion rule from the compatibility matrix. */
 export interface CoercionRule {
     from: string;

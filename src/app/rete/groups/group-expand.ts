@@ -21,6 +21,7 @@ import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
 import { Connection, Schemes } from "../types";
 import { StyleSettings } from "../stylesettings";
+import { wireEndColorKey } from "../wire-color";
 import { OnshapeNode } from "../nodes/onshapenode";
 import { GroupNode } from "../nodes/groupinstancenode";
 import { FunctionNode } from "../nodes/functionnode";
@@ -159,10 +160,20 @@ export async function expandGroupInstances(
         const connection = new Connection(
             source,
             sourceOutput,
-            source.outputs[sourceOutput]?.socket.name ?? sourceOutput,
+            wireEndColorKey(
+                source,
+                sourceOutput,
+                'output',
+                source.outputs[sourceOutput]?.socket.name ?? sourceOutput,
+            ),
             target,
             targetInput,
-            target.inputs[targetInput]?.socket.name ?? targetInput,
+            wireEndColorKey(
+                target,
+                targetInput,
+                'input',
+                target.inputs[targetInput]?.socket.name ?? targetInput,
+            ),
             styleSettings,
         );
         await expanded.addConnection(connection);

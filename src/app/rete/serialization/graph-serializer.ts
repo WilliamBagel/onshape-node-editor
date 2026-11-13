@@ -14,6 +14,7 @@
  */
 import type { NodeEditor } from "rete";
 import { OnshapeNode } from "../nodes/onshapenode";
+import { wireEndColorKey } from "../wire-color";
 import { FrameNode } from "../nodes/framenode";
 import { CustomFeatureNode } from "../nodes/customfeaturenode";
 import { DefineFeatureNode } from "../nodes/definefeaturenode";
@@ -492,10 +493,10 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
             new Connection(
                 sourceNode,
                 sourceOutput,
-                sourceNode.outputs[sourceOutput].socket.name,
+                wireEndColorKey(sourceNode, sourceOutput, 'output', sourceNode.outputs[sourceOutput].socket.name),
                 targetNode,
                 targetInput,
-                targetNode.inputs[targetInput].socket.name,
+                wireEndColorKey(targetNode, targetInput, 'input', targetNode.inputs[targetInput].socket.name),
                 styleSettings
             )
         );
