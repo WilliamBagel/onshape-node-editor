@@ -43,11 +43,15 @@
           >
             <span class="palette-item-name">{{ row.item.name }}</span>
             <!--
-              Colour-coded node types: the type chip carries a dot in the
-              category's colour from `ui/nodeTypeColors.ts`, the same colour
-              the node paints on the canvas. A dot (not a tinted background)
-              keeps the 11px label's contrast untouched.
+              The descriptor stays adjacent to its name: the palette harness
+              enforces gap(name -> descriptor) <= 24px, and a descriptor pinned
+              far right of the row reads as unrelated to it. So the type chip —
+              which carries a dot in the category's colour from
+              `ui/nodeTypeColors.ts`, the same colour the node paints on the
+              canvas — comes LAST rather than between the two. A dot, not a
+              tinted background, keeps the 11px label's contrast untouched.
             -->
+            <span class="palette-item-meta">{{ row.item.meta }}</span>
             <span
               class="palette-item-type"
               data-testid="node-palette-item-type"
@@ -59,7 +63,6 @@
                 :style="{ backgroundColor: paletteItemColor(row.item) }"
                 aria-hidden="true"
               ></span>{{ row.item.category }}</span>
-            <span class="palette-item-meta">{{ row.item.meta }}</span>
           </button>
         </template>
         <p v-if="flat.length === 0" class="palette-empty">No node matches.</p>
@@ -287,6 +290,6 @@ function onPanelKeydown(event: KeyboardEvent) {
 /* Category dot: the node-type colour as a small filled circle beside the
    label. Purely additive — the label keeps --ink-soft on white (~6.5:1). */
 .palette-item-type-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
-.palette-item-meta { flex: 0 0 auto; margin-left: auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
+.palette-item-meta { flex: 0 0 auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
 .palette-empty { font-size: var(--font-size-label); padding: 8px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
 </style>
