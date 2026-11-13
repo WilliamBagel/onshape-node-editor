@@ -327,6 +327,99 @@ await adjacencyRun('ActionPalette', {
   listSel: '.actions-list', activeSel: '.actions-item--active', searchSel: '.actions-search', open: openActionPalette, query: 'query',
 });
 
+// --- search ranking + row type label (feat-01) ----------------------------
+// The palette used to re-sort the ranker's output by category then name, so
+// the first row was whatever sorted alphabetically. These checks drive the
+// real UI: the rendered order must BE the ranked order, and every row must
+// carry its node type (the category) since the category headings are gone
+// while searching.
+async function readNodeRows() {
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.palette-list [role="option"]')];
+    return rows.map((r) => ({
+      id: r.id,
+      name: (r.querySelector('.palette-item-name')?.textContent ?? '').trim(),
+      type: (r.querySelector('[data-testid="node-palette-item-type"]')?.textContent ?? '').trim(),
+      meta: (r.querySelector('.palette-item-meta')?.textContent ?? '').trim(),
+      active: r.classList.contains('palette-item--active'),
+    }));
+  });
+}
+
+async function openNodeSearch(query) {
+  await page.keyboard.press('Escape');
+  await sleep(250);
+  await openNodePalette();
+  await page.locator('.palette-search').fill(query);
+  await sleep(600);
+  return readNodeRows();
+}
+
+// Rank class of a rendered row for the single-token query 'array', derived
+// from what the row itself shows (name + type label): the scorer gives
+// name-prefix 100, name-contains 60, category-contains 40, then description
+// and subsequence matches (which must all fall after those). A category
+// grouping re-sort puts e.g. "Bounded for" (category match) above
+// "Concatenate arrays" (name match) inside the Array group, breaking
+// monotonicity.
+function arrayRankClass(row) {
+  const name = row.name.toLowerCase();
+  const type = row.type.toLowerCase();
+  if (name.startsWith('array')) return 100;
+  if (name.includes('array')) return 60;
+  if (type.includes('array')) return 40;
+  return 0;
+}
+
+const filletRows = await openNodeSearch('fillet');
+check('NodePalette[fillet]: first rendered row is Fillet',
+  filletRows[0]?.name === 'Fillet',
+  filletRows.length
+    ? `first="${filletRows[0].name}" next=[${filletRows.slice(1, 5).map((r) => r.name).join(', ')}] of ${filletRows.length}`
+    : 'no rows');
+check('NodePalette[fillet]: no category headings while searching',
+  (await page.locator('.palette-list .palette-category').count()) === 0);
+// The type label must equal the node's category. Take the category from the
+// browser view itself: with the empty term the grouped view still renders the
+// heading above the Fillet row, which is exactly that category.
+const browseFilletCategory = await (async () => {
+  await openNodeSearch('');
+  return page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.palette-list [role="option"]')];
+    const row = rows.find((r) => (r.querySelector('.palette-item-name')?.textContent ?? '').trim() === 'Fillet');
+    let node = row?.previousElementSibling ?? null;
+    while (node && !node.classList.contains('palette-category')) node = node.previousElementSibling;
+    return node?.textContent?.trim() ?? null;
+  });
+})();
+check('NodePalette[fillet]: first row type label equals its category',
+  browseFilletCategory != null && filletRows[0]?.type === browseFilletCategory,
+  `type="${filletRows[0]?.type}" browse-heading="${browseFilletCategory}" meta="${filletRows[0]?.meta}"`);
+check('NodePalette[fillet]: every row carries a non-empty type label',
+  filletRows.length > 0 && filletRows.every((r) => r.type !== ''),
+  filletRows.filter((r) => r.type === '').slice(0, 3).map((r) => r.name).join(', ') || `${filletRows.length}/${filletRows.length}`);
+
+const arrayRows = await openNodeSearch('array');
+const arrayClasses = arrayRows.map(arrayRankClass);
+const arraySorted = arrayClasses.every((c, i) => i === 0 || arrayClasses[i - 1] >= c);
+const arrayCats = [...new Set(arrayRows.map((r) => r.type))];
+check('NodePalette[array]: two categories rendered in ranked (non-increasing score) order',
+  arrayRows.length > 1 && arrayCats.length >= 2 && arraySorted,
+  `${arrayRows.length} rows, ${arrayCats.length} categories [${arrayCats.join('|')}], order=[${arrayRows.slice(0, 8).map((r, i) => `${r.name}:${arrayClasses[i]}`).join(', ')}]`);
+
+// (d) one ArrowDown from the active row selects exactly the row below it.
+await openNodeSearch('fillet');
+const beforeDown = (await readNodeRows()).findIndex((r) => r.active);
+await page.keyboard.press('ArrowDown');
+await sleep(150);
+const afterRows = await readNodeRows();
+const afterDown = afterRows.findIndex((r) => r.active);
+check('NodePalette[fillet]: ArrowDown moves the active row exactly one row',
+  beforeDown >= 0 && afterDown === beforeDown + 1,
+  `index ${beforeDown} -> ${afterDown} ("${afterRows[afterDown]?.name}")`);
+await page.keyboard.press('Escape');
+await sleep(300);
+
 // Extra: a command row (empty query = actions only) carries a keycap chip;
 // measure its contrast too, since the 'query' rows above were node results.
 await page.keyboard.press('F3');
