@@ -83,7 +83,10 @@ export default defineConfig({
         }
       }
     }),
-    vueDevTools(),
+    // QA_NO_DEVTOOLS=1 skips the devtools plugin: its floating pill
+    // (.vue-devtools__anchor-btn) is painted over the bottom bar in every
+    // harness screenshot and covers real chip text. Normal dev keeps it.
+    ...(process.env.QA_NO_DEVTOOLS ? [] : [vueDevTools()]),
     svgr(),
     copyOnshapeAssets(),
     qaIdentity(),

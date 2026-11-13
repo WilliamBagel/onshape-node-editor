@@ -129,6 +129,8 @@ jobs:
 
       - name: Serve the app for exploratory UI QA
         run: |
+          # Harness screenshots must not contain the Vue DevTools pill.
+          export QA_NO_DEVTOOLS=1
           pnpm exec vite --port 5173 --strictPort --host 127.0.0.1 > /tmp/ui-preview.log 2>&1 &
           echo $! > /tmp/ui-preview.pid
           for i in $(seq 1 30); do
