@@ -40,8 +40,9 @@
       </button>
 
       <!-- Editable title, like every other node: the text is what the node
-           reports (an explicit rename, else the derived title), and pressing
-           it swaps in the inline editor below. `title` carries the SOURCE so
+           reports (an explicit rename, else the derived title). A DOUBLE-click
+           swaps in the inline editor below; a single click leaves focus on the
+           canvas so Ctrl+C/Ctrl+V keep working. `title` carries the SOURCE so
            lookups by expression keep working after a rename. -->
       <span
         class="math-title"
@@ -50,7 +51,6 @@
         v-show="!titleEditing"
         @pointerdown="onTitlePress"
         @pointerup="onTitleRelease"
-        @click="onTitleClick"
         @dblclick="beginTitleEdit"
       >{{ data.getTitle() }}</span>
       <input
@@ -415,15 +415,27 @@ export default defineComponent({
 
     /*
      * Title chrome, shared with the Onshape node cards: `nodechrome-helpers`
-     * decides when a press counts as a click (a drag moves the node instead),
-     * Enter/Escape, and what a blank commit means. The interaction itself is
-     * not reimplemented here.
+     * provides Enter/Escape and what a blank commit means. Unlike the other
+     * cards, the rename editor opens on DOUBLE-click only (`@dblclick` in the
+     * template), matching the reference's intended route (`focusTitleEdit`):
+     * a single tap must leave focus on the canvas so the node shortcuts
+     * (Ctrl+C/Ctrl+V) keep working, and a press that turns into a node drag
+     * moves the card instead of renaming it.
+     *
+     * Measured on the merged tree: the canvas drag plugin suppresses the
+     * compatibility mouse events, so neither `click` nor `dblclick` ever
+     * reaches the title (only pointerdown/pointerup/mouseup do). A literal
+     * `@dblclick` therefore never fires from real input, so the double-click
+     * is detected as two taps (pointerup with a barely-moving press) inside
+     * the double-tap window. `@dblclick` stays in the template for synthetic
+     * DOM dblclicks (tests).
      *
      * Unlike `source`, the title is NOT mirrored in a ref: `getTitle()` also
      * depends on the collapsed state and the last compile, so the template
      * calls it and every re-render (`props.data.update()`) re-reads it. Only
      * the draft is local, so Escape can restore the previous title untouched.
      */
+    const DOUBLE_TAP_MS = 350;
     const titleEditing = ref(false);
     const titleDraft = ref(props.data.getTitle());
     const titleEditorRef = ref<HTMLInputElement | null>(null);
@@ -432,6 +444,7 @@ export default defineComponent({
     let titlePressX: number | null = null;
     let titlePressY: number | null = null;
     let titlePressed = false;
+    let lastTitleTapAt = 0;
 
     function beginTitleEdit(): void {
       titleBeforeEdit = props.data.getTitle();
@@ -447,37 +460,32 @@ export default defineComponent({
 
     function onTitlePress(event: PointerEvent): void {
       // Remember where the press landed: a press that turns into a node drag
-      // must move the card, not open the rename box.
+      // moves the card instead of counting as a tap (#72-style click radius).
       titlePressed = true;
       titlePressX = event.clientX;
       titlePressY = event.clientY;
     }
 
     /**
-     * The canvas drag plugin calls `preventDefault()` on pointerdown, which per
-     * the pointer-events spec suppresses the compatibility `click` (measured:
-     * only pointerdown/pointerup reach the title). So the press-and-release is
-     * what opens the editor here; `click` below still covers a plain DOM
-     * `.click()` (tests) and any browser that does deliver one. The same
-     * helper decides both, so a drag that moved more than the click radius
-     * never renames.
+     * Compatibility mouse events never reach the title (measured: the canvas
+     * drag plugin swallows them), so a double-click is two taps. One tap does
+     * nothing — focus stays on the canvas and Ctrl+C/Ctrl+V keep working; two
+     * taps inside the window open the editor.
      */
     function onTitleRelease(event: PointerEvent): void {
       if (!titlePressed) return;
       titlePressed = false;
-      startTitleEditFromPress(event.clientX, event.clientY);
-    }
-
-    function onTitleClick(event: MouseEvent): void {
-      startTitleEditFromPress(event.clientX, event.clientY);
-    }
-
-    function startTitleEditFromPress(upX: number, upY: number): void {
-      if (titleEditing.value) return;
-      if (!shouldStartTitleEdit(titlePressX, titlePressY, upX, upY)) {
+      if (!shouldStartTitleEdit(titlePressX, titlePressY, event.clientX, event.clientY)) {
+        lastTitleTapAt = 0;
         return;
       }
-      beginTitleEdit();
+      const now = performance.now();
+      if (now - lastTitleTapAt < DOUBLE_TAP_MS) {
+        lastTitleTapAt = 0;
+        beginTitleEdit();
+        return;
+      }
+      lastTitleTapAt = now;
     }
 
     function onTitleEditKeydown(event: KeyboardEvent): void {
@@ -553,7 +561,6 @@ export default defineComponent({
       beginTitleEdit,
       onTitlePress,
       onTitleRelease,
-      onTitleClick,
       onTitleEditKeydown,
       onTitleEditBlur,
       openNodeHelp,

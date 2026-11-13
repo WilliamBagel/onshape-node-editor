@@ -44,9 +44,9 @@ async function refresh(wrapper: VueWrapper): Promise<void> {
   await settle(wrapper);
 }
 
-/** Open the inline editor the way a user does: click the title text. */
+/** Open the inline editor the way a user does: double-click the title text. */
 async function openTitleEditor(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get('[data-testid="math-title"]').trigger("click", { clientX: 20, clientY: 20 });
+  await wrapper.get('[data-testid="math-title"]').trigger("dblclick", { clientX: 20, clientY: 20 });
   await settle(wrapper);
 }
 
