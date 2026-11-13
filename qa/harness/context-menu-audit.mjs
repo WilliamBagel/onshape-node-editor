@@ -28,7 +28,8 @@
 //        CONTEXT_MENU_AUDIT_URL=http://127.0.0.1:5241/onshape-node-editor/ pnpm qa:context-menu-audit
 import { chromium } from 'playwright-core';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 
 const URL = process.env.CONTEXT_MENU_AUDIT_URL ?? 'http://127.0.0.1:5241/onshape-node-editor/';
 const PORT = '5241';
@@ -43,7 +44,7 @@ function check(name, ok, detail = '') {
     return ok;
 }
 
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 async function reachable() {
     try {

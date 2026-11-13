@@ -8,7 +8,8 @@
 // Usage: pnpm exec vite --port 5199 --host 127.0.0.1  (dev server must serve
 // the worktree) then: node scripts/qa-nodechrome-probe.mjs
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import { attachHealth } from './lib/health.mjs';
 import { ensureServer } from './lib/dev-server.mjs';
 const failures = [];
@@ -19,7 +20,7 @@ const failures = [];
 const server = await ensureServer({ port: 5199, label: 'node-chrome' });
 const URL = process.env.QA_URL ?? server.url;
 const OUT = 'tmp/qa-runs/node-chrome/';
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 const browser = await chromium.launch({
     headless: true,

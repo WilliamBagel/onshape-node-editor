@@ -26,8 +26,10 @@
 import { chromium } from 'playwright-core';
 import { ensureServer } from './lib/dev-server.mjs';
 import { createReporter } from './lib/report.mjs';
+import { ownOutputDir } from './own-output.mjs';
 
 const OUT = 'tmp/qa-runs/keyboard/';
+ownOutputDir(OUT);
 const server = await ensureServer({ port: 5237, label: 'keyboard' });
 const URL = server.url;
 const reporter = createReporter({ name: 'keyboard-check', outDir: OUT, url: URL });

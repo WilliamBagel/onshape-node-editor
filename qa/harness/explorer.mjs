@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ownOutputDir } from './own-output.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
@@ -32,6 +33,7 @@ const keepOpen = flag('keep-open');
 // harness crash still exits 2.
 const advisory = flag('advisory');
 
+ownOutputDir(outDir);
 fs.mkdirSync(path.join(outDir, 'screenshots', 'actions'), { recursive: true });
 fs.mkdirSync(path.join(outDir, 'screenshots', 'issues'), { recursive: true });
 fs.mkdirSync(path.join(outDir, 'annotated'), { recursive: true });

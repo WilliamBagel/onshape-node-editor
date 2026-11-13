@@ -31,7 +31,8 @@
 //        QA_UTIL_URL=http://127.0.0.1:5243/onshape-node-editor/ pnpm qa:util-graph
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import { assertOwnServer } from './lib/dev-server.mjs';
 
 const URL = process.env.QA_UTIL_URL ?? 'http://127.0.0.1:5243/onshape-node-editor/';
@@ -49,7 +50,7 @@ function check(name, ok, detail = '') {
     return ok;
 }
 
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 async function reachable() {
     try {
