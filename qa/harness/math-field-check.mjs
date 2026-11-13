@@ -20,7 +20,11 @@
 //   5. press Enter and assert the formula is typeset again in the same field
 //      with no editable layer and no painted source;
 //   6. assert an invalid draft keeps the last typeset (never the text) and a
-//      committed-invalid field is an error surface with no text fallback;
+//      committed-invalid field is an error surface with no text fallback. The
+//      "keeps the last typeset" half is measured, not assumed: the PAINTED
+//      text of the live layer (every visible leaf concatenated; KaTeX splits a
+//      token across spans) must be unchanged by an incomplete draft and must
+//      never contain the letters being typed (`sqr` on the way to `sqrt(`);
 //   7. fail on any console error / page error.
 //
 // Dev server: port 5232 (strictPort), started if nothing is listening and
@@ -124,6 +128,58 @@ page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
 });
 page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
+
+/**
+ * Painted-text measurement for one region of the live page.
+ *
+ * Looking for the whole source string inside ONE leaf's textContent is not a
+ * measurement: KaTeX splits a token across several spans, so no leaf ever
+ * equals it and the check passes while the characters are plainly on screen.
+ * Concatenate instead: every TEXT node under the root whose parent actually
+ * paints — non-zero box, visible, opaque colour, not inside the transparent
+ * textarea — skipping the `.katex-mathml` subtree, KaTeX's clipped MathML copy
+ * of the same formula (it is not painted; counting it would make any token
+ * look "painted", and counting nothing would hide a real regression).
+ */
+await page.addInitScript(() => {
+    window.__qaPaintedTextOf = (root) => {
+        if (root == null) return null;
+        const parse = (value) => {
+            const m = /rgba?\(([^)]+)\)/.exec(value ?? '');
+            if (!m) return null;
+            const parts = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+            return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 };
+        };
+        const paints = (el) => {
+            if (el == null) return false;
+            if (el.closest('textarea') != null) return false;
+            for (let cur = el; cur != null; cur = cur.parentElement) {
+                const cs = getComputedStyle(cur);
+                if (cs.display === 'none') return false;
+                if (cs.visibility === 'hidden') return false;
+                if (Number(cs.opacity) <= 0.05) return false;
+            }
+            const cs = getComputedStyle(el);
+            const color = parse(cs.color);
+            const fill = parse(cs.webkitTextFillColor ?? cs.color);
+            if (color == null || color.a <= 0.05) return false;
+            if (fill != null && fill.a <= 0.05) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+        };
+        const parts = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const el = node.parentElement;
+            if (el == null) continue;
+            if (el.closest('.katex-mathml') != null) continue;
+            if (!paints(el)) continue;
+            parts.push(node.nodeValue ?? '');
+        }
+        return parts.join('');
+    };
+});
 
 /**
  * Read the math field's state and computed colours from the live page.
@@ -230,6 +286,9 @@ const readField = () =>
             liveTex: live?.querySelector('.katex-mathml annotation[encoding="application/x-tex"]')?.textContent ?? null,
             livePlaceholder: live?.querySelector('.math-placeholder')?.textContent ?? null,
             liveText: live?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 80) ?? null,
+            // The characters the live layer actually PAINTS: every visible
+            // leaf concatenated, MathML copy skipped (see __qaPaintedTextOf).
+            livePaintedText: live == null ? null : (window.__qaPaintedTextOf?.(live) ?? null),
             // The old painted-source design must be gone entirely.
             highlightPresent: highlight != null || field.querySelector('.math-highlight') != null,
             // Unpainted source: colour AND the WebKit fill are transparent.
@@ -807,13 +866,71 @@ try {
     );
     await shot('09-type-disconnected');
 
-    // 8. Invalid expression keeps the error surface and never shows the
-    //    source: mid-edit the last typeset stays up; once committed the field
-    //    is an error surface with no text fallback.
+    // 8. Invalid drafts keep the error surface and never show the source:
+    //    mid-edit the LAST VALID typeset stays up — measured as painted text —
+    //    and once committed the field is an error surface with no text
+    //    fallback.
     await page.locator('[data-testid="math-field-rendered"]').first().click();
-    await page.locator('[data-testid="math-field-source"]').first().fill('sqrt(');
+    await page.locator('[data-testid="math-field-source"]').first().waitFor({ state: 'visible', timeout: 5000 });
     await sleep(250);
-    const midInvalid = await readField();
+
+    // Baseline: the painted text of a complete expression. Every later
+    // incomplete draft must leave this string untouched.
+    const validEdit = await readField();
+    const paintedValid = validEdit?.livePaintedText ?? null;
+    check(
+        'valid draft: the live layer paints a typeset formula, never the source',
+        validEdit?.sourceValue === EXPRESSION &&
+            typeof paintedValid === 'string' &&
+            paintedValid.length > 0 &&
+            !/sqr|sqrt/.test(paintedValid),
+        `painted=${JSON.stringify(paintedValid)}`,
+    );
+
+    // Incomplete drafts, typed KEY BY KEY like a user: `fill()` would jump
+    // straight to the final invalid string and never produce the intermediate
+    // states that exposed the defect. Cases: a half-typed function name (`sqr`
+    // parses as an identifier, so it used to be typeset as glyphs), an
+    // unclosed group, and a dangling operator (`x + ` used to fall back to the
+    // typeset of the single letter `x`).
+    const incompleteDrafts = [
+        { typed: 'sqrt(', forbidden: ['sqr', 'sqrt'] },
+        { typed: 'sqrt(x^', forbidden: ['sqr', 'sqrt'] },
+        // `x` alone is legitimately painted (`πx2+y2` contains it), so the
+        // guard for this draft is the unchanged-text assertion; the token test
+        // only rejects the draft itself leaking (`x +` → `x+` glyphs).
+        { typed: 'x + ', forbidden: ['x+'] },
+    ];
+    const typeDraft = async (text) => {
+        await page.locator('[data-testid="math-field-source"]').first().click();
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type(text, { delay: 25 });
+        await sleep(300);
+    };
+    let midInvalid = null;
+    for (const draft of incompleteDrafts) {
+        await typeDraft(draft.typed);
+        const mid = await readField();
+        const painted = mid?.livePaintedText ?? null;
+        const leaks = draft.forbidden.filter((token) => (painted ?? '').includes(token));
+        check(
+            `incomplete draft ${JSON.stringify(draft.typed)}: painted text is unchanged (last typeset kept)`,
+            mid?.sourceValue === draft.typed && painted != null && painted === paintedValid,
+            `painted=${JSON.stringify(painted)} valid=${JSON.stringify(paintedValid)}`,
+        );
+        check(
+            `incomplete draft ${JSON.stringify(draft.typed)}: painted text never contains the typed token`,
+            typeof painted === 'string' && leaks.length === 0,
+            `painted=${JSON.stringify(painted)} leaked=${JSON.stringify(leaks)}`,
+        );
+        check(
+            `incomplete draft ${JSON.stringify(draft.typed)}: no visible element in the field paints the source`,
+            (mid?.paintedSource?.length ?? -1) === 0,
+            JSON.stringify(mid?.paintedSource?.slice(0, 2)),
+        );
+        midInvalid = mid;
+    }
+
     check(
         'invalid intermediate draft keeps the last typeset, paints no source',
         midInvalid?.editing === true &&

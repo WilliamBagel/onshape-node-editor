@@ -1,8 +1,11 @@
 <template>
+  <!-- `data-node-category` names the node's palette category; the theme styles
+       every element carrying it, so colouring and this node stay independent. -->
   <div
     class="math-node node"
     :class="{ selected: data.selected, invalid: !data.isValid }"
     data-testid="math-expression-node"
+    data-node-category="Math"
     :data-node-id="data.id"
     :style="{
       width: Number.isFinite(width) ? `${width}px` : Number.isFinite(data.width) ? `${data.width}px` : '',
@@ -111,9 +114,11 @@
              honest about which character the edit hits. -->
         <div v-else class="math-edit" data-testid="math-field-editing">
           <div class="math-live" data-testid="math-field-live" aria-hidden="true">
-            <!-- `displayRendered` is the live typeset, or — while an
-                 intermediate draft does not parse yet — the last typeset that
-                 did, so invalid input never falls back to showing text. -->
+            <!-- `displayRendered` is the draft typeset live, or — while the
+                 draft is incomplete (it does not parse, or it is a function
+                 name still being typed, `sqr` → `sqrt(`) — the last SETTLED
+                 typeset, so no incomplete input ever paints the characters
+                 being typed. -->
             <span
               v-if="displayRendered != null"
               class="math-rendered"
@@ -184,6 +189,7 @@ import {
 import { Ref } from "rete-vue-plugin";
 import { TranslateLock } from "../utils/translatelock";
 import { valueTypeLabel } from "../onshape-utils/valuetypes";
+import { FUNCTION_SIGNATURES } from "../onshape-utils/mathexpr";
 import type { MathExpressionNode } from "../rete/nodes/mathexpressionnode";
 import {
   getMathRenderer,
@@ -248,29 +254,55 @@ export default defineComponent({
     });
 
     /**
-     * Last typeset output that parsed. An intermediate draft (`sqrt(x^`) is
-     * invalid mid-keystroke; the field keeps this render on screen instead of
-     * ever falling back to the raw source text.
+     * Last typeset of a SETTLED source: the one on screen when the edit began,
+     * or one that arrived from outside the editor (load, undo). Deliberately
+     * NOT every keystroke: `x` is a valid expression on its own, so recording
+     * each parse would make it the "last valid typeset" of the draft `x + `
+     * and paint the very character being typed.
      */
-    const lastRendered = ref<RenderedMath | null>(null);
+    const lastSettled = ref<RenderedMath | null>(null);
     watch(
       rendered,
       (value) => {
-        if (value != null) lastRendered.value = value;
+        if (!editing.value) lastSettled.value = value;
       },
       { immediate: true },
     );
 
     const isEmpty = computed(() => source.value.trim() === "");
 
+    /** Known function names (`sqrt`, `sin`, ...); a bare prefix is a half-typed call. */
+    const FUNCTION_NAMES = Object.keys(FUNCTION_SIGNATURES);
+
     /**
-     * What the editing field paints: the live typeset, else the last good one.
-     * An emptied draft falls through to the placeholder — a stale formula on an
-     * empty field would misreport what is about to be typed.
+     * Is this draft a token still being typed rather than an expression?
+     *
+     * `sqr` on the way to `sqrt(...)` parses as a free variable, so the
+     * renderer will happily typeset the letters `sqr` — the one thing this
+     * field exists to avoid. A bare identifier that is a known function name
+     * (or a prefix of one) is a call whose `(` has not arrived yet, so it must
+     * not be painted; the last settled typeset stays up instead.
      */
-    const displayRendered = computed<RenderedMath | null>(() =>
-      isEmpty.value ? null : rendered.value ?? lastRendered.value,
-    );
+    function isPartialToken(text: string): boolean {
+      const trimmed = text.trim();
+      if (trimmed === "" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed)) return false;
+      return FUNCTION_NAMES.some((name) => name.startsWith(trimmed));
+    }
+
+    /**
+     * What the editing field paints: the draft, typeset live, when it is a
+     * complete expression; otherwise the last settled typeset — never the
+     * characters being typed. An emptied draft falls through to the
+     * placeholder: a stale formula on an empty field would misreport what is
+     * about to be typed. With no settled typeset (an invalid source being
+     * re-edited) the live layer stays empty: the error region is the state.
+     */
+    const displayRendered = computed<RenderedMath | null>(() => {
+      if (isEmpty.value) return null;
+      const draft = rendered.value;
+      if (draft != null && !isPartialToken(source.value)) return draft;
+      return lastSettled.value;
+    });
 
     function syncNode(): void {
       props.data.setSource(source.value);
@@ -279,6 +311,9 @@ export default defineComponent({
 
     async function beginEdit(): Promise<void> {
       beforeEdit = source.value;
+      // Whatever the committed formula typeset to is the fallback an
+      // incomplete draft must keep; a keystroke's parse never becomes it.
+      lastSettled.value = rendered.value;
       editing.value = true;
       await nextTick();
       const el = editorRef.value;
