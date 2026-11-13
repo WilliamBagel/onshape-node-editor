@@ -1,10 +1,10 @@
 /**
- * Math expression field (Blender-style single representation).
+ * Math expression field (Desmos-style live typeset).
  *
- * The field shows the typeset formula when idle and the editable source when
- * clicked. These tests pin the two user-visible defects: the source must be
- * visible while editing (highlight layer is populated, not an empty <pre>),
- * and there must be no second `.math-preview` block below the field.
+ * The field always shows the formula: idle, and re-typeset on every keystroke
+ * while editing. The raw source is never painted — the editable element is a
+ * transparent-text textarea (caret/selection/typing only) over the live
+ * typeset — and there is no second `.math-preview` block below the field.
  */
 import { describe, expect, it } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
@@ -51,7 +51,7 @@ describe("MathExpressionNodeView field", () => {
     wrapper.unmount();
   });
 
-  it("clicking the field shows the visible, syntax-highlighted source", async () => {
+  it("editing keeps the typeset formula in the field and paints no source", async () => {
     const { wrapper, node } = mountView("length * width + 2");
     await openEditor(wrapper);
 
@@ -59,18 +59,56 @@ describe("MathExpressionNodeView field", () => {
     expect((textarea.element as HTMLTextAreaElement).value).toBe("length * width + 2");
     expect(textarea.attributes("aria-label")).toContain("Math expression source");
 
-    // The highlight layer behind the transparent textarea carries the text —
-    // this is the invisible-source regression: it used to stay empty.
-    const pre = wrapper.get('[data-testid="math-field-highlight"]');
-    expect(pre.text().trim()).toBe("length * width + 2");
-    expect(pre.findAll(".tok-ident").length).toBeGreaterThan(1);
-    expect(pre.findAll(".tok-op").length).toBeGreaterThan(0);
-    expect(pre.findAll(".tok-number").length).toBe(1);
-    expect(pre.html()).toContain('class="tok-ident"');
+    // The typeset output is still in the field while editing.
+    const live = wrapper.get('[data-testid="math-field-live"]');
+    expect(live.find(".katex").exists()).toBe(true);
+    expect(live.find(".mbin").exists()).toBe(true);
 
-    // One representation: the rendered formula is gone while editing.
-    expect(wrapper.find('[data-testid="math-field"] .katex').exists()).toBe(false);
+    // No painted text layer at all: the highlight <pre> is gone.
+    expect(wrapper.find('[data-testid="math-field-highlight"]').exists()).toBe(false);
+    expect(wrapper.find(".math-highlight").exists()).toBe(false);
+    expect(wrapper.find(".tok-ident").exists()).toBe(false);
+
+    // The source characters only live in the (transparent) textarea value.
+    const field = wrapper.get('[data-testid="math-field"]');
+    expect(field.text()).not.toContain("length * width + 2");
     expect(node.source).toBe("length * width + 2");
+    wrapper.unmount();
+  });
+
+  it("re-typesets the draft on every keystroke, before Enter", async () => {
+    const { wrapper, node } = mountView("a + b");
+    await openEditor(wrapper);
+
+    await wrapper.get('[data-testid="math-field-source"]').setValue("sqrt(x^2 + y^2) / PI");
+
+    // No Enter: the draft is already compiled and typeset.
+    expect(node.source).toBe("sqrt(x^2 + y^2) / PI");
+    expect(node.isValid).toBe(true);
+    expect(wrapper.get('[data-testid="math-field"]').classes()).toContain("editing");
+    const live = wrapper.get('[data-testid="math-field-live"]');
+    expect(live.find(".katex").exists()).toBe(true);
+    expect(live.find(".sqrt").exists()).toBe(true);
+    expect(live.find(".mfrac").exists()).toBe(true);
+    expect(live.text()).not.toContain("sqrt(x^2 + y^2) / PI");
+    wrapper.unmount();
+  });
+
+  it("an intermediate invalid draft keeps the last typeset, never the text", async () => {
+    const { wrapper, node } = mountView("a + b");
+    await openEditor(wrapper);
+
+    await wrapper.get('[data-testid="math-field-source"]').setValue("sqrt(x^");
+
+    expect(node.isValid).toBe(false);
+    const field = wrapper.get('[data-testid="math-field"]');
+    expect(field.classes()).toContain("invalid");
+    // The last good formula stays on screen; the source string never appears.
+    const live = wrapper.get('[data-testid="math-field-live"]');
+    expect(live.find(".katex").exists()).toBe(true);
+    expect(live.text()).not.toContain("sqrt(x^");
+    expect(field.text()).not.toContain("sqrt(x^");
+    expect(wrapper.get('[data-testid="math-error"]').text().length).toBeGreaterThan(0);
     wrapper.unmount();
   });
 
@@ -86,7 +124,7 @@ describe("MathExpressionNodeView field", () => {
     expect(wrapper.find('[data-testid="math-field-source"]').exists()).toBe(false);
     const field = wrapper.get('[data-testid="math-field"]');
     expect(field.find(".katex").exists()).toBe(true);
-    expect(field.find(".math-fallback").exists()).toBe(false);
+    expect(field.find(".mbin").exists()).toBe(true);
     expect(wrapper.get('[data-testid="math-field-rendered"]').attributes("aria-label")).toContain(
       "2 * PI * r",
     );
@@ -118,8 +156,10 @@ describe("MathExpressionNodeView field", () => {
     expect(node.source).toBe("a + * b");
     const field = wrapper.get('[data-testid="math-field"]');
     expect(field.classes()).toContain("invalid");
+    // Committed-invalid shows no typeset and — deliberately — no raw-text
+    // fallback: the red field plus the error region are the state.
     expect(field.find(".katex").exists()).toBe(false);
-    expect(field.get(".math-fallback").text()).toBe("a + * b");
+    expect(field.text()).not.toContain("a + * b");
     const error = wrapper.get('[data-testid="math-error"]');
     expect(error.attributes("role")).toBe("alert");
     expect(error.text().length).toBeGreaterThan(0);
