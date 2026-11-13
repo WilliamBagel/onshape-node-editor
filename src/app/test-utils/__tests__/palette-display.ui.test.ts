@@ -40,9 +40,12 @@ describe("NodePalette chamfer rendering", () => {
     expect(typeEl.getAttribute("data-testid")).toBe("node-palette-item-type");
     expect(metaEl.textContent?.trim().length).toBeGreaterThan(0);
 
-    // Row layout: name, then the node type, then the kind meta.
-    expect(nameEl.nextElementSibling).toBe(typeEl);
-    expect(typeEl.nextElementSibling).toBe(metaEl);
+    // Row order is deliberate: the descriptor sits immediately after the name it
+    // describes (the palette harness asserts gap(name -> descriptor) <= 24px),
+    // and the colour-coded type chip trails the row.
+    expect(nameEl.nextElementSibling).toBe(metaEl);
+    expect(metaEl.nextElementSibling).toBe(typeEl);
+    expect((nameEl.parentElement as HTMLElement).children.length).toBe(3);
     expect(wrapper.findAll(".palette-item-meta").length).toBe(
       wrapper.findAll(".palette-item-name").length,
     );
