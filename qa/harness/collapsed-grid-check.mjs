@@ -447,12 +447,16 @@ try {
     });
     check('expanding restores the expanded layout', expanded.stripGone && expanded.width > 0, JSON.stringify(expanded));
 
+    // Fold the two health assertions in BEFORE persisting, so the artifact
+    // accounts for every check that ran (health.report pushes into `checks`).
+    health.report(check);
     writeFileSync(
         `${OUT}results.json`,
         JSON.stringify(
             {
                 url: URL,
                 measurements: { chamfer, outputNode, wires, expanded },
+                total: checks.length,
                 checks,
                 failures,
             },
@@ -460,7 +464,6 @@ try {
             2,
         ),
     );
-    health.report(check);
     console.log(JSON.stringify({ checks: checks.length, failed: failures, outputs: outputNode.outputs, inputs: chamfer.inputs }, null, 2));
 } catch (error) {
     failures.push(`harness error: ${error.message}`);
