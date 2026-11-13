@@ -26,23 +26,24 @@
         :aria-activedescendant="activeId"
       />
       <div ref="list" id="node-palette-list" class="palette-list" role="listbox" aria-label="Insertable nodes">
-        <template v-for="group in groups" :key="group.category">
-          <div class="palette-category">{{ group.category }}</div>
+        <template v-for="row in rows" :key="row.key">
+          <div v-if="row.kind === 'category'" class="palette-category">{{ row.category }}</div>
           <button
-            v-for="item in group.entries"
-            :key="item.key"
-            :id="`node-palette-item-${item.key}`"
-            :ref="(el) => registerItem(item.key, el)"
+            v-else
+            :id="`node-palette-item-${row.item.key}`"
+            :ref="(el) => registerItem(row.item.key, el)"
             type="button"
             class="palette-item"
-            :class="{ 'palette-item--active': item.key === activeKey }"
+            :class="{ 'palette-item--active': row.item.key === activeKey }"
             role="option"
-            :aria-selected="item.key === activeKey"
-            @click="choose(item)"
-            @mousemove="onItemPointerMove(item.key, $event)"
+            :aria-selected="row.item.key === activeKey"
+            data-testid="node-palette-item"
+            @click="choose(row.item)"
+            @mousemove="onItemPointerMove(row.item.key, $event)"
           >
-            <span class="palette-item-name">{{ item.name }}</span>
-            <span class="palette-item-meta">{{ item.meta }}</span>
+            <span class="palette-item-name">{{ row.item.name }}</span>
+            <span class="palette-item-type" data-testid="node-palette-item-type">{{ row.item.category }}</span>
+            <span class="palette-item-meta">{{ row.item.meta }}</span>
           </button>
         </template>
         <p v-if="flat.length === 0" class="palette-empty">No node matches.</p>
@@ -104,16 +105,40 @@ function registerItem(key: string, el: unknown) {
 const flat = computed(() => searchPaletteInsertables(props.insertables, term.value))
 const groups = computed(() => groupInsertablesByCategory(flat.value))
 
+/** A rendered row: either a category heading (browsing only) or a node row. */
+type PaletteRow =
+  | { kind: 'category'; key: string; category: string }
+  | { kind: 'item'; key: string; item: PaletteInsertable }
+
+/** Searching? Then the headings are gone and the rows ARE the ranking. */
+const hasTerm = computed(() => term.value.trim() !== '')
+
 /**
- * The rows in the order the user actually sees them: category groups in DOM
- * order, each group sorted by name. Arrow keys, the active-descendant id and
- * scroll-into-view all index THIS sequence — never the ungrouped search
- * ranking. The two orders differ as soon as a query matches rows in more
- * than one category, which made one ArrowDown jump thousands of rows away
- * from the row next to the active one (search ranking is score-ordered, the
- * DOM is category-ordered).
+ * The rows in the order the user actually sees them. With a search term this
+ * is `searchPaletteInsertables()` order, untouched — the scorer already ranks
+ * name matches above category and description matches, and re-sorting by
+ * category then name (the old browser view) silently threw that ranking away
+ * ("fillet" put OpFullRoundFillet first). The category-grouped view is kept
+ * only for the empty term, where there is no ranking to preserve. Each row
+ * carries its category as a visible type label, so dropping the headings
+ * while searching loses no information. Arrow keys, the active-descendant id
+ * and scroll-into-view all index `displayed`, which is this same sequence by
+ * construction — that is what keeps one ArrowDown on the row below.
  */
-const displayed = computed<PaletteInsertable[]>(() => groups.value.flatMap(group => group.entries))
+const rows = computed<PaletteRow[]>(() => {
+  if (hasTerm.value) return flat.value.map(item => ({ kind: 'item', key: item.key, item }))
+  const out: PaletteRow[] = []
+  for (const group of groups.value) {
+    out.push({ kind: 'category', key: `category:${group.category}`, category: group.category })
+    for (const item of group.entries) out.push({ kind: 'item', key: item.key, item })
+  }
+  return out
+})
+
+/** The node rows (no headings) in rendered order — the keyboard sequence. */
+const displayed = computed<PaletteInsertable[]>(() =>
+  rows.value.flatMap(row => (row.kind === 'item' ? [row.item] : [])),
+)
 
 const activeId = computed(() => (activeKey.value != null ? `node-palette-item-${activeKey.value}` : undefined))
 
@@ -138,7 +163,7 @@ function onItemPointerMove(key: string, event: MouseEvent) {
 watch(() => props.open, async (v) => {
   if (v) {
     term.value = ''
-    // First row on screen, not the top of the search ranking.
+    // First row of the rendered order (the grouped browse view on open).
     activeKey.value = displayed.value[0]?.key ?? null
     lastPointer = null
     await nextTick()
@@ -193,12 +218,12 @@ function onPanelKeydown(event: KeyboardEvent) {
     event.preventDefault()
     // Navigate the rendered order, one row per press. An unknown active row
     // (null) starts at the top; ends clamp instead of wrapping.
-    const rows = displayed.value
-    const idx = rows.findIndex(e => e.key === activeKey.value)
+    const keys = displayed.value
+    const idx = keys.findIndex(e => e.key === activeKey.value)
     const next = event.key === 'ArrowDown'
-      ? (idx < 0 ? 0 : Math.min(idx + 1, rows.length - 1))
-      : (idx < 0 ? rows.length - 1 : Math.max(idx - 1, 0))
-    activeKey.value = rows[next]?.key ?? null
+      ? (idx < 0 ? 0 : Math.min(idx + 1, keys.length - 1))
+      : (idx < 0 ? keys.length - 1 : Math.max(idx - 1, 0))
+    activeKey.value = keys[next]?.key ?? null
     scrollActiveIntoView()
   } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
     const item = displayed.value.find(e => e.key === activeKey.value)
@@ -235,7 +260,13 @@ function onPanelKeydown(event: KeyboardEvent) {
 .palette-item:focus-visible { outline: 2px solid var(--accent-steel); outline-offset: -2px; }
 .palette-item--active .palette-item-name { color: var(--ink); opacity: 1; }
 .palette-item--active .palette-item-meta { color: var(--ink-soft); opacity: 1; }
+.palette-item--active .palette-item-type { color: var(--ink); opacity: 1; }
 .palette-item-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-value); color: var(--ink); }
-.palette-item-meta { flex: 0 0 auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
+/* Node type (the item's category). Searching drops the category headings,
+   so every row must say what kind of node it is; the kind meta stays at the
+   far right where it has always been. 11px is the meta tier, --ink-soft on
+   white ≈ 6.5:1. */
+.palette-item-type { flex: 0 0 auto; white-space: nowrap; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
+.palette-item-meta { flex: 0 0 auto; margin-left: auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
 .palette-empty { font-size: var(--font-size-label); padding: 8px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
 </style>

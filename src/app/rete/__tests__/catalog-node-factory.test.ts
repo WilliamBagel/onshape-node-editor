@@ -6,6 +6,7 @@ import { FunctionNode } from "../nodes/functionnode";
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import type { CatalogEntry } from "../../onshape/catalog/types";
+import type { PaletteInsertable } from "../catalog-node-factory";
 
 const valueEntry: CatalogEntry = {
   key: "Math::cross", name: "cross", category: "Math", file: "f", descriptor: "d", signature: "cross(a, b)",
@@ -133,6 +134,22 @@ describe("ranked search (#73)", () => {
     expect(searchPaletteInsertables(items, "array literal")[0].arrayVariant).toBe("array-literal");
     expect(searchPaletteInsertables(items, "math")[0].isMathExpression).toBe(true);
     expect(searchPaletteInsertables(items, "bracket")[0].groupDefinitionId).toBe("g1");
+  });
+
+  it("keeps a full name match first and puts a category-only match below it", () => {
+    // The palette used to re-sort this list by category then name, which put
+    // OpFullRoundFillet (a qualifier hit) above Fillet for the term "fillet".
+    const catalogItems = buildPaletteInsertables(defaultCatalog.entries);
+    const fillet = searchPaletteInsertables(catalogItems, "fillet");
+    expect(fillet.length).toBeGreaterThan(1);
+    expect(fillet[0].name).toBe("Fillet");
+    expect(fillet[0].entry?.name).toBe("fillet");
+
+    // Synthesized pair: the scorer gives a name-prefix match 100 and a
+    // category-only match 40, so ranking must not depend on the input order.
+    const nameHit: PaletteInsertable = { key: "Modeling::fillet", name: "Fillet", category: "Modeling", description: "", meta: "statement" };
+    const categoryHit: PaletteInsertable = { key: "Fillet::zeta", name: "Zeta", category: "Fillet", description: "", meta: "statement" };
+    expect(searchPaletteInsertables([categoryHit, nameHit], "fillet").map(i => i.name)).toEqual(["Fillet", "Zeta"]);
   });
 
   it("filterCatalogEntries keeps its contract under ranking", () => {
