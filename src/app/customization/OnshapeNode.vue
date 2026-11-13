@@ -10,7 +10,7 @@
     'height': !collapsed && Number.isFinite(height) ? `${height}px` : '',
     'min-width': collapsedMinWidth() != null ? `${collapsedMinWidth()}px` : '',
     'max-width': !collapsed && Number.isFinite(data.maxWidth) ? `${data.maxWidth}px` : ''
-  }" data-testid="node">
+  }" :data-node-category="categoryName()" data-testid="node">
     <div class="feature-dialog-main ns-dialog-frame">
       <div class="ns-dialog-header" role="dialog" data-backdrop="false">
         <div class="ns-drag-area">
@@ -131,6 +131,7 @@ import { OnshapeOutput } from '../rete/inputoutput/onshapeoutput.js'
 import { OnshapeNode } from '../rete/nodes/onshapenode'
 import { OnshapeInput as OnshapeInputType } from '../rete/inputoutput/onshapeinput.js'
 import { OnshapeInput as OnshapeInputClass } from '../rete/inputoutput/onshapeinput.js';
+import { installNodeCategoryStyles, nodeCategory } from '../ui/nodeTypeColors';
 import {
   COLLAPSED_SOCKET_MAX_ROWS,
   collectCollapsedOutputSockets,
@@ -189,6 +190,15 @@ export default defineComponent({
      */
     openNodeHelp() {
       requestDocHelp({ section: 'nodes', topic: this.title })
+    },
+    /**
+     * Colour-coded node types: the category the accent strip paints from.
+     * Derived from the node's own fields (catalog `category`, `functionName`,
+     * `featureSpec.featureType`) — see `ui/nodeTypeColors.ts`. It is NOT part
+     * of the serialized graph, so older graphs colour themselves on load.
+     */
+    categoryName(): string {
+      return nodeCategory(this.data)
     },
     visibleInputs(): Array<[string, OnshapeInputType<any>]> {
       // Method, not computed: graph nodes are raw model objects (markRaw),
@@ -351,6 +361,11 @@ export default defineComponent({
     }
   },
   mounted() {
+    // Colour-coded node types: install the generic `[data-node-category]`
+    // accent rule once per document. Idempotent, so every node that mounts
+    // can call it; node views that never import the module (math expression)
+    // get their colour from the attribute alone.
+    installNodeCategoryStyles()
     this.data.updateComponent = () => {
       this.updateComponent++;
     }

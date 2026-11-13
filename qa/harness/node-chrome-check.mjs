@@ -211,26 +211,161 @@ const selected = await page.evaluate(() => {
 });
 results.selectedConnection = selected;
 
-const fail = (msg) => failures.push(msg);
-if (!pair.out || !pair.inp) fail('no editable socket pair found');
-if (maxErr(results.connectionsSettled) > 5) fail(`wire endpoint error ${maxErr(results.connectionsSettled)}px > 5`);
-if (results.typography.titleFontWeight !== '700') fail(`title weight ${results.typography.titleFontWeight} != 700`);
-if (!(results.typography.canvasW700 > results.typography.canvasW400)) fail('Inter 700 has no distinct bold advances');
-if (!results.typography.qtyFontFamily || /mono|courier/i.test(results.typography.qtyFontFamily)) fail(`quantity font is ${results.typography.qtyFontFamily}`);
-if (results.typography.qtyFontSize !== '13px') fail(`quantity size ${results.typography.qtyFontSize} != 13px`);
+// --- colour-coded node types (feat-02) -----------------------------------
+// The canvas paints a category accent from the `data-node-category` attribute
+// plus the stylesheet emitted by `src/app/ui/nodeTypeColors.ts`. Read that
+// sheet back out of the page (it IS the module's map) and assert the accent of
+// a Modeling node and a Utility node is painted, matches the module, and
+// differs between the two categories.
+async function addPaletteNodeOfCategory(category) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    await page.mouse.click(640, 420);
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Shift+A');
+    await page.waitForTimeout(700);
+    const picked = await page.evaluate((cat) => {
+        const rows = [...document.querySelectorAll('.palette-list [role="option"]')];
+        return rows.map((row, index) => ({
+            index,
+            name: (row.querySelector('.palette-item-name')?.textContent ?? '').trim(),
+            category: row.querySelector('[data-testid="node-palette-item-type"]')?.dataset.category ?? null,
+        })).find((row) => row.category === cat) ?? null;
+    }, category);
+    if (!picked) {
+        await page.keyboard.press('Escape');
+        return null;
+    }
+    await page.locator('.palette-list [role="option"]').nth(picked.index).click();
+    await page.waitForTimeout(900);
+    return picked;
+}
+
+const readCategoryAccents = () => page.evaluate(() => {
+    const sheet = document.getElementById('ns-node-category-accents');
+    const css = sheet?.textContent ?? '';
+    const map = {};
+    for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6}); \}/g)) {
+        map[m[1]] = m[2].toLowerCase();
+    }
+    const genericRule = /\[data-node-category\] \{[^}]*border-left: 4px solid var\(--node-category-color\)/.test(css.replace(/\s+/g, ' '));
+    const nodes = [...document.querySelectorAll('.node[data-node-category]')].map((el) => {
+        const cs = getComputedStyle(el);
+        return {
+            category: el.getAttribute('data-node-category'),
+            title: (el.querySelector('.node-title')?.textContent ?? '').trim(),
+            borderLeftColor: cs.borderLeftColor,
+            borderLeftWidth: cs.borderLeftWidth,
+            borderLeftStyle: cs.borderLeftStyle,
+        };
+    });
+    return { hasSheet: sheet != null, genericRule, map, nodes };
+});
+
+const toHex = (rgb) => {
+    const parts = (rgb.match(/[0-9.]+/g) ?? []).map(Number);
+    return parts.length >= 3 ? `#${parts.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}` : null;
+};
+
+const modelingAdded = await addPaletteNodeOfCategory('Modeling');
+const utilityAdded = await addPaletteNodeOfCategory('Utility');
+await page.waitForTimeout(600);
+const accents = await readCategoryAccents();
+results.categoryAccents = { modelingAdded, utilityAdded, ...accents };
+await shot('04-category-accents');
+
+// Node titles are display names ("Instance on points"), palette names are
+// identifiers ("InstanceOnPoints") — compare them squashed.
+const squash = (text) => (text ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const nodeOf = (category, name) => accents.nodes.find((n) => n.category === category
+    && (name == null || squash(n.title) === squash(name)));
+const modelingNode = modelingAdded ? nodeOf('Modeling', modelingAdded.name) : null;
+const utilityNode = utilityAdded ? nodeOf('Utility', utilityAdded.name) : null;
+const modelingHex = modelingNode ? toHex(modelingNode.borderLeftColor) : null;
+const utilityHex = utilityNode ? toHex(utilityNode.borderLeftColor) : null;
+
+let checks = 0;
+const check = (name, ok, detail) => {
+    checks += 1;
+    if (!ok) failures.push(`${name}${detail ? ` — ${detail}` : ''}`);
+    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
+};
+
+check('Category accents: stylesheet installed', accents.hasSheet);
+check('Category accents: generic [data-node-category] border rule present', accents.genericRule);
+check('Category accents: stylesheet maps every category it declares',
+    Object.keys(accents.map).length >= 8,
+    `${Object.keys(accents.map).length} categories`);
+check(`Category accents: Modeling node placed from the palette (${modelingAdded?.name ?? 'none'})`, modelingNode != null,
+    modelingNode ? `"${modelingNode.title}" category=${modelingNode.category}` : 'no Modeling node on the canvas');
+check(`Category accents: Utility node placed from the palette (${utilityAdded?.name ?? 'none'})`, utilityNode != null,
+    utilityNode ? `"${utilityNode.title}" category=${utilityNode.category}` : 'no Utility node on the canvas');
+check('Category accents: Modeling accent is painted', modelingNode != null
+    && modelingNode.borderLeftStyle === 'solid' && modelingNode.borderLeftWidth === '4px'
+    && modelingHex != null && modelingHex !== '#52525b',
+    modelingNode ? `${modelingNode.borderLeftWidth} ${modelingNode.borderLeftStyle} ${modelingNode.borderLeftColor}` : 'no node');
+check('Category accents: Utility accent is painted', utilityNode != null
+    && utilityNode.borderLeftStyle === 'solid' && utilityNode.borderLeftWidth === '4px'
+    && utilityHex != null && utilityHex !== '#52525b',
+    utilityNode ? `${utilityNode.borderLeftWidth} ${utilityNode.borderLeftStyle} ${utilityNode.borderLeftColor}` : 'no node');
+check('Category accents: Modeling accent matches nodeTypeColors',
+    modelingHex != null && modelingHex === accents.map['Modeling'],
+    `painted=${modelingHex} module=${accents.map['Modeling']}`);
+check('Category accents: Utility accent matches nodeTypeColors',
+    utilityHex != null && utilityHex === accents.map['Utility'],
+    `painted=${utilityHex} module=${accents.map['Utility']}`);
+check('Category accents: Modeling and Utility accents differ',
+    modelingHex != null && utilityHex != null && modelingHex !== utilityHex,
+    `${modelingHex} vs ${utilityHex}`);
+
+// Frame nodes are their own node view (FrameNodeView.vue); Ctrl+G wraps the
+// selection, so exercise that path and read the frame's own strip.
+await page.locator('.node[data-node-category="Utility"]').first().click({ position: { x: 40, y: 10 } }).catch(() => {});
+await page.locator('.node[data-node-category="Modeling"]').first().click({ position: { x: 40, y: 10 }, modifiers: ['Shift'] }).catch(() => {});
+await page.waitForTimeout(250);
+await page.keyboard.press('Control+g');
+await page.waitForTimeout(900);
+const frameAccent = await page.evaluate(() => {
+    const el = document.querySelector('.frame-node[data-node-category="Frame"]');
+    if (!el) return null;
+    const cs = getComputedStyle(el);
+    return { category: el.getAttribute('data-node-category'), borderLeftColor: cs.borderLeftColor, borderLeftWidth: cs.borderLeftWidth, borderLeftStyle: cs.borderLeftStyle };
+});
+await shot('05-frame-accent');
+results.categoryAccents.frame = frameAccent;
+check('Category accents: frame node painted its own category accent',
+    frameAccent != null && frameAccent.borderLeftStyle === 'solid' && frameAccent.borderLeftWidth === '4px'
+    && toHex(frameAccent.borderLeftColor) === accents.map.Frame,
+    frameAccent ? `${frameAccent.borderLeftWidth} ${frameAccent.borderLeftStyle} ${frameAccent.borderLeftColor} vs ${accents.map.Frame}` : 'no frame node created');
+
+results.categoryAccents.summary = {
+    modeling: { node: modelingNode?.title ?? null, painted: modelingHex, expected: accents.map['Modeling'] ?? null },
+    utility: { node: utilityNode?.title ?? null, painted: utilityHex, expected: accents.map['Utility'] ?? null },
+};
+
+if (!pair.out || !pair.inp) check('a socket pair exists to wire', false, 'no editable socket pair found');
+else check('a socket pair exists to wire', true);
+check('wire endpoint error <= 5px', !(maxErr(results.connectionsSettled) > 5), `${maxErr(results.connectionsSettled)}px`);
+check('title weight is 700', results.typography.titleFontWeight === '700', results.typography.titleFontWeight);
+check('Inter 700 has distinct bold advances', results.typography.canvasW700 > results.typography.canvasW400);
+check('quantity font is not monospace', !!results.typography.qtyFontFamily && !/mono|courier/i.test(results.typography.qtyFontFamily), results.typography.qtyFontFamily);
+check('quantity size is 13px', results.typography.qtyFontSize === '13px', results.typography.qtyFontSize);
 const caretE = results.caret ? Number((results.caret.caretTransform.match(/matrix\(([^)]+)\)/) || [])[1]?.split(',')[4] ?? 0) : 0;
-if (!(caretE >= 2)) fail(`caret translateX ${caretE}px < 2`);
-if (!results.collapsed?.inCol || results.collapsed.inCol.display !== 'grid') fail('collapsed input sockets are not a grid');
-if (!results.collapsed?.inCol || results.collapsed.inCol.rows > 3) fail(`collapsed input rows ${results.collapsed?.inCol?.rows} > 3`);
-if (!results.collapsed?.inCol || results.collapsed.inCol.columns < 2) fail('collapsed input sockets did not overflow into a column');
-if (!results.collapsed?.outCol || results.collapsed.outCol.direction !== 'rtl') fail('collapsed output columns do not grow leftwards');
-if (!results.collapsed?.strip || results.collapsed.strip.h > 52) fail(`collapsed strip height ${results.collapsed?.strip?.h}px > 52`);
-if (!selected || !/connection-node-selected/.test(selected.cls) || Number(selected.z) <= -5) fail(`selected connection not raised: ${JSON.stringify(selected)}`);
-if (health.consoleErrors.length) fail(`console errors: ${health.consoleErrors.slice(0, 3).join(' | ')}`);
-if (health.pageErrors.length) fail(`page errors: ${health.pageErrors.slice(0, 3).join(' | ')}`);
+check('caret translateX >= 2px', caretE >= 2, `${caretE}px`);
+check('collapsed input sockets are a grid', results.collapsed?.inCol?.display === 'grid', results.collapsed?.inCol?.display);
+check('collapsed input rows <= 3', !(results.collapsed?.inCol?.rows > 3), `${results.collapsed?.inCol?.rows}`);
+check('collapsed input sockets overflow into a column', (results.collapsed?.inCol?.columns ?? 0) >= 2, `${results.collapsed?.inCol?.columns}`);
+check('collapsed output columns grow leftwards', results.collapsed?.outCol?.direction === 'rtl', results.collapsed?.outCol?.direction);
+check('collapsed strip height <= 52px', !(results.collapsed?.strip?.h > 52), `${results.collapsed?.strip?.h}px`);
+check('selected connection is raised', !!selected && /connection-node-selected/.test(selected.cls) && Number(selected.z) > -5,
+    JSON.stringify(selected));
+check('no console errors', health.consoleErrors.length === 0, health.consoleErrors.slice(0, 3).join(' | '));
+check('no page errors', health.pageErrors.length === 0, health.pageErrors.slice(0, 3).join(' | '));
+results.checks = { total: checks, failed: failures.length };
 results.failures = failures;
 writeFileSync(`${OUT}results.json`, JSON.stringify(results, null, 2));
 console.log(JSON.stringify(results.summary, null, 2));
+console.log(`\n${checks - failures.length}/${checks} checks passed. Results: ${OUT}results.json`);
 if (failures.length) { console.error('NODE-CHROME FAIL:', failures.join(' | ')); process.exitCode = 1; }
 else console.log('NODE-CHROME PASS');
 await browser.close();

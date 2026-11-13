@@ -7,6 +7,7 @@
       height: Number.isFinite(height) ? `${height}px` : '',
     }"
     data-testid="frame-node"
+    data-node-category="Frame"
   >
     <div class="frame-header">
       <span class="frame-accent" :style="{ backgroundColor: data.color }"></span>
@@ -42,8 +43,9 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, ref, type PropType } from "vue";
+import { defineComponent, onMounted, ref, type PropType } from "vue";
 import type { FrameNode } from "../rete/nodes/framenode";
+import { installNodeCategoryStyles } from "../ui/nodeTypeColors";
 
 export default defineComponent({
   name: "FrameNodeView",
@@ -55,6 +57,11 @@ export default defineComponent({
   setup(props) {
     const titleEditFocus = ref(false);
     const titleEditElem = ref<HTMLInputElement | null>(null);
+
+    // Colour-coded node types: a frame is its own category, so the shared
+    // `[data-node-category]` accent rule paints its left strip (see
+    // `ui/nodeTypeColors.ts`).
+    onMounted(() => installNodeCategoryStyles());
 
     function endTitleEdit() {
       titleEditFocus.value = false;
