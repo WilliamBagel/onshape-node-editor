@@ -25,7 +25,8 @@
 //        QA_URL=http://127.0.0.1:5222/onshape-node-editor/ pnpm qa:collapsed-grid
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
+import { ownOutputDir } from './own-output.mjs';
 import { attachHealth } from './lib/health.mjs';
 import { assertOwnServer } from './lib/dev-server.mjs';
 
@@ -53,7 +54,7 @@ function check(name, ok, detail = '') {
     return ok;
 }
 
-mkdirSync(OUT, { recursive: true });
+ownOutputDir(OUT);
 
 async function reachable() {
     try {
