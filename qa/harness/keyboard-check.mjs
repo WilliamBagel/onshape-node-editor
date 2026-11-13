@@ -279,12 +279,132 @@ try {
 
     await page.keyboard.press('Control+,');
     await page.locator('.settings').waitFor({ state: 'visible', timeout: 5000 });
+    await sleep(300);
+
+    // ── 6a. The dialog's own layout ─────────────────────────────────────────
+    // Measured before the fix (1400x700): the card itself was the scroll
+    // container (scrollHeight 1531 vs clientHeight 650, header at y=-840 once
+    // focus scrolled to Done), the last row ended at y=1421 — 745px below the
+    // viewport — and the Done/Cancel row scrolled away with the content. The
+    // card must fit inside the viewport and only its body may scroll, with the
+    // header and the actions row pinned.
+    const layout = await page.evaluate(() => {
+        const panel = document.querySelector('.app-dialog--wide');
+        const body = panel.querySelector('.app-dialog-body');
+        const head = () => document.querySelector('.app-dialog-header').getBoundingClientRect();
+        const bar = () => document.querySelector('.app-dialog-actions').getBoundingClientRect();
+        body.scrollTop = 0;
+        const headerAtTop = head().top;
+        body.scrollTop = body.scrollHeight;
+        const bb = body.getBoundingClientRect();
+        const rows = [...document.querySelectorAll('.settings-row')];
+        const last = rows[rows.length - 1].getBoundingClientRect();
+        const foot = document.querySelector('.settings-footer').getBoundingClientRect();
+        const pr = panel.getBoundingClientRect();
+        const actions = bar();
+        return {
+            viewport: { w: innerWidth, h: innerHeight },
+            panel: { top: pr.top, bottom: pr.bottom, scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight },
+            body: { top: bb.top, bottom: bb.bottom, scrollHeight: body.scrollHeight, clientHeight: body.clientHeight },
+            scrolledToEnd: Math.abs(body.scrollTop - (body.scrollHeight - body.clientHeight)) <= 1,
+            lastRow: { label: (rows[rows.length - 1].querySelector('.settings-label')?.textContent ?? '').trim(), top: last.top, bottom: last.bottom },
+            footer: { top: foot.top, bottom: foot.bottom },
+            actions: { top: actions.top, bottom: actions.bottom },
+            headerPinned: Math.abs(head().top - headerAtTop) < 1 && headerAtTop >= 0,
+        };
+    });
+    const L = layout;
+    const clipping = [
+        ['card inside the viewport with a margin', L.panel.top >= 8 && L.panel.bottom <= L.viewport.h - 8 && L.panel.top >= 0],
+        ['card itself does not scroll (no double scrollbar)', L.panel.scrollHeight <= L.panel.clientHeight + 1],
+        ['the body is the scroller and was scrolled to its end', L.body.scrollHeight > L.body.clientHeight + 1 && L.scrolledToEnd],
+        ['last settings row fully inside the body', L.lastRow.top >= L.body.top - 1 && L.lastRow.bottom <= L.body.bottom + 1],
+        ['settings footer fully inside the body', L.footer.top >= L.body.top - 1 && L.footer.bottom <= L.body.bottom + 1],
+        ['actions row below the body, inside the viewport', L.actions.top >= L.body.bottom - 1 && L.actions.bottom <= L.viewport.h - 1],
+        ['header pinned above the body', L.headerPinned],
+    ];
+    const broken = clipping.filter(([, ok]) => !ok).map(([name]) => name);
+    check('the settings dialog clips nothing: last row and footer inside the scrolling body, actions row inside the viewport',
+        broken.length === 0,
+        broken.length === 0
+            ? `card ${L.panel.top.toFixed(0)}..${L.panel.bottom.toFixed(0)} of ${L.viewport.h}, body ${L.body.top.toFixed(0)}..${L.body.bottom.toFixed(0)} (${L.body.clientHeight}/${L.body.scrollHeight}), last row "${L.lastRow.label}" ${L.lastRow.top.toFixed(0)}..${L.lastRow.bottom.toFixed(0)}, footer ..${L.footer.bottom.toFixed(0)}, actions ${L.actions.top.toFixed(0)}..${L.actions.bottom.toFixed(0)}`
+            : `broken: ${broken.join('; ')} — ${JSON.stringify(L)}`);
+
+    // Both modifier pickers: no clipping, and room for the longest option plus
+    // the arrow, measured with each element's own computed font (canvas
+    // measureText) instead of eyeballing. Before the fix: clientWidth 62 for a
+    // 45px label with an ~20px UA arrow inside it.
+    const ARROW_RESERVE = 20;
+    const selects = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        return [...document.querySelectorAll('.settings-select')].map((el) => {
+            const cs = getComputedStyle(el);
+            ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            let labelWidth = 0;
+            let label = '';
+            for (const option of el.options) {
+                const w = ctx.measureText(option.textContent.trim()).width;
+                if (w > labelWidth) { labelWidth = w; label = option.textContent.trim(); }
+            }
+            return {
+                value: el.value,
+                clientWidth: el.clientWidth,
+                scrollWidth: el.scrollWidth,
+                padLeft: parseFloat(cs.paddingLeft),
+                padRight: parseFloat(cs.paddingRight),
+                font: ctx.font,
+                widestOption: label,
+                labelWidth: Math.round(labelWidth * 100) / 100,
+            };
+        });
+    });
+    const selectFaults = selects.flatMap((s) => {
+        const need = s.labelWidth + ARROW_RESERVE + s.padLeft + s.padRight;
+        const faults = [];
+        if (s.scrollWidth > s.clientWidth + 1) faults.push(`${s.value}: content clipped (scrollWidth ${s.scrollWidth} > clientWidth ${s.clientWidth})`);
+        if (s.clientWidth < need) faults.push(`${s.value}: ${s.clientWidth}px client < ${need}px needed (label ${s.labelWidth} + arrow ${ARROW_RESERVE} + padding ${s.padLeft}/${s.padRight})`);
+        if (s.padRight < ARROW_RESERVE) faults.push(`${s.value}: padding-right ${s.padRight} < arrow reserve ${ARROW_RESERVE}`);
+        return faults;
+    });
+    check('both modifier selects fit their longest label plus the arrow',
+        selects.length === 2 && selectFaults.length === 0,
+        selects.length !== 2 ? `found ${selects.length} selects`
+            : (selectFaults.length === 0
+                ? selects.map((s) => `${s.value}: client ${s.clientWidth} >= ${s.labelWidth}+${ARROW_RESERVE}+${s.padLeft}+${s.padRight}, scrollWidth ${s.scrollWidth}/${s.clientWidth}`).join(' | ')
+                : selectFaults.join('; ')));
+
+    // "Not bound" is a placeholder list (OMITTED_COMMANDS is empty): an
+    // orphaned heading over nothing is noise, so the whole section is omitted.
+    const omitted = await page.evaluate(() => ({
+        headings: [...document.querySelectorAll('.settings-heading')].map((h) => h.textContent.trim()),
+        sections: document.querySelectorAll('#settings-omitted, [aria-labelledby="settings-omitted"]').length,
+    }));
+    check('the "Not bound" section is absent while OMITTED_COMMANDS is empty',
+        omitted.sections === 0 && !omitted.headings.includes('Not bound'),
+        `sections=${omitted.sections} headings=${JSON.stringify(omitted.headings)}`);
+
     const row = page.locator('.settings-row').filter({ hasText: 'Search actions' }).first();
     await row.locator('button', { hasText: 'Rebind' }).click();
     await page.keyboard.press('Control+k');
     await sleep(300);
     const captured = await row.locator('.settings-keycap').first().innerText();
     check('the settings dialog captured Ctrl+K for Search actions', captured.trim() === 'Ctrl+K', captured);
+
+    // Reset is only meaningful on a row that differs from its default: before
+    // the fix all 15 rows carried one (30 buttons of noise, and a rebound row
+    // looked exactly like a default one).
+    const resetRows = await page.evaluate(() => [...document.querySelectorAll('.settings-row')]
+        .filter((r) => r.querySelector('.settings-keycap') && r.querySelector('.settings-btn--ghost'))
+        .map((r) => (r.querySelector('.settings-label')?.textContent ?? '').trim()));
+    check('Reset shows only on the rebound row, not on rows still at their default',
+        resetRows.length === 1 && resetRows[0] === 'Search actions',
+        `rows with Reset: ${JSON.stringify(resetRows)}`);
+
+    // The bottom of the dialog, with the last row and the actions row in view.
+    await page.evaluate(() => { const b = document.querySelector('.app-dialog--wide .app-dialog-body'); b.scrollTop = b.scrollHeight; });
+    await sleep(250);
+    await shot('06-settings-dialog');
     await page.keyboard.press('Escape');
     await sleep(400);
 

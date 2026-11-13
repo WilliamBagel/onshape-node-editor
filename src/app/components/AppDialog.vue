@@ -28,6 +28,7 @@
       :class="{ 'app-dialog--wide': current.kind === 'settings' }"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       :aria-label="current.title"
     >
       <div class="app-dialog-header">
@@ -146,12 +147,23 @@ export default defineComponent({
     this.restoreFocus();
   },
   methods: {
-    /** Focus the input (prompt) or the primary button (confirm). */
+    /** Focus the input (prompt), the card itself (settings) or the primary button (confirm). */
     moveFocusIn() {
       const input = this.$refs.input as HTMLInputElement | undefined;
       if (input) {
         input.focus();
         input.select();
+        return;
+      }
+      // The settings card is the tall, scrollable variant: focusing its Done
+      // button scrolls the body straight to the bottom (measured: scrollTop
+      // 881 of 881 at 1400x700), so the dialog opened mid-list with the title
+      // and the first preferences already scrolled away. Focus the card
+      // instead — it is tabindex="-1", so the focus trap and Tab order are
+      // unchanged, and Escape still reaches the backdrop's keydown handler.
+      if (this.current?.kind === 'settings') {
+        const root = this.$refs.dialog as HTMLElement | undefined;
+        root?.focus({ preventScroll: true });
         return;
       }
       const submit = this.$refs.submitButton as HTMLButtonElement | undefined;
@@ -266,7 +278,13 @@ export default defineComponent({
 .app-dialog {
   box-sizing: border-box;
   width: min(420px, calc(100vw - 48px));
+  /* One height for every variant: the card never exceeds the viewport minus
+     a 48px margin, and only `.app-dialog-body` scrolls inside it. The wide
+     variant used to allow 48px more (100vh - 48px) while the card itself was
+     also the scroll container, so the header and the actions row scrolled out
+     of view and the bottom of the dialog was clipped. */
   max-height: calc(100vh - 96px);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -277,6 +295,7 @@ export default defineComponent({
 }
 
 .app-dialog-header {
+  flex: none;
   padding: 16px 20px 0;
 }
 
@@ -291,24 +310,37 @@ export default defineComponent({
 }
 
 .app-dialog-body {
+  /* min-height: 0 is what lets this flex child shrink below its content and
+     become the scroll container instead of pushing the card past its
+     max-height (the collapsed-grid failure mode). It applies to every variant,
+     so a tall prompt or a long settings list scrolls here — never the card —
+     and the pinned title and Done/Cancel row stay on screen. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding: 8px 20px 4px;
 }
 
 .app-dialog--wide {
   width: min(560px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  /* #73: an obvious scrollbar, so scrollable content is never gated
-     behind an invisible one. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--hairline-strong) var(--surface-sunken);
-  scrollbar-gutter: stable;
   border-radius: 6px;
 }
 
-.app-dialog--wide::-webkit-scrollbar { width: 10px; }
-.app-dialog--wide::-webkit-scrollbar-track { background: var(--surface-sunken); }
-.app-dialog--wide::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 5px; border: 2px solid var(--surface-sunken); }
+/* #73: the settings body scrolls, not the card — the title and the
+   Done/Cancel row stay pinned. An obvious scrollbar, so scrollable content is
+   never gated behind an invisible one. */
+.app-dialog--wide .app-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) var(--surface-sunken);
+  scrollbar-gutter: stable;
+}
+
+.app-dialog--wide .app-dialog-body::-webkit-scrollbar { width: 10px; }
+.app-dialog--wide .app-dialog-body::-webkit-scrollbar-track { background: var(--surface-sunken); }
+.app-dialog--wide .app-dialog-body::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 5px; border: 2px solid var(--surface-sunken); }
 
 .app-dialog-text {
   margin: 0 0 8px;
@@ -374,6 +406,7 @@ export default defineComponent({
 }
 
 .app-dialog-actions {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
