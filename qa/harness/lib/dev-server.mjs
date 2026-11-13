@@ -172,6 +172,9 @@ export async function ensureServer({ port, appPath = APP_PATH, label = 'qa' }) {
         cwd: REPO_ROOT,
         stdio: 'ignore',
         detached: false,
+        // Keep the devtools pill out of harness screenshots: vite.config.ts
+        // skips vite-plugin-vue-devtools when this is set.
+        env: { ...process.env, QA_NO_DEVTOOLS: '1' },
     });
     let spawnError = null;
     child.on('error', (err) => { spawnError = err; });

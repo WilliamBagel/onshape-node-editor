@@ -34,6 +34,7 @@
  * }}
  */
 export function attachHealth(page, { label = 'health', captureVueWarnings = false } = {}) {
+    hideVueDevToolsOverlay(page);
     const consoleErrors = [];
     const pageErrors = [];
     const vueWarnings = [];
@@ -65,6 +66,34 @@ export function attachHealth(page, { label = 'health', captureVueWarnings = fals
             return clean();
         },
     };
+}
+
+/**
+ * Defensive hide for the Vue DevTools pill (.vue-devtools__anchor-btn).
+ *
+ * The primary fix is QA_NO_DEVTOOLS=1 (dev-server.mjs / vite.config.ts), but
+ * CI can point harnesses at a workflow-started dev server via QA_URL that we
+ * did not boot and that does not have the variable set. Hiding the pill keeps
+ * it out of screenshots taken against such foreign servers.
+ *
+ * @param {import('playwright-core').Page} page
+ */
+export function hideVueDevToolsOverlay(page) {
+    // addInitScript runs on every navigation, so the style lands even though
+    // attachHealth is typically called before the first goto().
+    page.addInitScript(() => {
+        const inject = () => {
+            const parent = document.head || document.documentElement;
+            if (!parent) return; // document not ready yet; DOMContentLoaded retries
+            if (document.getElementById('qa-hide-vue-devtools')) return;
+            const style = document.createElement('style');
+            style.id = 'qa-hide-vue-devtools';
+            style.textContent = '.vue-devtools__anchor-btn{display:none!important}';
+            parent.appendChild(style);
+        };
+        inject();
+        document.addEventListener('DOMContentLoaded', inject, { once: true });
+    }).catch(() => { /* best effort: page may already be closed */ });
 }
 
 /** Throw-style variant for harnesses without a check() helper. */
