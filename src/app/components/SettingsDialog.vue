@@ -37,7 +37,7 @@
           <span class="settings-meta">Default: 20px. Allowed: 4–80px.</span>
         </span>
         <input v-model.number="prefs.snapGridSize" type="number" min="4" max="80" step="1"
-          class="settings-number" @change="savePref('snapGridSize')" />
+          class="settings-number" aria-label="Grid snap size" @change="savePref('snapGridSize')" />
       </div>
       <p v-if="prefError" class="settings-error" role="alert">{{ prefError }}</p>
 
@@ -46,7 +46,8 @@
           <span class="settings-label">Snap modifier (hold while dragging)</span>
           <span class="settings-meta">Default: Control.</span>
         </span>
-        <select v-model="prefs.snapModifier" class="settings-select" @change="saveModifier('snapModifier')">
+        <select v-model="prefs.snapModifier" class="settings-select" aria-label="Snap modifier"
+          @change="saveModifier('snapModifier')">
           <option v-for="m in MODIFIER_KEYS" :key="m" :value="m">{{ m }}</option>
         </select>
       </div>
@@ -56,7 +57,8 @@
           <span class="settings-label">Accumulate-selection modifier (hold while selecting)</span>
           <span class="settings-meta">Default: Shift. Must differ from the snap modifier.</span>
         </span>
-        <select v-model="prefs.accumulateModifier" class="settings-select" @change="saveModifier('accumulateModifier')">
+        <select v-model="prefs.accumulateModifier" class="settings-select" aria-label="Accumulate-selection modifier"
+          @change="saveModifier('accumulateModifier')">
           <option v-for="m in MODIFIER_KEYS" :key="m" :value="m">{{ m }}</option>
         </select>
       </div>
@@ -75,7 +77,10 @@
           <kbd v-if="capturing !== cmd.id" class="settings-keycap">{{ bindings[cmd.id] }}</kbd>
           <kbd v-else class="settings-keycap settings-keycap--capturing">Press keys…</kbd>
           <button type="button" class="settings-btn" @click="startCapture(cmd.id)">Rebind</button>
-          <button type="button" class="settings-btn settings-btn--ghost" @click="resetBinding(cmd.id)">Reset</button>
+          <!-- Reset only where there is something to reset (15 rows of a dead
+               button was noise, and it made a rebound row look like the rest). -->
+          <button v-if="bindings[cmd.id] !== cmd.defaultCombo" type="button"
+            class="settings-btn settings-btn--ghost" @click="resetBinding(cmd.id)">Reset</button>
         </span>
       </div>
       <p v-if="shortcutError" class="settings-error" role="alert">{{ shortcutError }}</p>
@@ -269,10 +274,32 @@ export default defineComponent({
   width: 16px; height: 16px; flex: none;
   accent-color: var(--accent-steel);
 }
-.settings-number, .settings-select {
+.settings-number {
   height: 28px; padding: 0 8px; flex: none;
   font-family: var(--font-sans); font-size: var(--font-size-value); color: var(--ink);
   background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-control);
+}
+/* The modifier pickers had no width, so the label ran under the UA arrow
+   (measured: clientWidth 62 vs 45px label + a ~20px arrow inside it).
+   Sized from the longest option, "Control", measured with this element's own
+   computed font (13px Inter → 45.0px), plus a 20px arrow reserve, plus the
+   8px left and 26px right padding: 99px of content, 104px of box.
+   The arrow is ours (appearance: none) so the geometry is deterministic; the
+   harness re-measures every option and fails if this drifts. The chevron is a
+   data-URI SVG, where the ink token is spelled out as %231a1a1a (--ink) —
+   %23 is the URL encoding required inside a data URI, not a literal. */
+.settings-select {
+  box-sizing: border-box;
+  height: 28px; min-width: 104px; flex: none;
+  padding: 0 26px 0 8px;
+  appearance: none; -webkit-appearance: none;
+  font-family: var(--font-sans); font-size: var(--font-size-value); color: var(--ink);
+  background-color: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-control);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%231a1a1a' stroke-opacity='0.65' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 10px 6px;
+  cursor: pointer;
 }
 .settings-number:focus, .settings-select:focus {
   border-color: var(--accent-steel); box-shadow: 0 0 0 1px var(--accent-steel); outline: none;
