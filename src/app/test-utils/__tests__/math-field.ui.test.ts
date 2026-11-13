@@ -26,6 +26,20 @@ function mountView(source = "sqrt(x^2 + y^2) / PI") {
   return { wrapper, node };
 }
 
+/**
+ * The characters a KaTeX block actually paints.
+ *
+ * `textContent` is not that measure: KaTeX embeds a clipped MathML copy of the
+ * formula that is never painted, and splits one token across several spans, so
+ * neither a whole-string `toContain` nor a single leaf is trustworthy. Drop the
+ * MathML subtree and the textarea, then concatenate what is left.
+ */
+function paintedText(el: Element): string {
+  const clone = el.cloneNode(true) as Element;
+  clone.querySelectorAll(".katex-mathml, textarea").forEach((node) => node.remove());
+  return (clone.textContent ?? "").replace(/\s+/g, "");
+}
+
 async function openEditor(wrapper: VueWrapper): Promise<void> {
   await wrapper.get('[data-testid="math-field-rendered"]').trigger("click");
   await wrapper.vm.$nextTick();
@@ -108,7 +122,43 @@ describe("MathExpressionNodeView field", () => {
     expect(live.find(".katex").exists()).toBe(true);
     expect(live.text()).not.toContain("sqrt(x^");
     expect(field.text()).not.toContain("sqrt(x^");
+    // Measured as PAINTED text, not textContent: the last typeset (`a + b`),
+    // never the letters of the draft.
+    expect(paintedText(live.element)).toBe("a+b");
     expect(wrapper.get('[data-testid="math-error"]').text().length).toBeGreaterThan(0);
+    wrapper.unmount();
+  });
+
+  it("never typesets the characters being typed (half-typed name, dangling operator)", async () => {
+    const { wrapper } = mountView("a + b");
+    await openEditor(wrapper);
+    const live = wrapper.get('[data-testid="math-field-live"]');
+    const settled = paintedText(live.element);
+    // The committed formula really is painted, so "unchanged" means something.
+    expect(settled).toBe("a+b");
+
+    const textarea = wrapper.get('[data-testid="math-field-source"]');
+    // Key by key, the way `sqrt(x^` is entered: `sqr` parses as a free
+    // variable, so it used to be typeset as the letters being typed.
+    for (const prefix of ["s", "sq", "sqr", "sqrt", "sqrt(", "sqrt(x", "sqrt(x^"]) {
+      await textarea.setValue(prefix);
+      expect(paintedText(live.element)).toBe(settled);
+      expect(paintedText(live.element)).not.toMatch(/sqr|sqrt/);
+    }
+
+    // A dangling operator keeps the last typeset, not the typeset of the single
+    // letter `x` that preceded it.
+    for (const prefix of ["x", "x ", "x +", "x + "]) {
+      await textarea.setValue(prefix);
+    }
+    expect(paintedText(live.element)).toBe(settled);
+    wrapper.unmount();
+  });
+
+  it("root element carries the Math node category for theming", () => {
+    const { wrapper } = mountView("a + b");
+    const root = wrapper.get('[data-testid="math-expression-node"]');
+    expect(root.attributes("data-node-category")).toBe("Math");
     wrapper.unmount();
   });
 
