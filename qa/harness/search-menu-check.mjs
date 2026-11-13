@@ -407,6 +407,72 @@ check('NodePalette[array]: two categories rendered in ranked (non-increasing sco
   arrayRows.length > 1 && arrayCats.length >= 2 && arraySorted,
   `${arrayRows.length} rows, ${arrayCats.length} categories [${arrayCats.join('|')}], order=[${arrayRows.slice(0, 8).map((r, i) => `${r.name}:${arrayClasses[i]}`).join(', ')}]`);
 
+// --- colour-coded node types (feat-02): palette row type dots --------------
+// Each row's type chip carries a dot painted from `src/app/ui/nodeTypeColors.ts`
+// — the same colour the node paints on the canvas. The module emits its map as
+// a stylesheet, so compare the rendered dot against THAT rather than restating
+// hexes here: the list and the canvas cannot drift apart unnoticed.
+const dotToHex = (rgb) => {
+  const parts = (rgb ?? '').match(/[0-9.]+/g)?.map(Number) ?? [];
+  return parts.length >= 3 ? `#${parts.slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')}` : null;
+};
+const readTypeDots = () => page.evaluate(() => {
+  const css = document.getElementById('ns-node-category-accents')?.textContent ?? '';
+  const map = {};
+  for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6}); \}/g)) map[m[1]] = m[2].toLowerCase();
+  const rows = [...document.querySelectorAll('.palette-list [role="option"]')].map((row) => {
+    const chip = row.querySelector('[data-testid="node-palette-item-type"]');
+    const dot = row.querySelector('[data-testid="node-palette-item-dot"]');
+    const cs = dot ? getComputedStyle(dot) : null;
+    const rect = dot ? dot.getBoundingClientRect() : null;
+    return {
+      name: (row.querySelector('.palette-item-name')?.textContent ?? '').trim(),
+      category: chip?.dataset.category ?? null,
+      label: (chip?.textContent ?? '').trim(),
+      color: cs?.backgroundColor ?? null,
+      width: rect?.width ?? 0, height: rect?.height ?? 0,
+    };
+  });
+  return { hasSheet: document.getElementById('ns-node-category-accents') != null, map, rows };
+});
+
+const arrayDots = await openNodeSearch('array');
+const dotReport = await readTypeDots();
+report.typeDots = { ...dotReport, rows: arrayDots };
+check('NodePalette colour: node-type colour sheet installed',
+  dotReport.hasSheet && Object.keys(dotReport.map).length >= 8,
+  `${Object.keys(dotReport.map).length} categories mapped`);
+check('NodePalette colour: every row shows a type dot',
+  arrayDots.length > 0 && dotReport.rows.every((r) => r.width >= 6 && r.height >= 6 && r.color !== 'rgba(0, 0, 0, 0)'),
+  `${dotReport.rows.filter((r) => r.width < 6).length} dotless of ${dotReport.rows.length}`);
+const wrongDots = dotReport.rows.filter((r) => r.category == null || dotToHex(r.color) !== dotReport.map[r.category]);
+check('NodePalette colour: every dot colour matches nodeTypeColors for its category',
+  arrayDots.length > 0 && wrongDots.length === 0,
+  wrongDots.slice(0, 4).map((r) => `${r.name}[${r.category}] ${dotToHex(r.color)} != ${dotReport.map[r.category]}`).join(' | ') || 'all match');
+const dotCategories = [...new Set(dotReport.rows.map((r) => r.category).filter(Boolean))];
+const dotOne = dotReport.rows.find((r) => r.category === dotCategories[0]);
+const dotTwo = dotReport.rows.find((r) => r.category === dotCategories[1]);
+check('NodePalette colour: two categories render different dot colours',
+  dotCategories.length >= 2 && dotToHex(dotOne?.color) !== dotToHex(dotTwo?.color),
+  `${dotOne?.category}=${dotToHex(dotOne?.color)} vs ${dotTwo?.category}=${dotToHex(dotTwo?.color)}`);
+const crossDots = await openNodeSearch('cross');
+const crossReport = await readTypeDots();
+const mathDot = crossReport.rows.find((r) => r.category === 'Math');
+check('NodePalette colour: a Math row dot matches the Math colour',
+  crossDots.length > 0 && mathDot != null && dotToHex(mathDot.color) === crossReport.map['Math'],
+  mathDot ? `"${mathDot.name}" ${dotToHex(mathDot.color)} == ${crossReport.map['Math']}` : `no Math row in ${crossDots.length} results`);
+
+// Browse (empty query) view must carry the same dots — the grouped list is the
+// other half of the palette, not a special case.
+await openNodeSearch('');
+const browseDots = await readTypeDots();
+const browseWrong = browseDots.rows.filter((r) => r.width < 6 || dotToHex(r.color) !== browseDots.map[r.category]);
+check('NodePalette colour: grouped browse rows carry the same dots',
+  browseDots.rows.length > 0 && browseWrong.length === 0,
+  `${browseDots.rows.length} rows, ${browseWrong.length} wrong`);
+await page.keyboard.press('Escape');
+await sleep(300);
+
 // (d) one ArrowDown from the active row selects exactly the row below it.
 await openNodeSearch('fillet');
 const beforeDown = (await readNodeRows()).findIndex((r) => r.active);

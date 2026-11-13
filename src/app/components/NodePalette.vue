@@ -42,7 +42,23 @@
             @mousemove="onItemPointerMove(row.item.key, $event)"
           >
             <span class="palette-item-name">{{ row.item.name }}</span>
-            <span class="palette-item-type" data-testid="node-palette-item-type">{{ row.item.category }}</span>
+            <!--
+              Colour-coded node types: the type chip carries a dot in the
+              category's colour from `ui/nodeTypeColors.ts`, the same colour
+              the node paints on the canvas. A dot (not a tinted background)
+              keeps the 11px label's contrast untouched.
+            -->
+            <span
+              class="palette-item-type"
+              data-testid="node-palette-item-type"
+              :data-category="row.item.category"
+            >
+              <span
+                class="palette-item-type-dot"
+                data-testid="node-palette-item-dot"
+                :style="{ backgroundColor: paletteItemColor(row.item) }"
+                aria-hidden="true"
+              ></span>{{ row.item.category }}</span>
             <span class="palette-item-meta">{{ row.item.meta }}</span>
           </button>
         </template>
@@ -60,6 +76,7 @@ import {
   type PaletteInsertable,
 } from '../rete/catalog-node-factory'
 import { editorSettings } from '../ui/editorSettings'
+import { paletteItemColor } from '../ui/nodeTypeColors'
 
 const props = defineProps<{ open: boolean; insertables: readonly PaletteInsertable[] }>()
 const emit = defineEmits<{ (e: 'select', item: PaletteInsertable): void; (e: 'close'): void }>()
@@ -266,7 +283,10 @@ function onPanelKeydown(event: KeyboardEvent) {
    so every row must say what kind of node it is; the kind meta stays at the
    far right where it has always been. 11px is the meta tier, --ink-soft on
    white ≈ 6.5:1. */
-.palette-item-type { flex: 0 0 auto; white-space: nowrap; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
+.palette-item-type { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
+/* Category dot: the node-type colour as a small filled circle beside the
+   label. Purely additive — the label keeps --ink-soft on white (~6.5:1). */
+.palette-item-type-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
 .palette-item-meta { flex: 0 0 auto; margin-left: auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
 .palette-empty { font-size: var(--font-size-label); padding: 8px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
 </style>
