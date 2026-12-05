@@ -49,6 +49,7 @@ import { BuildLogStore, type LogSeverity } from "./logging/buildlog";
 import { confirm as confirmDialog } from "./ui/dialog";
 import {
     FeatureInsertion,
+    InsertedFeatureSettings,
     InsertOutcome,
     PartStudioFeatureInserter,
     PartStudioTarget,
@@ -96,6 +97,12 @@ export class App extends BaseApp {
      * and mixing them up is the defect the issue warns about.
      */
     public partStudioTargets = new PartStudioTargetSettings(browserStorage() ?? new MemoryStorage());
+    /**
+     * #89/#92: identity of the feature a successful Run inserted, so a re-Run
+     * updates it in place. Same browser-storage wiring as `partStudioTargets`;
+     * without browser storage this degrades to session-only memory.
+     */
+    public insertedFeatures = new InsertedFeatureSettings(browserStorage() ?? new MemoryStorage());
     /**
      * #4: the build/upload/run log. Everything the pipeline reports lands here
      * and is rendered by `LogPanel.vue`; the panel is the only place those
@@ -577,9 +584,9 @@ export class App extends BaseApp {
                 this.log.add({
                     severity: 'info',
                     source: 'run',
-                    message: `Inserted ${outcome.featureType} into the Part Studio${outcome.featureId !== undefined ? ` (feature ${outcome.featureId})` : ''}.`,
+                    message: `${outcome.updated === true ? 'Updated' : 'Inserted'} ${outcome.featureType} into the Part Studio${outcome.featureId !== undefined ? ` (feature ${outcome.featureId})` : ''}.`,
                     detail: JSON.stringify({ namespace: outcome.namespace, parameters: outcome.parameters }, null, 2),
-                    detailLabel: 'Inserted feature request',
+                    detailLabel: outcome.updated === true ? 'Updated feature request' : 'Inserted feature request',
                 });
                 return;
             case 'rejected':
@@ -815,6 +822,7 @@ export class App extends BaseApp {
             featureStudioApi: this.onshape?.featureStudioApi,
             getDefiningTarget: () => this.getFeatureStudioTarget(),
             getConsumerTarget: () => this.getPartStudioTarget(),
+            insertedFeatures: this.insertedFeatures,
             // The inserter's per-step messages stay parent-frame bubbles (#1's
             // path); the *outcome* is recorded once, below, as a typed run entry
             // so #4's panel gets the source tag and the detail block without
