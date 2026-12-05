@@ -3,11 +3,11 @@
 Written by AI agents, for AI agents. Human-facing setup docs are in
 `docs/extension-setup.md` (issue #19); this file is the working map.
 
-Verified at `075ab6a` on 2026-12-05 by search/grep probes plus gate runs
-(`pnpm test`, `pnpm test:ui`, `pnpm run type-check:gate`, `pnpm run build:app`,
-`pnpm run build:server`, `pnpm run style-check`) in the same tree. Re-verify
-whenever the live/dead/absent picture changes; any claim here that contradicts
-the code should be treated as stale.
+Verified at `4625426` on 2026-12-05 for the #93 lines by search/grep probes
+plus gate runs (`pnpm test`, `pnpm run type-check:gate`,
+`pnpm run style-check`) in the same tree; #87/#90 landed after the earlier
+`075ab6a` verification. Re-verify whenever the live/dead/absent picture
+changes; any claim here that contradicts the code should be treated as stale.
 
 ## What this project is
 
@@ -143,7 +143,7 @@ Scraper scripts (see below): `pnpm run scrape:docs`, `pnpm run organize:docs`,
 ## File map
 
 ```
-src/app/app.ts                     App entry: wires OnshapeAPI, UserInfo, Vue root
+src/app/app.ts                     App entry: wires OnshapeAPI, Vue root
 src/app/common/onshapeapi.ts       All Onshape API clients (onshape-typescript-fetch)
 src/app/common/baseapp.ts          Extension bootstrap, OAuth, CSS injection
 src/app/rete/editorbase.ts         Editor construction + buildStudio() codegen driver
@@ -155,7 +155,7 @@ src/app/rete/nodes/                OnshapeNode base, DefineFeatureNode, CustomFe
 src/app/rete/inputoutput/          Inputs/outputs, feature-spec-driven parameter inputs
 src/app/rete/controls/             Control model bridging specs to Vue components
 src/app/customization/             Node/socket/connection/control Vue components
-src/app/onshape-utils/             AppStorage, NodeStore, UserInfo, FeatureStudioGenerator,
+src/app/onshape-utils/             AppStorage, NodeStore, FeatureStudioGenerator,
                                    btType<->FeatureScript helpers, client messaging
 src/app/onshape/                   Onshape CSS/icons + featurescript-library*.json (scraped)
 src/server/                        Azure Functions: oauth, refresh, getfile, api proxy
@@ -172,9 +172,10 @@ text, and the Feature Studio upload (`onshape-utils/featurestudioupload.ts`
 missing; the toolbar Upload button drives it — `App.vue:335` `runUpload()`).
 Since #31 the deploy target is the active document plus the active graph's
 recorded element ids (`onshape-utils/graphidentity.ts`); the legacy
-browser-stored target key is cleared at startup (`src/app/app.ts:148` in
-`start()`), and `UserSettings.featureStudioTarget` still carries the same
-type for #6 (`onshape-utils/featurestudiotarget.ts:193`).
+browser-stored target key is cleared at startup (`src/app/app.ts:144` in
+`start()`), and the persisted target shape is now the standalone
+`FeatureStudioTarget` type (`onshape-utils/featurestudiotarget.ts:23`), stored
+via `FeatureStudioTargetSettings` (`:193`) over `browserStorage()` (`:168`).
 
 Also live — each of these was listed as "Absent" at `6e018aa`:
 
@@ -209,11 +210,12 @@ Also live — each of these was listed as "Absent" at `6e018aa`:
   and the toolbar Settings button (`App.vue:442` `runSettings()`); no raw
   browser `prompt()`/`confirm()` remains in `src/app` outside that service.
 
-Partly dead: `UserInfo` is constructed in `App.start()` (`src/app/app.ts:142`)
-and `processUserInfo()` calls `init()`/`getUserSettings()`, but its settings
-are only read at startup and nothing writes them (`setUserSettings` has no
-live caller). `NodeStore` is live now — the #6 Save/Open paths construct it
-directly (`src/app/app.ts:191`, `:293`, `:339`, `:387`). `rete-scopes-plugin`
+Removed (#87/#90): `refreshtoken()` and the settings-write path were removed
+in #87; the legacy user-info/settings class and its startup read path were
+deleted in #90 (that init could create a new Onshape document/element at
+startup), and the `AppStorage` base remains for `NodeStore`. `NodeStore` is
+live now — the #6 Save/Open paths construct it directly (`src/app/app.ts:185`,
+`:287`, `:333`, `:381`). `rete-scopes-plugin`
 is installed by the real editor for frames/grouping
 (`rete/editorbase.ts:444-452`), not only by the standalone demo
 `src/app/rete/scopes.ts`.
@@ -222,8 +224,8 @@ Absent: none of the previously listed items remain absent. Still not wired
 into the app: `LiveSpecProvider.mergedEntries`
 (`src/app/onshape/catalog/live-specs.ts:101`) has no non-test caller — the
 app's live-spec use is `specResolverFor` in `src/app/app.ts` (see "Data
-sources"). The legacy `refreshtoken()` method (`src/app/common/onshapeapi.ts:215`)
-is dead code at this sha; sibling issue #87 removes it (see "Traps").
+sources"). The legacy token-refresh GET method was removed in #87 (see
+"Traps").
 
 ## Data sources
 
@@ -284,9 +286,8 @@ is dead code at this sha; sibling issue #87 removes it (see "Traps").
   (`src/app/common/oauth.ts:74` opens POST, `:86` sends a
   `{ refresh_token }` JSON body), the server registers `/refresh` POST-only
   (`src/server/index.ts:39`), and `src/server/refresh.ts:41-42` rejects a
-  refresh token sent in the query string. The legacy `refreshtoken()` method
-  (`src/app/common/onshapeapi.ts:215`) is dead code — sibling issue #87
-  removes it; do not build on it.
+  refresh token sent in the query string. The legacy `refreshtoken()` GET
+  method was removed in #87; do not build on that former path.
 - **`src/server/.env` no longer reaches the deployment package** (#23,
   fixed): `scripts/copyServerAssets.cjs:8-11` forbids copying it (or any
   credential file) into `dist/server/`, and `:39-51` copies only the
