@@ -90,6 +90,119 @@ export class PartStudioTargetSettings extends FeatureStudioTargetSettings {
 }
 
 /* ------------------------------------------------------------------ *
+ * Inserted-feature identity (#89 / #92)
+ * ------------------------------------------------------------------ */
+
+export const INSERTED_FEATURE_KEY = 'onshape-node-editor:inserted-feature';
+
+/**
+ * The feature instance a previous successful Run placed in a Part Studio.
+ *
+ * Keyed by `documentId|partStudioEid|featureType` (see {@link insertedFeatureKey});
+ * `definingEid` is stored alongside so a re-Run only updates in place when the
+ * defining Feature Studio is still the one the stored instance came from.
+ */
+export interface InsertedFeatureIdentity {
+    documentId: string;
+    partStudioEid: string;
+    featureType: string;
+    featureId: string;
+    featureName: string;
+    definingEid: string;
+}
+
+/** The store key for one consumer Part Studio + feature type. */
+export function insertedFeatureKey(documentId: string, partStudioEid: string, featureType: string): string {
+    return `${documentId}|${partStudioEid}|${featureType}`;
+}
+
+/** Where inserted-feature identity lives, whether browser storage or memory. */
+export interface InsertedFeatureStore {
+    get(key: string): InsertedFeatureIdentity | undefined;
+    remember(record: InsertedFeatureIdentity): void;
+}
+
+/** Session-only identity store; the default when no browser storage is wired. */
+export class MemoryInsertedFeatureStore implements InsertedFeatureStore {
+    private readonly records = new Map<string, InsertedFeatureIdentity>();
+
+    public get(key: string): InsertedFeatureIdentity | undefined {
+        const record = this.records.get(key);
+        return record === undefined ? undefined : { ...record };
+    }
+
+    public remember(record: InsertedFeatureIdentity): void {
+        this.records.set(insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType), { ...record });
+    }
+}
+
+function isInsertedFeatureIdentity(value: unknown): value is InsertedFeatureIdentity {
+    if (value == null || typeof value !== 'object') return false;
+    const record = value as Record<string, unknown>;
+    const required = ['documentId', 'partStudioEid', 'featureType', 'featureId', 'definingEid'] as const;
+    for (const field of required) {
+        if (typeof record[field] !== 'string' || (record[field] as string).trim() === '') return false;
+    }
+    return typeof record['featureName'] === 'string';
+}
+
+/**
+ * Browser-backed inserted-feature identity, following
+ * `FeatureStudioTargetSettings`: a single storage key holding a JSON map from
+ * {@link insertedFeatureKey} to the record, with corrupt/unreadable entries
+ * treated as absent rather than thrown on a click. A storage failure while
+ * remembering is likewise swallowed: identity is what makes a re-Run update in
+ * place, but losing it must never fail the Run itself.
+ */
+export class InsertedFeatureSettings implements InsertedFeatureStore {
+    private readonly storage: SettingsStorage;
+    private readonly key: string;
+
+    constructor(storage: SettingsStorage = new MemoryStorage(), key: string = INSERTED_FEATURE_KEY) {
+        this.storage = storage;
+        this.key = key;
+    }
+
+    public get(key: string): InsertedFeatureIdentity | undefined {
+        const record = this.readMap()[key];
+        if (record === undefined || !isInsertedFeatureIdentity(record)) return undefined;
+        if (insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType) !== key) return undefined;
+        return { ...record };
+    }
+
+    public remember(record: InsertedFeatureIdentity): void {
+        if (!isInsertedFeatureIdentity(record)) return;
+        const map = this.readMap();
+        map[insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType)] = { ...record };
+        try {
+            this.storage.setItem(this.key, JSON.stringify(map));
+        } catch {
+            // Nothing to do: the next Run simply inserts a new copy, as before.
+        }
+    }
+
+    private readMap(): Record<string, InsertedFeatureIdentity> {
+        let raw: string | null = null;
+        try {
+            raw = this.storage.getItem(this.key);
+        } catch {
+            return {};
+        }
+        if (raw == null) return {};
+
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            // Corrupt entry: treat as unset rather than throwing on a click.
+            return {};
+        }
+        if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        return parsed as Record<string, InsertedFeatureIdentity>;
+    }
+}
+
+/* ------------------------------------------------------------------ *
  * Namespace
  * ------------------------------------------------------------------ */
 
@@ -321,20 +434,30 @@ export interface FeatureInsertion {
     namespaceOverride?: string;
 }
 
+/** The request `updatePartStudioFeature` needs: workspace-addressed, with the feature id as `fid`. */
+export interface UpdatePartStudioFeatureRequest {
+    did: string;
+    wid: string;
+    eid: string;
+    fid: string;
+    bTFeatureDefinitionCall1406?: BTFeatureDefinitionCall1406;
+}
+
 /** One place where the request body is built, so a test can pin it. */
-export function buildAddFeatureRequest(
-    consumer: PartStudioTarget,
+function buildFeatureDefinitionCall(
     namespace: string,
     insertion: FeatureInsertion,
-): AddPartStudioFeatureRequest {
+    featureId?: string,
+): BTFeatureDefinitionCall1406 {
     const parameters = mapParameters(insertion.parameters);
-    const call: BTFeatureDefinitionCall1406 = {
+    return {
         btType: 'BTFeatureDefinitionCall-1406',
         // Skew is a decision for a human: refuse the best-effort re-interpretation
         // rather than let Onshape silently reinterpret geometry ids.
         rejectMicroversionSkew: true,
         feature: {
             btType: 'BTMFeature-134',
+            ...(featureId === undefined ? {} : { featureId }),
             featureType: insertion.featureType,
             name: insertion.featureName,
             namespace,
@@ -343,12 +466,41 @@ export function buildAddFeatureRequest(
             suppressed: false,
         },
     };
+}
+
+/** One place where the request body is built, so a test can pin it. */
+export function buildAddFeatureRequest(
+    consumer: PartStudioTarget,
+    namespace: string,
+    insertion: FeatureInsertion,
+): AddPartStudioFeatureRequest {
     return {
         did: consumer.did,
         wvm: consumer.wvm,
         wvmid: consumer.wvmid,
         eid: consumer.eid,
-        bTFeatureDefinitionCall1406: call,
+        bTFeatureDefinitionCall1406: buildFeatureDefinitionCall(namespace, insertion),
+    };
+}
+
+/**
+ * The in-place update twin of {@link buildAddFeatureRequest} (#89): same body
+ * plus `feature.featureId`, addressed by workspace id (`wid`) and feature id
+ * (`fid`), which the vendored `updatePartStudioFeature` requires to match the
+ * serialized structure.
+ */
+export function buildUpdateFeatureRequest(
+    consumer: PartStudioTarget,
+    namespace: string,
+    insertion: FeatureInsertion,
+    featureId: string,
+): UpdatePartStudioFeatureRequest {
+    return {
+        did: consumer.did,
+        wid: consumer.wvmid,
+        eid: consumer.eid,
+        fid: featureId,
+        bTFeatureDefinitionCall1406: buildFeatureDefinitionCall(namespace, insertion, featureId),
     };
 }
 
@@ -483,6 +635,7 @@ export interface AddFeatureSpecsRequest {
 /** The slice of `PartStudioApi` this module needs (structural, so a stub satisfies it). */
 export interface PartStudioApiLike {
     addPartStudioFeature(request: AddPartStudioFeatureRequest): Promise<BTFeatureDefinitionResponse1617>;
+    updatePartStudioFeature?(request: UpdatePartStudioFeatureRequest): Promise<unknown>;
     deletePartStudioFeature?(request: DeleteFeatureRequest): Promise<unknown>;
 }
 
@@ -510,6 +663,8 @@ export type InsertOutcome =
           namespace: string;
           parameters: BTMParameter1[];
           featureStatus?: string;
+          /** True when a re-Run updated the previously inserted feature in place (#89). */
+          updated?: boolean;
       }
     | {
           status: 'rejected';
@@ -542,6 +697,8 @@ export interface PartStudioInserterOptions {
     getConsumerTarget: () => PartStudioTarget | undefined;
     /** Where user-facing messages go (today: `App.reportMessage`). */
     notify: (message: string) => void;
+    /** #89/#92: identity of previously inserted features; defaults to session-only memory. */
+    insertedFeatures?: InsertedFeatureStore;
 }
 
 /**
@@ -553,9 +710,11 @@ export interface PartStudioInserterOptions {
  */
 export class PartStudioFeatureInserter {
     private readonly options: PartStudioInserterOptions;
+    private readonly insertedFeatures: InsertedFeatureStore;
 
     constructor(options: PartStudioInserterOptions) {
         this.options = options;
+        this.insertedFeatures = options.insertedFeatures ?? new MemoryInsertedFeatureStore();
     }
 
     public async insert(insertion: FeatureInsertion): Promise<InsertOutcome> {
@@ -617,6 +776,44 @@ export class PartStudioFeatureInserter {
             return this.fail('parameters', errorMessage(error));
         }
         const parameters = request.bTFeatureDefinitionCall1406?.feature?.parameters ?? [];
+
+        // #89: a re-Run for the same consumer Part Studio + feature type, from
+        // the same defining Feature Studio, updates the previously inserted
+        // feature in place instead of stacking a new copy (#92 identity). A
+        // failed update (e.g. the feature was deleted by hand) falls back to
+        // inserting a new copy below, whose success overwrites the record.
+        const stored = this.insertedFeatures.get(
+            insertedFeatureKey(consumer.did, consumer.eid, insertion.featureType),
+        );
+        if (
+            stored !== undefined &&
+            stored.definingEid === defining.eid &&
+            typeof api.updatePartStudioFeature === 'function'
+        ) {
+            try {
+                await api.updatePartStudioFeature(
+                    buildUpdateFeatureRequest(consumer, namespace, insertion, stored.featureId),
+                );
+                const message =
+                    `Updated ${insertion.featureName} (${insertion.featureType}) in place (feature ${stored.featureId}) ` +
+                    `in Part Studio ${consumer.eid} with ${parameters.length} parameter(s), namespace ${namespace}.`;
+                this.options.notify(message);
+                return {
+                    status: 'inserted',
+                    featureId: stored.featureId,
+                    featureType: insertion.featureType,
+                    namespace,
+                    parameters,
+                    updated: true,
+                };
+            } catch (error) {
+                const description = await describeUpstreamFailure(error);
+                this.options.notify(
+                    `Could not update feature ${stored.featureId} (${insertion.featureType}) in place in Part Studio ${consumer.eid}: ${description.message} ` +
+                    'Update failed; inserting a new copy instead.',
+                );
+            }
+        }
 
         let response: BTFeatureDefinitionResponse1617;
         try {
@@ -702,6 +899,19 @@ export class PartStudioFeatureInserter {
                 ...(featureId === undefined ? {} : { featureId }),
                 removed,
             };
+        }
+
+        // #92: only a successful add hands Onshape's feature id to the identity
+        // store; the skew/rejected branches above return before this point.
+        if (featureId !== undefined) {
+            this.insertedFeatures.remember({
+                documentId: consumer.did,
+                partStudioEid: consumer.eid,
+                featureType: insertion.featureType,
+                featureId,
+                featureName: insertion.featureName,
+                definingEid: defining.eid,
+            });
         }
 
         const message =

@@ -25,15 +25,23 @@ import { BTFeatureDefinitionCall1406ToJSON } from 'onshape-typescript-fetch';
 import {
     FeatureInsertion,
     FeatureStudioSpecsApiLike,
+    InsertedFeatureIdentity,
+    InsertedFeatureSettings,
+    InsertedFeatureStore,
     PartStudioApiLike,
     PartStudioFeatureInserter,
     PartStudioTarget,
     PartStudioTargetSettings,
     UnmappedParameterError,
+    UpdatePartStudioFeatureRequest,
     buildAddFeatureRequest,
+    buildUpdateFeatureRequest,
     defaultParameterValue,
     formatProblemLocation,
+    INSERTED_FEATURE_KEY,
+    insertedFeatureKey,
     localFeatureNamespace,
+    MemoryInsertedFeatureStore,
     mapParameters,
     parseFeatureNamespace,
     parseFeatureScriptProblems,
@@ -103,6 +111,7 @@ function responseError(status: number, body: string) {
 
 type PartStudioMocks = {
     addPartStudioFeature: Mock<(request: AddPartStudioFeatureRequest) => Promise<BTFeatureDefinitionResponse1617>>;
+    updatePartStudioFeature: Mock<(request: UpdatePartStudioFeatureRequest) => Promise<unknown>>;
     deletePartStudioFeature: Mock<(request: { did: string; wid: string; eid: string; fid: string }) => Promise<unknown>>;
 };
 
@@ -116,7 +125,35 @@ function makePartStudioApi(overrides: Partial<PartStudioMocks> = {}): PartStudio
                 microversionSkew: false,
             }),
         ),
+        updatePartStudioFeature: vi.fn(async () => ({})),
         deletePartStudioFeature: vi.fn(async () => ({})),
+        ...overrides,
+    };
+}
+
+/** A store fake that records every `remember` so tests can assert exactly what was persisted (#92). */
+class FakeInsertedFeatureStore implements InsertedFeatureStore {
+    public readonly records = new Map<string, InsertedFeatureIdentity>();
+    public readonly remembered: InsertedFeatureIdentity[] = [];
+
+    public get(key: string): InsertedFeatureIdentity | undefined {
+        return this.records.get(key);
+    }
+
+    public remember(record: InsertedFeatureIdentity): void {
+        this.remembered.push({ ...record });
+        this.records.set(insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType), { ...record });
+    }
+}
+
+function storedRecord(overrides: Partial<InsertedFeatureIdentity> = {}): InsertedFeatureIdentity {
+    return {
+        documentId: CONSUMER.did,
+        partStudioEid: CONSUMER.eid,
+        featureType: INSERTION.featureType,
+        featureId: 'feature-1',
+        featureName: INSERTION.featureName,
+        definingEid: DEFINING.eid,
         ...overrides,
     };
 }
@@ -143,6 +180,7 @@ function makeInserter(options: {
     featureStudioApi?: FeatureStudioSpecsApiLike;
     defining?: FeatureStudioTarget;
     consumer?: PartStudioTarget;
+    insertedFeatures?: InsertedFeatureStore;
 } = {}) {
     const messages: string[] = [];
     const inserter = new PartStudioFeatureInserter({
@@ -151,6 +189,7 @@ function makeInserter(options: {
         getDefiningTarget: () => ('defining' in options ? options.defining : DEFINING),
         getConsumerTarget: () => ('consumer' in options ? options.consumer : CONSUMER),
         notify: (message) => messages.push(message),
+        insertedFeatures: options.insertedFeatures,
     });
     return { inserter, messages };
 }
@@ -310,6 +349,62 @@ describe('buildAddFeatureRequest', () => {
         expect(request.bTFeatureDefinitionCall1406?.rejectMicroversionSkew).toBe(true);
         expect(request.bTFeatureDefinitionCall1406?.btType).toBe('BTFeatureDefinitionCall-1406');
         expect(feature?.btType).toBe('BTMFeature-134');
+    });
+});
+
+describe('buildUpdateFeatureRequest', () => {
+    it('pins fid in the path and in the body feature, with wid/eid/featureType/name/namespace/parameters', () => {
+        const request = buildUpdateFeatureRequest(CONSUMER, STUDIO_NAMESPACE, INSERTION, 'feature-1');
+
+        expect(request.did).toBe(CONSUMER.did);
+        expect(request.wid).toBe(CONSUMER.wvmid);
+        expect(request.eid).toBe(CONSUMER.eid);
+        expect(request.fid).toBe('feature-1');
+
+        const call = request.bTFeatureDefinitionCall1406;
+        expect(call?.btType).toBe('BTFeatureDefinitionCall-1406');
+        expect(call?.rejectMicroversionSkew).toBe(true);
+        const feature = call?.feature;
+        expect(feature?.btType).toBe('BTMFeature-134');
+        expect(feature?.featureId).toBe('feature-1');
+        expect(feature?.featureType).toBe('myNewFeature');
+        expect(feature?.name).toBe('My New Feature');
+        expect(feature?.namespace).toBe(STUDIO_NAMESPACE);
+        expect(feature?.parameters).toEqual(mapParameters(INSERTION.parameters));
+        expect(feature?.returnAfterSubfeatures).toBe(false);
+        expect(feature?.suppressed).toBe(false);
+    });
+});
+
+describe('inserted-feature identity store', () => {
+    it('InsertedFeatureSettings round-trips a record through storage under the inserted-feature key', () => {
+        const storage = new MemoryStorage();
+        const settings = new InsertedFeatureSettings(storage);
+        const record = storedRecord();
+
+        settings.remember(record);
+
+        expect(settings.get(insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType))).toEqual(record);
+        const raw = storage.getItem(INSERTED_FEATURE_KEY);
+        expect(raw).not.toBeNull();
+        expect(JSON.parse(raw as string)).toEqual({
+            [insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType)]: record,
+        });
+    });
+
+    it('InsertedFeatureSettings treats a corrupt entry as absent instead of throwing', () => {
+        const storage = new MemoryStorage();
+        storage.setItem(INSERTED_FEATURE_KEY, '{not json');
+        const settings = new InsertedFeatureSettings(storage);
+        expect(settings.get(insertedFeatureKey(CONSUMER.did, CONSUMER.eid, INSERTION.featureType))).toBeUndefined();
+    });
+
+    it('MemoryInsertedFeatureStore keeps identity for the session only', () => {
+        const store = new MemoryInsertedFeatureStore();
+        const record = storedRecord();
+        expect(store.get(insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType))).toBeUndefined();
+        store.remember(record);
+        expect(store.get(insertedFeatureKey(record.documentId, record.partStudioEid, record.featureType))).toEqual(record);
     });
 });
 
@@ -633,6 +728,164 @@ describe('PartStudioFeatureInserter', () => {
         if (outcome.status !== 'failed') throw new Error('expected failed');
         expect(outcome.stage).toBe('api');
         expect(messages.join('\n')).toContain('not initialized');
+    });
+
+    it('first successful add remembers the inserted-feature identity', async () => {
+        const api = makePartStudioApi();
+        const store = new FakeInsertedFeatureStore();
+        const { inserter } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(outcome.status).toBe('inserted');
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        expect(api.updatePartStudioFeature).not.toHaveBeenCalled();
+        expect(store.remembered).toEqual([storedRecord()]);
+        expect(store.get(insertedFeatureKey(CONSUMER.did, CONSUMER.eid, INSERTION.featureType))).toEqual(storedRecord());
+    });
+
+    it('second insert with a matching stored identity updates in place once and adds zero times', async () => {
+        const api = makePartStudioApi();
+        const store = new FakeInsertedFeatureStore();
+        const { inserter, messages } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const first = await inserter.insert(INSERTION);
+        expect(first.status).toBe('inserted');
+        api.addPartStudioFeature.mockClear();
+        api.updatePartStudioFeature.mockClear();
+        messages.length = 0;
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(api.updatePartStudioFeature).toHaveBeenCalledTimes(1);
+        expect(api.addPartStudioFeature).not.toHaveBeenCalled();
+        const request = api.updatePartStudioFeature.mock.calls[0][0];
+        expect(request.did).toBe(CONSUMER.did);
+        expect(request.wid).toBe(CONSUMER.wvmid);
+        expect(request.eid).toBe(CONSUMER.eid);
+        expect(request.fid).toBe('feature-1');
+        expect(request.bTFeatureDefinitionCall1406?.feature?.featureId).toBe('feature-1');
+        expect(request.bTFeatureDefinitionCall1406?.feature?.featureType).toBe('myNewFeature');
+        expect(request.bTFeatureDefinitionCall1406?.feature?.namespace).toBe(STUDIO_NAMESPACE);
+        if (outcome.status !== 'inserted') throw new Error('expected inserted');
+        expect(outcome.updated).toBe(true);
+        expect(outcome.featureId).toBe('feature-1');
+        expect(outcome.parameters).toEqual(mapParameters(INSERTION.parameters));
+        expect(messages.join('\n')).toContain(
+            `Updated ${INSERTION.featureName} (${INSERTION.featureType}) in place (feature feature-1) in Part Studio ${CONSUMER.eid}`,
+        );
+    });
+
+    it('update failure falls back to inserting a new copy and remembers the new feature id', async () => {
+        const api = makePartStudioApi({
+            updatePartStudioFeature: vi.fn(async () => {
+                throw responseError(404, 'feature feature-1 not found');
+            }),
+            addPartStudioFeature: vi.fn(async (): Promise<BTFeatureDefinitionResponse1617> => ({
+                btType: 'BTFeatureDefinitionResponse-1617',
+                feature: { btType: 'BTMFeature-134', featureId: 'feature-2' },
+                featureState: { btType: 'BTFeatureState-1688', featureStatus: 'OK' },
+                microversionSkew: false,
+            })),
+        });
+        const store = new FakeInsertedFeatureStore();
+        store.remember(storedRecord());
+        store.remembered.length = 0;
+        const { inserter, messages } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(api.updatePartStudioFeature).toHaveBeenCalledTimes(1);
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        if (outcome.status !== 'inserted') throw new Error('expected inserted');
+        expect(outcome.updated).not.toBe(true);
+        expect(outcome.featureId).toBe('feature-2');
+        expect(messages.join('\n')).toContain('Update failed; inserting a new copy instead');
+        expect(messages.join('\n')).toContain('feature feature-1 not found');
+        expect(store.remembered).toEqual([storedRecord({ featureId: 'feature-2' })]);
+        expect(store.get(insertedFeatureKey(CONSUMER.did, CONSUMER.eid, INSERTION.featureType))).toEqual(
+            storedRecord({ featureId: 'feature-2' }),
+        );
+    });
+
+    it('defining-eid mismatch takes the add path and overwrites the stored record', async () => {
+        const api = makePartStudioApi({
+            addPartStudioFeature: vi.fn(async (): Promise<BTFeatureDefinitionResponse1617> => ({
+                btType: 'BTFeatureDefinitionResponse-1617',
+                feature: { btType: 'BTMFeature-134', featureId: 'feature-2' },
+                featureState: { btType: 'BTFeatureState-1688', featureStatus: 'OK' },
+                microversionSkew: false,
+            })),
+        });
+        const store = new FakeInsertedFeatureStore();
+        store.remember(storedRecord({ definingEid: 'another-studio-eid' }));
+        store.remembered.length = 0;
+        const { inserter } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(api.updatePartStudioFeature).not.toHaveBeenCalled();
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        if (outcome.status !== 'inserted') throw new Error('expected inserted');
+        expect(outcome.updated).not.toBe(true);
+        expect(outcome.featureId).toBe('feature-2');
+        expect(store.remembered).toEqual([storedRecord({ featureId: 'feature-2' })]);
+        expect(store.get(insertedFeatureKey(CONSUMER.did, CONSUMER.eid, INSERTION.featureType))).toEqual(
+            storedRecord({ featureId: 'feature-2' }),
+        );
+    });
+
+    it('a different consumer eid takes the add path instead of updating', async () => {
+        const api = makePartStudioApi();
+        const store = new FakeInsertedFeatureStore();
+        store.remember(storedRecord());
+        const { inserter } = makeInserter({
+            partStudioApi: api,
+            insertedFeatures: store,
+            consumer: { ...CONSUMER, eid: 'another-part-studio-eid' },
+        });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(api.updatePartStudioFeature).not.toHaveBeenCalled();
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        if (outcome.status !== 'inserted') throw new Error('expected inserted');
+        expect(outcome.updated).not.toBe(true);
+    });
+
+    it('a different featureType takes the add path instead of updating', async () => {
+        const api = makePartStudioApi();
+        const store = new FakeInsertedFeatureStore();
+        store.remember(storedRecord());
+        const { inserter } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const outcome = await inserter.insert({
+            ...INSERTION,
+            featureType: 'anotherFeature',
+            namespaceOverride: STUDIO_NAMESPACE,
+        });
+
+        expect(api.updatePartStudioFeature).not.toHaveBeenCalled();
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        if (outcome.status !== 'inserted') throw new Error('expected inserted');
+        expect(outcome.updated).not.toBe(true);
+        expect(outcome.featureType).toBe('anotherFeature');
+    });
+
+    it('a rejected add does not remember any identity', async () => {
+        const api = makePartStudioApi({
+            addPartStudioFeature: vi.fn(async () => {
+                throw responseError(400, 'FeatureScript error: bad parameter line 2 column 1');
+            }),
+        });
+        const store = new FakeInsertedFeatureStore();
+        const { inserter } = makeInserter({ partStudioApi: api, insertedFeatures: store });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(outcome.status).toBe('rejected');
+        expect(store.remembered).toEqual([]);
+        expect(store.get(insertedFeatureKey(CONSUMER.did, CONSUMER.eid, INSERTION.featureType))).toBeUndefined();
     });
 });
 
