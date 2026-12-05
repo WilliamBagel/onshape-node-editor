@@ -23,8 +23,8 @@
  *
  * Persistence uses the same storage layer as the deploy targets
  * (`browserStorage()` from `onshape-utils/featurestudiotarget.ts`, with a
- * `MemoryStorage` fallback), under one JSON key — not the app-element
- * `UserInfo` tree, which only resolves inside an embedded Onshape session.
+ * `MemoryStorage` fallback), under one JSON key — browser storage is
+ * available without an embedded Onshape session.
  */
 
 import {

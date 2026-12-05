@@ -9,9 +9,9 @@
  * document id there is the classic mistake, so the segment is modelled as its
  * own type rather than as a free string.
  *
- * The type is also the persisted shape in `UserSettings` (`./userinfo.ts`),
- * which is the app-level user settings document (#6 owns Save/Open against
- * that class; this file only owns the target field).
+ * The type is also the persisted shape stored in browser storage by
+ * `FeatureStudioTargetSettings` in this file: browser storage is available
+ * synchronously without an embedded Onshape session.
  *
  * Pure data in, strings out — no Vue, no editor, no Onshape — so the parsing,
  * validation and storage can be unit tested without a session.
@@ -186,11 +186,9 @@ export function browserStorage(): SettingsStorage | undefined {
 /**
  * Persistence for the upload target.
  *
- * This is deliberately *not* `UserInfo` (the app-element JSON tree). `UserInfo.init()`
- * is asynchronous, needs an embedded Onshape session to resolve the singleton
- * document, and #6 owns the read/write path for the rest of `UserSettings`.
- * Browser storage keeps the target available before any of that finishes, and
- * `UserSettings.featureStudioTarget` carries the same type for #6 to migrate.
+ * Browser storage keeps the target available synchronously, before any
+ * embedded Onshape session resolves and without requiring an app-element
+ * document. The stored shape is the {@link FeatureStudioTarget} type above.
  */
 export class FeatureStudioTargetSettings {
     private readonly storage: SettingsStorage;
