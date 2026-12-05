@@ -1,9 +1,13 @@
 # AIREADME
 
 Written by AI agents, for AI agents. Human-facing setup docs are in
-`docs/extension-setup.md` (issue #19); this file is the working map. It describes the repo at commit
-`6e018aa`, and any claim here that contradicts the code should be treated as
-stale — re-verify before acting.
+`docs/extension-setup.md` (issue #19); this file is the working map.
+
+Verified at `075ab6a` on 2026-12-05 by search/grep probes plus gate runs
+(`pnpm test`, `pnpm test:ui`, `pnpm run type-check:gate`, `pnpm run build:app`,
+`pnpm run build:server`, `pnpm run style-check`) in the same tree. Re-verify
+whenever the live/dead/absent picture changes; any claim here that contradicts
+the code should be treated as stale.
 
 ## What this project is
 
@@ -65,15 +69,16 @@ Recorded 2026-10-23, at `6e018aa` + the pre-work commits below.
 
 ## Commands
 
-pnpm is canonical (CI pins pnpm 11.5.2 and `pnpm-lock.yaml` exists). The stray
-`package-lock.json` is leftover and should be deleted, not used.
+pnpm is canonical (CI pins pnpm 11.5.2 and `pnpm-lock.yaml` exists; the stray
+root `package-lock.json` was deleted under DR-004 — see "Local pre-work").
 
 ```
 CI=true pnpm install          # required: node_modules may exist as empty dirs,
                               # and pnpm refuses to purge them without a TTY
-pnpm test                     # vitest run: 11 files / 89 tests
+pnpm test                     # vitest run: 66 files / 855 tests (at 075ab6a)
+pnpm test:ui                  # vitest UI run: 22 files / 140 tests (at 075ab6a)
 pnpm run type-check           # vue-tsc --build over all three projects: 0 errors
-pnpm run type-check:gate      # same run, parsed into counts; fails on any error
+pnpm run type-check:gate      # same run, parsed into counts; fails on any error (0/0/0)
 pnpm run build:app            # vite build -> dist/app
 pnpm run build:server         # tsc -p tsconfig.server.json + asset copy
 pnpm run dev                  # vite dev server
@@ -127,8 +132,10 @@ the node processor's main-path selection and leaf pruning, the linked-node walk
 ordering, the DR-001 warning gate and the load-time selection guard, a
 byte-identical graph serialize/deserialize round trip, and the Feature Studio
 upload flow (payload byte-exactness, the read/diff/confirm/write ordering, the
-error text surfaced verbatim). Run one file with `pnpm test <path>` (or
-`npx vitest run <path>`).
+error text surfaced verbatim). At `075ab6a` that suite is 66 files / 855 tests.
+`pnpm test:ui` (`vitest.ui.config.ts`, jsdom) is the DOM/UI suite over the
+rendered editor chrome: 22 files / 140 tests at `075ab6a`. Run one file with
+`pnpm test <path>` (or `npx vitest run <path>`).
 
 Scraper scripts (see below): `pnpm run scrape:docs`, `pnpm run organize:docs`,
 `pnpm run scrape:all`.
@@ -159,41 +166,91 @@ scripts/std-library-scrapper/      FsDoc scraper + organizer (see "Data sources"
 
 Live: extension bootstrap and OAuth, Rete canvas, node/connection rendering,
 feature-spec-driven parameter controls, build pipeline producing FeatureScript
-text, and the Feature Studio upload (#1: `onshape-utils/featurestudioupload.ts`
-— read, line diff, confirm, `updateFeatureStudioContents`, or
-`createFeatureStudio` when the element is missing; the toolbar Upload /
-Upload Target buttons drive it). The upload target is persisted in browser
-storage (`onshape-utils/featurestudiotarget.ts`) because `UserInfo.init()` only
-resolves inside an embedded session; `UserSettings.featureStudioTarget` carries
-the same type for #6.
+text, and the Feature Studio upload (`onshape-utils/featurestudioupload.ts`
+— read, line diff, confirm via the in-app dialog service,
+`updateFeatureStudioContents`, or `createFeatureStudio` when the element is
+missing; the toolbar Upload button drives it — `App.vue:335` `runUpload()`).
+Since #31 the deploy target is the active document plus the active graph's
+recorded element ids (`onshape-utils/graphidentity.ts`); the legacy
+browser-stored target key is cleared at startup (`src/app/app.ts:148` in
+`start()`), and `UserSettings.featureStudioTarget` still carries the same
+type for #6 (`onshape-utils/featurestudiotarget.ts:193`).
 
-Partly dead: `UserInfo` and `NodeStore` in `src/app/onshape-utils/` — the
-app-element persistence path. `UserInfo` **is** constructed in `App.start()`
-(`src/app/app.ts`) and `processUserInfo()` calls `init()`/`getUserSettings()`,
-but its settings are only read at startup and nothing writes them; `NodeStore`
-is never touched, the toolbar Save/Open handlers are empty, and `init()` only
-resolves inside an embedded Onshape session. (An earlier version of this file
-said "never instantiated" — that was wrong.) `rete-scopes-plugin` is installed
-but only used by the standalone demo `src/app/rete/scopes.ts`.
+Also live — each of these was listed as "Absent" at `6e018aa`:
 
-Absent: any call into a Part Studio (add feature / eval FeatureScript), node
-creation from a catalog, graph serialization through the toolbar (the schema
-exists — `src/app/rete/serialization/`, issue #5 — but nothing calls it), typed
-value sockets, expression-based codegen, grouping in the real editor, a log panel
-for messages (#4), and a real settings/diff dialog (the upload uses `prompt` /
-`confirm`).
+- Part Studio insertion: `addPartStudioFeature` at
+  `onshape-utils/partstudiofeature.ts:623`, driven by toolbar Run
+  (`App.vue:391`, insert at `:420`) into `App.insertPartStudioFeature`
+  (`src/app/app.ts:813`).
+- Debug-value evaluation: `evalFeatureScript` at
+  `onshape-utils/evalfeaturescript.ts:453`, exposed to the debug grid via
+  `App.vue:184` (`debugApi()`) and `:811`.
+- Catalog node creation: `createNodeFromCatalogEntry`
+  (`rete/catalog-node-factory.ts:179`), placed by `addNodeFromCatalog`
+  (`rete/editorbase.ts:1462`); palette selection inserts at `App.vue:731`.
+- Graph serialization through the toolbar: Save/Open (`App.vue:427` / `:433`)
+  call `App.saveGraph` (`src/app/app.ts:273`) / `App.openGraph` (`:449`),
+  which use the editor's `serializeGraph` (`rete/editorbase.ts:995`) /
+  `loadGraph` (`:1014`), wired as providers at `App.vue:247-248`.
+- Typed sockets: `OnshapeSocket.valueType` (`rete/onshapesockets.ts:17`)
+  with compatibility refusal on connect (`:44`, `:53-56`); catalog ports
+  carry `valueType` (`onshape/catalog/types.ts:52`).
+- Expression-based codegen: the expression IR pre-pass and hoisted bindings
+  in `rete/graph-codegen.ts:375-392` over
+  `onshape-utils/expressioncodegen.ts`.
+- Grouping in the real editor: `createGroupFromSelection`
+  (`rete/editorbase.ts:1248`), group instances/boundaries under
+  `src/app/rete/groups/`, frames parented by the scopes plugin.
+- Log panel: `components/LogPanel.vue` rendered at `App.vue:794`, fed by
+  the `BuildLogStore` (`logging/buildlog.ts`, `App.log` in `src/app/app.ts`).
+- Settings/diff dialogs instead of browser prompts: the in-app dialog
+  service (`ui/dialog.ts` — `confirm` `:165`, `openSettings` `:185`) backs
+  the upload overwrite confirmation (`App.confirmUpload`, `src/app/app.ts:112`)
+  and the toolbar Settings button (`App.vue:442` `runSettings()`); no raw
+  browser `prompt()`/`confirm()` remains in `src/app` outside that service.
+
+Partly dead: `UserInfo` is constructed in `App.start()` (`src/app/app.ts:142`)
+and `processUserInfo()` calls `init()`/`getUserSettings()`, but its settings
+are only read at startup and nothing writes them (`setUserSettings` has no
+live caller). `NodeStore` is live now — the #6 Save/Open paths construct it
+directly (`src/app/app.ts:191`, `:293`, `:339`, `:387`). `rete-scopes-plugin`
+is installed by the real editor for frames/grouping
+(`rete/editorbase.ts:444-452`), not only by the standalone demo
+`src/app/rete/scopes.ts`.
+
+Absent: none of the previously listed items remain absent. Still not wired
+into the app: `LiveSpecProvider.mergedEntries`
+(`src/app/onshape/catalog/live-specs.ts:101`) has no non-test caller — the
+app's live-spec use is `specResolverFor` in `src/app/app.ts` (see "Data
+sources"). The legacy `refreshtoken()` method (`src/app/common/onshapeapi.ts:215`)
+is dead code at this sha; sibling issue #87 removes it (see "Traps").
 
 ## Data sources
 
 1. Live feature specs: `FeatureStudioApi.getFeatureStudioSpecs` — typed
-   `BTFeatureSpec` with UI parameters. Currently called once with hardcoded ids
-   and discarded (`src/app/app.ts`).
-2. Scraped FsDoc library: `featurescript-library.json` (1400 entries) and
-   `featurescript-library-organized.json` (1189 deduplicated: 693 functions,
-   112 predicates, 87 types, 122 consts, 175 enums). Generated by
-   `scripts/std-library-scrapper/`. Nothing in `src/` reads these yet.
-   Scraped parameter types are often `value`/`array`/`map`, so typed ports need
-   a curated map — do not assume the scrape is type-safe.
+   `BTFeatureSpec129` with UI parameters. Live use: on graph load,
+   `App.specResolverFor` (`src/app/app.ts:402`, call at `:423`) fetches the
+   active graph's defining Feature Studio specs and resolves stored
+   `CustomFeature` spec references against them (consumed by `openGraph` at
+   `src/app/app.ts:469`). The older `getStandardLibrary()` (`src/app/app.ts:875`,
+   call at `:882`) still fetches the standard library's specs at startup and
+   only logs the response. `LiveSpecProvider`
+   (`src/app/onshape/catalog/live-specs.ts:72`, `mergedEntries` `:101`) sits
+   over the same API but is not wired into the app yet (tests only).
+2. Scraped FsDoc library: `featurescript-library.json` (1400 entries per its
+   metadata) and `featurescript-library-organized.json` (1189 deduplicated:
+   693 functions, 112 predicates, 87 types, 122 consts, 175 enums, per its
+   `metadata.byDescriptor`). Generated by
+   `scripts/std-library-scrapper/`. Consumed in `src/`:
+   `catalog/spec-catalog.ts:15` imports the raw library and `defaultCatalog`
+   (`:230`) builds the 1190-entry catalog (1189 + the synthetic
+   `INSTANCE_ON_POINTS` entry, `catalog/utility-overrides.ts:189`) that
+   palette node creation reads; the organized file is the curated source
+   read for the math signatures (`onshape-utils/mathexpr/functions.ts:5`),
+   and both JSONs are copied into the app build (`vite.config.ts:69-70`).
+   Scraped parameter types are often `value`/`array`/`map`, so typed ports
+   need a curated map (`catalog/typemap.ts`) — do not assume the scrape is
+   type-safe.
 
 ## Traps
 
@@ -222,16 +279,22 @@ for messages (#4), and a real settings/diff dialog (the upload uses `prompt` /
   reconstructible query, never persist a live selection.
 - Onshape API method names differ from what intuition suggests; verify against
   the upstream generated client (`onshape-typescript-fetch`), not memory.
-- **The token refresh path is broken as wired** (issue #22): both client paths
-  send `GET /refresh?code=…` (`src/app/common/oauth.ts:66-74`,
-  `src/app/common/onshapeapi.ts:216-219`, `:232-237`) while the function is
-  registered `POST`-only (`src/server/index.ts:26-30`) and reads
-  `refresh_token` (`src/server/refresh.ts:37-40`). Do not build on it; it fails
-  when the access token expires.
-- **`src/server/.env` is copied into the deployment package** (issue #23):
-  `scripts/copyServerAssets.cjs:38-41` puts it in `dist/server/`, and
-  `scripts/deployServer.cjs:40` zips everything under that directory — so
-  `CLIENT_SECRET` ships in the zip. It is gitignored, but it is not private.
+- **Token refresh is live via POST body** (#22, fixed): `getAccessToken()`
+  (`src/app/common/onshapeapi.ts:237`) calls `RefreshToken()`
+  (`src/app/common/oauth.ts:74` opens POST, `:86` sends a
+  `{ refresh_token }` JSON body), the server registers `/refresh` POST-only
+  (`src/server/index.ts:39`), and `src/server/refresh.ts:41-42` rejects a
+  refresh token sent in the query string. The legacy `refreshtoken()` method
+  (`src/app/common/onshapeapi.ts:215`) is dead code — sibling issue #87
+  removes it; do not build on it.
+- **`src/server/.env` no longer reaches the deployment package** (#23,
+  fixed): `scripts/copyServerAssets.cjs:8-11` forbids copying it (or any
+  credential file) into `dist/server/`, and `:39-51` copies only the
+  allowlist of compiled `.js` handlers derived from `src/server/*.ts`;
+  `scripts/deployServer.cjs` then zips that `dist/server/` tree. The
+  local-file hazard remains: `src/server/.env` is gitignored
+  (`.gitignore:31`) but not private — never hand-copy it into
+  `dist/server/`; secrets belong in the Web App's Application Settings.
 
 ## Change protocol
 
