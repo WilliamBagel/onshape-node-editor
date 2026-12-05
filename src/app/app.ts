@@ -841,11 +841,6 @@ export class App extends BaseApp {
                 }
                 console.log(settings);
                 // do stuff with settings
-                // this.userinfo.setUserSettings(settings).then(() => {
-                //     this.userinfo.getUserSettings().then((res) => {
-                //         console.log(res)
-                //     })
-                // })
             });
         })
     }
