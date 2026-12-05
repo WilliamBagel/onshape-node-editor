@@ -69,9 +69,10 @@ commit `package-lock.json`, do not mix installs. Node is pinned in
 
 ## DR-005 — LF line endings
 
-The repo has no `.gitattributes` today, which is why the working tree showed 118
-modified files that were byte-identical except for CRLF. Add and keep
-`* text=auto eol=lf`; do not let an editor or a GUI Git client reintroduce CRLF.
+The repo already carries `.gitattributes` with `* text=auto eol=lf` — that is
+what ended the era when the working tree showed 118 modified files that were
+byte-identical except for CRLF. Keep `* text=auto eol=lf`; do not let an
+editor or a GUI Git client reintroduce CRLF.
 
 ## DR-006 — Rendered math is derived; the source string is the only stored form
 

@@ -1,45 +1,34 @@
 # onshape-node-editor
 
-This template should help get you started developing with Vue 3 in Vite.
+A node-graph editor that runs as an Onshape app extension (in an iframe
+inside Onshape). You build a graph of typed nodes on the canvas; the editor
+compiles it to FeatureScript, writes that FeatureScript into a Feature
+Studio, can insert the resulting custom feature into a Part Studio, and can
+evaluate the graph to inspect debug values while authoring.
 
-## Recommended IDE Setup
+## Setup
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd) 
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+pnpm is canonical (DR-004 in `docs/design-rules.md`); Node is pinned in
+`package.json` engines (`^20.19.0 || >=22.12.0`).
 
 ```sh
-npm install
+CI=true pnpm install   # CI=true is needed when node_modules already exists
+                       # as empty directories (pnpm refuses to purge them
+                       # without a TTY)
+pnpm dev               # dev server (package.json script: dev)
+pnpm test              # unit tests (vitest run); pnpm test:ui runs the UI suite
+pnpm run build         # type-check + build:app + build:server
 ```
 
-### Compile and Hot-Reload for Development
+## Docs
 
-```sh
-npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
-```
+- [`AIREADME.md`](AIREADME.md) — repo map: live/dead/absent state, commands,
+  file map, and traps.
+- [`docs/extension-setup.md`](docs/extension-setup.md) — Onshape extension
+  registration and setup.
+- [`docs/design-rules.md`](docs/design-rules.md) — binding conventions
+  (DR-001 selection handling, generated-FeatureScript ownership, pnpm-only,
+  LF endings, persisted node paint order).
 
 ### Build and deploy the client app (GitHub Pages)
 
@@ -121,9 +110,9 @@ gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-
 Builds the server TypeScript into `dist/server`, producing a function app layout. Then publish using the Azure Functions Core Tools.
 
 ```
-npm run build:server
+pnpm run build:server
 set AZURE_FUNCTIONAPP_NAME=your-functionapp-name
-npm run deploy:server
+pnpm run deploy:server
 ```
 
 The `deploy:server` script calls `func azure functionapp publish` — make sure the Azure Functions Core Tools (`func`) are installed and you are logged in.
