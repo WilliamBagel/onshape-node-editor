@@ -210,23 +210,6 @@ export class OnshapeAPI {
         console.log(`Uncaught app failure`);
     }
     /**
-     * Request refreshing the token because it has expired
-     */
-    public refreshtoken(): void {
-        let xhr = new XMLHttpRequest();
-        let url = this.myserver + '/refresh?code=' + this.clientId;
-        xhr.open('GET', url, true);
-        xhr.setRequestHeader('Content-Type', 'application/json');
-
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState === 4 && xhr.status === 200) {
-                const parser = new DOMParser();
-                const xmlDoc = parser.parseFromString(xhr.responseText, 'text/xml');
-            }
-        };
-        xhr.send();
-    }
-    /**
      * Get the current access token (refreshing it if it has expired)
      * @returns Promise to the access token
      */

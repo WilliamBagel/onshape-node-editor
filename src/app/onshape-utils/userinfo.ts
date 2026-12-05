@@ -63,14 +63,6 @@ export class UserInfo extends AppStorage<UserSettings> {
         })
     }
 
-    public setUserSettings(settings: UserSettings): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this._setData(settings).then((res) => {
-                resolve();
-            }).catch(reject)
-        })
-    }
-
     protected override _getDocumentName(): string {
         return USERINFO_SYMBOL + ' ' + USERINFO_NAME + ' ' + USERINFO_SYMBOL;
     }
