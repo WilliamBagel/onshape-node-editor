@@ -22,7 +22,6 @@
 import { BaseApp } from "./common/baseapp";
 import { createApp } from 'vue'
 import AppRoot from './App.vue'
-import { UserInfo } from "./onshape-utils/userinfo";
 import { STD } from "./onshape-utils/stdlib";
 import { tooltipDirective } from "./components/tooltip/TooltipDirective";
 import { describeLiveSelectionDependencies } from "./onshape-utils/liveselectionguard";
@@ -65,7 +64,6 @@ import type { BTFeatureSpec129 } from "onshape-typescript-fetch";
 export class App extends BaseApp {
     public myserver = 'https://onshape-node-editor-function.azurewebsites.net';
     public myclient = 'https://williambagel.github.io/onshape-node-editor';
-    public userinfo!: UserInfo;
     public developerMode = false;
     /**
      * #31: graphs known in this session and the one currently deployed. The
@@ -140,16 +138,12 @@ export class App extends BaseApp {
     };
 
     public start(): void {
-        this.userinfo = new UserInfo(this.onshape);
-
         // #31: the browser-stored `feature-studio-target` key must not survive
         // as the Feature Studio authority; drop any legacy value now that the
         // deploy target is the active document plus the graph's recorded ids.
         new FeatureStudioTargetSettings(browserStorage() ?? new MemoryStorage()).clear();
 
         this.startVueApp(this.developerMode);
-
-        this.processUserInfo();
 
         this.getStandardLibrary();
     }
@@ -830,19 +824,6 @@ export class App extends BaseApp {
         const outcome = await inserter.insert(feature);
         this.reportInsertOutcome(outcome);
         return outcome;
-    }
-
-    public processUserInfo(): void {
-        this.userinfo.init().then(() => {
-            this.userinfo.getUserSettings().then((settings) => {
-                if (settings == null) {
-                    // something isn't right here
-                    console.error("something went wrong");
-                }
-                console.log(settings);
-                // do stuff with settings
-            });
-        })
     }
 
     public startVueApp(developerMode: boolean = false): void {
