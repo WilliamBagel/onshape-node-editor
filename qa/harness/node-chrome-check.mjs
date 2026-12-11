@@ -211,12 +211,17 @@ const selected = await page.evaluate(() => {
 });
 results.selectedConnection = selected;
 
-// --- colour-coded node types (feat-02) -----------------------------------
-// The canvas paints a category accent from the `data-node-category` attribute
-// plus the stylesheet emitted by `src/app/ui/nodeTypeColors.ts`. Read that
-// sheet back out of the page (it IS the module's map) and assert the accent of
-// a Modeling node and a Utility node is painted, matches the module, and
-// differs between the two categories.
+// --- colour-coded node types (feat-02, title tint #99) -------------------
+// The canvas paints a light title-bar tint from the `data-node-category`
+// attribute plus the stylesheet emitted by `src/app/ui/nodeTypeColors.ts`:
+// the generic rule sets neutral `--node-category-color`/`--node-category-tint`
+// defaults, per-category rules override both custom properties, and each
+// node's header paints `background: var(--node-category-tint)`. The attribute
+// sits on the visible frame (`.ns-dialog-frame`, #95) — NOT on `.node` — or on
+// the card root for frame/math views. Read the sheet back out of the page
+// (it IS the module's map) and assert the tint of a Modeling node and a
+// Utility node is painted on its header, matches the module, and differs
+// between the two categories. No 4px left border remains (1px hairline).
 async function addPaletteNodeOfCategory(category) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
@@ -245,21 +250,33 @@ const readCategoryAccents = () => page.evaluate(() => {
     const sheet = document.getElementById('ns-node-category-accents');
     const css = sheet?.textContent ?? '';
     const map = {};
-    for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6}); \}/g)) {
+    const tintMap = {};
+    for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6}); --node-category-tint: (#[0-9a-fA-F]{6}); \}/g)) {
         map[m[1]] = m[2].toLowerCase();
+        tintMap[m[1]] = m[3].toLowerCase();
     }
-    const genericRule = /\[data-node-category\] \{[^}]*border-left: 4px solid var\(--node-category-color\)/.test(css.replace(/\s+/g, ' '));
-    const nodes = [...document.querySelectorAll('.node[data-node-category]')].map((el) => {
+    const flat = css.replace(/\s+/g, ' ');
+    const genericRule = /\[data-node-category\] \{[^}]*--node-category-color: #52525B;/.test(flat)
+        && /\[data-node-category\] \{[^}]*--node-category-tint: #[0-9a-fA-F]{6};/.test(flat)
+        && !/border-left: 4px/.test(flat);
+    // Attribute sits on the visible card: `.ns-dialog-frame` for regular
+    // nodes (#95), the card root itself for frame/math views — never `.node`.
+    const nodes = [...document.querySelectorAll('[data-node-category]')].map((el) => {
         const cs = getComputedStyle(el);
+        const header = el.querySelector('.ns-dialog-header, .frame-header, .math-header');
+        const titleEl = el.querySelector('.node-title, .frame-title, .math-title');
         return {
             category: el.getAttribute('data-node-category'),
-            title: (el.querySelector('.node-title')?.textContent ?? '').trim(),
+            title: (titleEl?.textContent ?? '').trim(),
+            tintVar: cs.getPropertyValue('--node-category-tint').trim().toLowerCase(),
+            colorVar: cs.getPropertyValue('--node-category-color').trim().toLowerCase(),
+            headerBg: header ? getComputedStyle(header).backgroundColor : null,
             borderLeftColor: cs.borderLeftColor,
             borderLeftWidth: cs.borderLeftWidth,
             borderLeftStyle: cs.borderLeftStyle,
         };
     });
-    return { hasSheet: sheet != null, genericRule, map, nodes };
+    return { hasSheet: sheet != null, genericRule, map, tintMap, nodes };
 });
 
 const toHex = (rgb) => {
@@ -281,8 +298,18 @@ const nodeOf = (category, name) => accents.nodes.find((n) => n.category === cate
     && (name == null || squash(n.title) === squash(name)));
 const modelingNode = modelingAdded ? nodeOf('Modeling', modelingAdded.name) : null;
 const utilityNode = utilityAdded ? nodeOf('Utility', utilityAdded.name) : null;
-const modelingHex = modelingNode ? toHex(modelingNode.borderLeftColor) : null;
-const utilityHex = utilityNode ? toHex(utilityNode.borderLeftColor) : null;
+// Painted tint = the header's computed background (the title-bar wash), not
+// the retired 4px left border. Transparent/white would mean the tint var
+// never reached the header.
+const tintOfHex = (hex) => {
+    const parts = (hex?.match(/[0-9a-f]{2}/gi) ?? []).map((v) => parseInt(v, 16));
+    return parts.length === 3
+        ? `#${parts.map((v) => Math.round(v * 0.14 + 255 * 0.86).toString(16).padStart(2, '0')).join('')}`
+        : null;
+};
+const headerTintHex = (node) => (node?.headerBg && !/transparent|255, 255, 255/.test(node.headerBg) ? toHex(node.headerBg) : null);
+const modelingHex = headerTintHex(modelingNode);
+const utilityHex = headerTintHex(utilityNode);
 
 let checks = 0;
 const check = (name, ok, detail) => {
@@ -292,36 +319,45 @@ const check = (name, ok, detail) => {
 };
 
 check('Category accents: stylesheet installed', accents.hasSheet);
-check('Category accents: generic [data-node-category] border rule present', accents.genericRule);
-check('Category accents: stylesheet maps every category it declares',
-    Object.keys(accents.map).length >= 8,
-    `${Object.keys(accents.map).length} categories`);
+check('Category accents: generic [data-node-category] neutral tint rule present (no border-left)', accents.genericRule);
+check('Category accents: stylesheet maps every category it declares', 
+    Object.keys(accents.map).length >= 8
+    && accents.map.Definition === '#be185d'
+    && accents.tintMap.Definition === '#f6dfe8'
+    && accents.tintMap.Definition === tintOfHex(accents.map.Definition),
+    `${Object.keys(accents.map).length} categories, Definition=${accents.map.Definition}/${accents.tintMap.Definition}`);
 check(`Category accents: Modeling node placed from the palette (${modelingAdded?.name ?? 'none'})`, modelingNode != null,
     modelingNode ? `"${modelingNode.title}" category=${modelingNode.category}` : 'no Modeling node on the canvas');
 check(`Category accents: Utility node placed from the palette (${utilityAdded?.name ?? 'none'})`, utilityNode != null,
     utilityNode ? `"${utilityNode.title}" category=${utilityNode.category}` : 'no Utility node on the canvas');
-check('Category accents: Modeling accent is painted', modelingNode != null
-    && modelingNode.borderLeftStyle === 'solid' && modelingNode.borderLeftWidth === '4px'
-    && modelingHex != null && modelingHex !== '#52525b',
-    modelingNode ? `${modelingNode.borderLeftWidth} ${modelingNode.borderLeftStyle} ${modelingNode.borderLeftColor}` : 'no node');
-check('Category accents: Utility accent is painted', utilityNode != null
-    && utilityNode.borderLeftStyle === 'solid' && utilityNode.borderLeftWidth === '4px'
-    && utilityHex != null && utilityHex !== '#52525b',
-    utilityNode ? `${utilityNode.borderLeftWidth} ${utilityNode.borderLeftStyle} ${utilityNode.borderLeftColor}` : 'no node');
-check('Category accents: Modeling accent matches nodeTypeColors',
-    modelingHex != null && modelingHex === accents.map['Modeling'],
-    `painted=${modelingHex} module=${accents.map['Modeling']}`);
-check('Category accents: Utility accent matches nodeTypeColors',
-    utilityHex != null && utilityHex === accents.map['Utility'],
-    `painted=${utilityHex} module=${accents.map['Utility']}`);
-check('Category accents: Modeling and Utility accents differ',
+check('Category accents: Modeling tint is painted', modelingNode != null
+    && modelingNode.tintVar === accents.tintMap.Modeling
+    && modelingHex != null && modelingHex !== '#ffffff' && modelingHex !== '#52525b'
+    && modelingNode.borderLeftWidth === '1px',
+    modelingNode ? `tintVar=${modelingNode.tintVar} headerBg=${modelingNode.headerBg} borderLeft=${modelingNode.borderLeftWidth}` : 'no node');
+check('Category accents: Utility tint is painted', utilityNode != null
+    && utilityNode.tintVar === accents.tintMap.Utility
+    && utilityHex != null && utilityHex !== '#ffffff' && utilityHex !== '#52525b'
+    && utilityNode.borderLeftWidth === '1px',
+    utilityNode ? `tintVar=${utilityNode.tintVar} headerBg=${utilityNode.headerBg} borderLeft=${utilityNode.borderLeftWidth}` : 'no node');
+check('Category accents: Modeling tint matches nodeTypeColors',
+    modelingHex != null && modelingHex === accents.tintMap.Modeling
+    && modelingHex === tintOfHex(accents.map.Modeling),
+    `painted=${modelingHex} moduleTint=${accents.tintMap.Modeling} expectedTint=${tintOfHex(accents.map.Modeling)} (${accents.map.Modeling})`);
+check('Category accents: Utility tint matches nodeTypeColors',
+    utilityHex != null && utilityHex === accents.tintMap.Utility
+    && utilityHex === tintOfHex(accents.map.Utility),
+    `painted=${utilityHex} moduleTint=${accents.tintMap.Utility} expectedTint=${tintOfHex(accents.map.Utility)} (${accents.map.Utility})`);
+check('Category accents: Modeling and Utility tints differ',
     modelingHex != null && utilityHex != null && modelingHex !== utilityHex,
     `${modelingHex} vs ${utilityHex}`);
 
 // Frame nodes are their own node view (FrameNodeView.vue); Ctrl+G wraps the
 // selection, so exercise that path and read the frame's own strip.
-await page.locator('.node[data-node-category="Utility"]').first().click({ position: { x: 40, y: 10 } }).catch(() => {});
-await page.locator('.node[data-node-category="Modeling"]').first().click({ position: { x: 40, y: 10 }, modifiers: ['Shift'] }).catch(() => {});
+// Attribute is on the `.ns-dialog-frame` child (#95), so find the `.node`
+// root through it rather than the retired `.node[data-node-category]`.
+await page.locator('.node:has(> .ns-dialog-frame[data-node-category="Utility"])').first().click({ position: { x: 40, y: 10 } }).catch(() => {});
+await page.locator('.node:has(> .ns-dialog-frame[data-node-category="Modeling"])').first().click({ position: { x: 40, y: 10 }, modifiers: ['Shift'] }).catch(() => {});
 await page.waitForTimeout(250);
 await page.keyboard.press('Control+g');
 await page.waitForTimeout(900);
@@ -329,18 +365,29 @@ const frameAccent = await page.evaluate(() => {
     const el = document.querySelector('.frame-node[data-node-category="Frame"]');
     if (!el) return null;
     const cs = getComputedStyle(el);
-    return { category: el.getAttribute('data-node-category'), borderLeftColor: cs.borderLeftColor, borderLeftWidth: cs.borderLeftWidth, borderLeftStyle: cs.borderLeftStyle };
+    const header = el.querySelector('.frame-header');
+    return {
+        category: el.getAttribute('data-node-category'),
+        tintVar: cs.getPropertyValue('--node-category-tint').trim().toLowerCase(),
+        headerBg: header ? getComputedStyle(header).backgroundColor : null,
+        borderLeftColor: cs.borderLeftColor,
+        borderLeftWidth: cs.borderLeftWidth,
+        borderLeftStyle: cs.borderLeftStyle,
+    };
 });
 await shot('05-frame-accent');
 results.categoryAccents.frame = frameAccent;
-check('Category accents: frame node painted its own category accent',
-    frameAccent != null && frameAccent.borderLeftStyle === 'solid' && frameAccent.borderLeftWidth === '4px'
-    && toHex(frameAccent.borderLeftColor) === accents.map.Frame,
-    frameAccent ? `${frameAccent.borderLeftWidth} ${frameAccent.borderLeftStyle} ${frameAccent.borderLeftColor} vs ${accents.map.Frame}` : 'no frame node created');
+const frameHex = headerTintHex(frameAccent);
+check('Category accents: frame node painted its own category tint',
+    frameAccent != null && frameAccent.tintVar === accents.tintMap.Frame
+    && frameHex != null && frameHex === accents.tintMap.Frame
+    && frameHex === tintOfHex(accents.map.Frame)
+    && frameAccent.borderLeftWidth === '1px',
+    frameAccent ? `tintVar=${frameAccent.tintVar} headerBg=${frameAccent.headerBg} (${frameHex}) borderLeft=${frameAccent.borderLeftWidth} vs ${accents.tintMap.Frame}` : 'no frame node created');
 
 results.categoryAccents.summary = {
-    modeling: { node: modelingNode?.title ?? null, painted: modelingHex, expected: accents.map['Modeling'] ?? null },
-    utility: { node: utilityNode?.title ?? null, painted: utilityHex, expected: accents.map['Utility'] ?? null },
+    modeling: { node: modelingNode?.title ?? null, painted: modelingHex, expected: accents.tintMap?.Modeling ?? null },
+    utility: { node: utilityNode?.title ?? null, painted: utilityHex, expected: accents.tintMap?.Utility ?? null },
 };
 
 if (!pair.out || !pair.inp) check('a socket pair exists to wire', false, 'no editable socket pair found');
