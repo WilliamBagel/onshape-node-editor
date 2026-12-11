@@ -21,7 +21,7 @@
 
 const FORMAT_ID = 'github.williambagel.onshape-node-editor'
 
-import { BTAppElementModifyInfo, BTAppElementParams, BTAppElementUpdateParamsReturnJsonDifferenceFormatEnum, BTDocumentElementCreationDescriptor, BTDocumentElementInfo, BTDocumentElementProcessingInfo, BTDocumentInfo, BTJEdit3734 } from "onshape-typescript-fetch";
+import { BTAppElementModifyInfo, BTAppElementParams, BTDocumentElementCreationDescriptor, BTDocumentElementInfo, BTDocumentElementProcessingInfo, BTDocumentInfo } from "onshape-typescript-fetch";
 import { OnshapeAPI } from "../common/onshapeapi";
 import { DocumentSummary } from "./documentinfo";
 
@@ -120,8 +120,10 @@ export class AppStorage<Data> {
                 wvmid: this.workspaceId
             }).then((res) => {
                 if (res == null) {
-                    // something isn't right here
-                    console.error("something went wrong");
+                    // #94 F2: never resolve success past a failed fetch —
+                    // callers (NodeStore saves) must see the failure.
+                    reject(new Error(`Fetching document elements failed: getElementsInDocument returned no result for document "${this.documentId}".`));
+                    return;
                 }
                 resolve(res);
                 this.lastElements = res;
@@ -192,89 +194,8 @@ export class AppStorage<Data> {
         })
     }
 
-    /**
-     * This method is not used due to requiring 3 requests,
-     * however it would be better for collaborative applications, 
-     * and applications with version built in version trees (that 
-     * would mirror onshape's version tree)
-     */
-    private __setWithJSONTreeEdit(edit: BTJEdit3734): Promise<void> {
-        return new Promise((resolve, reject) => {
-            this.onshape.appElementApi.startTransaction({
-                did: this.documentId,
-                eid: this.elementId,
-                wid: this.workspaceId,
-                bTAppElementStartTransactionParams: {
-                    // description: "";
-                    /**
-                     * 
-                     * @type {string}
-                     * @memberof BTAppElementStartTransactionParams
-                     */
-                    // parentChangeId?: string;
-                    /**
-                     * 
-                     * @type {boolean}
-                     * @memberof BTAppElementStartTransactionParams
-                     */
-                    returnError: true
-                }
-            }).then((res) => {
-                if (res == null) {
-                    console.error("something isn't right here");
-                    resolve(undefined)
-                    return;
-                }
-                const transactionId = res.transactionId;
-                this.onshape.appElementApi.updateAppElement({
-                    did: this.documentId,
-                    eid: this.elementId,
-                    wvm: "w",
-                    wvmid: this.workspaceId,
-                    bTAppElementUpdateParams: {
-                        jsonTreeEdit: edit,
-                        returnJsonDifferenceFormat: BTAppElementUpdateParamsReturnJsonDifferenceFormatEnum.JsonPatch,
-                        transactionId
-                    }
-                }).then((res) => {
-                    if (res == null || res?.transactionId == null) {
-                        console.error("something isn't right here");
-                        return resolve(undefined);
-                    }
-                    this.onshape.appElementApi.commitTransactions({
-                        did: this.documentId,
-                        wid: this.workspaceId,
-                        bTAppElementCommitTransactionParams: {
-                            allowMerge: true,
-                            /**
-                             * The label that will appear in the document's edit history for this operation. If blank, a value will be auto-generated.
-                             * @type {string}
-                             * @memberof BTAppElementCommitTransactionParams
-                             */
-                            description: "",
-                            /**
-                             * 
-                             * @type {boolean}
-                             * @memberof BTAppElementCommitTransactionParams
-                             */
-                            returnError: true,
-                            /**
-                             * 
-                             * @type {Array<string>}
-                             * @memberof BTAppElementCommitTransactionParams
-                             */
-                            transactionIds: [res.transactionId]
-                        }
-                    }).then((res) => {
-                        if (res == null) {
-                            console.error("Commit transactions failed");
-                        }
-                        resolve()
-                    })
-                })
-            })
-        })
-    }
+    // #94 F2: __setWithJSONTreeEdit deleted (grep-verified zero callers: only its own definition matched) —
+    // its start/update/commit failure paths resolved success (or never settled) on failure.
 
     private async _getElement(elementName?: string): Promise<BTDocumentElementInfo | undefined> {
         const elements = await this._fetchDocumentElements();
