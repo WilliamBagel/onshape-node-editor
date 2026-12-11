@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { NodeEditor } from "rete";
+import { ClassicPreset, NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
 import type { BTFeatureSpec129 } from "onshape-typescript-fetch";
 import { Schemes, Connection } from "../types";
@@ -12,6 +12,7 @@ import { GroupNode } from "../nodes/groupinstancenode";
 import { createGroupDefinition } from "../groups/groupmodel";
 import { findFeatureScriptStructureError } from "../../onshape-utils/featurescriptstructure";
 import { connectGraphNodes } from "../serialization/graph-serializer";
+import { OnshapeNode } from "../nodes/onshapenode";
 
 /**
  * Reconciliation test for the #3/#5 merge.
@@ -51,9 +52,9 @@ const FIXTURE_SPEC = {
 
 async function addConnection(
     editor: NodeEditor<Schemes>,
-    source: DefineFeatureNode | CustomFeatureNode | OutputFeatureNode,
+    source: OnshapeNode,
     sourceOutput: string,
-    target: DefineFeatureNode | CustomFeatureNode | OutputFeatureNode,
+    target: OnshapeNode,
     targetInput: string
 ): Promise<void> {
     const connection = new Connection(
@@ -201,5 +202,153 @@ describe("groupOutputIdentifier (#94 F5)", () => {
         definition.outputs = [definition.outputs[1]];
         expect(groupOutputIdentifier(instance, "member-a.return")).toMatch(/^groupResult_/);
         expect(groupOutputIdentifier(instance, "member-a.return")).not.toContain("[");
+    });
+});
+
+describe("generateFeatureStudioSource validation (#94 F1)", () => {
+    function defineNode() {
+        return new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "My New Feature" },
+            preconditions: [
+                { annotation: { type: "Property Function Name", value: "entities" }, btType: "BTParameterSpecQuery-174" },
+            ],
+        } as never);
+    }
+
+    it("aggregates pass-A invalid-data failures into ONE Graph validation failed naming every node id", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        const definition = defineNode();
+        const chamfer = new CustomFeatureNode(FIXTURE_SPEC);
+        const end = new OutputFeatureNode();
+        await editor.addNode(definition);
+        await editor.addNode(chamfer);
+        await editor.addNode(end);
+        await addConnection(editor, definition, "context", chamfer, "context");
+        await addConnection(editor, chamfer, "context", end, "context");
+
+        // Pass A gets invalid data for every node: one aggregated throw,
+        // not warn-and-continue per node.
+        (engine as unknown as { fetchInputs: (id: string) => Promise<unknown> }).fetchInputs =
+            async () => null;
+
+        const error = await generateFeatureStudioSource(editor, engine).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        const message = (error as Error).message;
+        expect(message).toMatch(/^Graph validation failed:/);
+        expect(message).toContain(definition.id);
+        expect(message).toContain(chamfer.id);
+        expect(message).toContain(end.id);
+        expect(message).toContain("did not return valid data");
+    });
+
+    it("aggregates pass-A fetchInputs failures naming the node id and cause", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        const definition = defineNode();
+        const chamfer = new CustomFeatureNode(FIXTURE_SPEC);
+        const end = new OutputFeatureNode();
+        await editor.addNode(definition);
+        await editor.addNode(chamfer);
+        await editor.addNode(end);
+        await addConnection(editor, definition, "context", chamfer, "context");
+        await addConnection(editor, chamfer, "context", end, "context");
+
+        (engine as unknown as { fetchInputs: (id: string) => Promise<unknown> }).fetchInputs =
+            async () => { throw new Error("engine exploded"); };
+
+        const error = await generateFeatureStudioSource(editor, engine).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        const message = (error as Error).message;
+        expect(message).toMatch(/^Graph validation failed:/);
+        expect(message).toContain(chamfer.id);
+        expect(message).toContain("engine exploded");
+    });
+
+    it("still generates identical output for a valid graph with an unwired id (template fallback, not a wired pointer)", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        const definition = defineNode();
+        const chamfer = new CustomFeatureNode(FIXTURE_SPEC);
+        const end = new OutputFeatureNode();
+        await editor.addNode(definition);
+        await editor.addNode(chamfer);
+        await editor.addNode(end);
+        // `context` is wired and resolves through its allocated identifier;
+        // `id` is unwired, so the CustomFeature template's `|| 'id'`
+        // fallback applies. No VariablePointer exists for id, so F1 must
+        // not throw and the emitted line is unchanged. (An unwired
+        // `context` on a CustomFeature is a different, pre-existing case:
+        // the dataflow engine itself refuses it because the node's data()
+        // then omits the context output its consumer requires.)
+        await addConnection(editor, definition, "context", chamfer, "context");
+        await addConnection(editor, chamfer, "context", end, "context");
+
+        const source = (await generateFeatureStudioSource(editor, engine)) as string;
+        expect(source).toContain("chamfer(context, id,");
+        expect(findFeatureScriptStructureError(source)).toBeUndefined();
+    });
+
+    it("throws naming variable + producer/consumer ids when a wired producer allocated no identifier", async () => {
+        class UnallocatedProducer extends OnshapeNode {
+            constructor() {
+                super("unallocated-producer", "Producer");
+                this.addInput("context", new ClassicPreset.Input(new ClassicPreset.Socket("Context"), "Context"));
+                this.addOutput("context", new ClassicPreset.Output(new ClassicPreset.Socket("Context"), "Context"));
+                this.addOutput("x", new ClassicPreset.Output(new ClassicPreset.Socket("any")));
+            }
+            // Allocates NOTHING (getVariableSymbols stays []) yet data()
+            // emits its own `x` pointer — the exact unallocated-producer
+            // shape F1 refuses instead of leaving the consumer key absent.
+            public override async data(inputs: Record<string, unknown>) {
+                const base = (await super.data(inputs as never)) as Record<string, unknown>;
+                return { ...base, x: { id: this.id, name: "x" } };
+            }
+            public override getFeatureScriptInfo() {
+                return { line: "// producer;" };
+            }
+        }
+        class Consumer extends OnshapeNode {
+            constructor() {
+                super("consumer", "Consumer");
+                this.addInput("context", new ClassicPreset.Input(new ClassicPreset.Socket("Context"), "Context"));
+                this.addInput("in", new ClassicPreset.Input(new ClassicPreset.Socket("any")));
+                this.addOutput("context", new ClassicPreset.Output(new ClassicPreset.Socket("Context"), "Context"));
+            }
+            public override getVariableSymbols(): string[] {
+                return ["context"];
+            }
+            public override getFeatureScriptInfo(variableMapping: Record<string, string>) {
+                return { line: `// in <= ${variableMapping["in"] ?? "none"};` };
+            }
+        }
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        const definition = defineNode();
+        const producer = new UnallocatedProducer();
+        const consumer = new Consumer();
+        const end = new OutputFeatureNode();
+        await editor.addNode(definition);
+        await editor.addNode(producer);
+        await editor.addNode(consumer);
+        await editor.addNode(end);
+        await addConnection(editor, definition, "context", producer, "context");
+        await addConnection(editor, producer, "context", consumer, "context");
+        await addConnection(editor, producer, "x", consumer, "in");
+        await addConnection(editor, consumer, "context", end, "context");
+
+        const error = await generateFeatureStudioSource(editor, engine).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        const message = (error as Error).message;
+        expect(message).toMatch(/Graph validation failed/);
+        expect(message).toContain(consumer.id);
+        expect(message).toContain(producer.id);
+        expect(message).toContain('"in"');
+        expect(message).toContain('"x"');
     });
 });

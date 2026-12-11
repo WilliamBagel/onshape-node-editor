@@ -187,18 +187,41 @@ export async function generateFeatureStudioSource(
     // First pass A: fetch data for all nodes (no symbol registration yet —
     // validation must run, and may refuse the graph, before any node
     // registers an output symbol; issues #43/#48).
-    for (const nodeId of nodeArray) {
-        const node = editor.getNode(nodeId);
-        if (node == null) {
-            console.warn(`Could not find node with id ${nodeId}`);
-            continue;
+    // #94 F1: collect missing-node / invalid-data failures and throw ONE
+    // aggregated error naming every offending id (mirroring the muted
+    // pass-through check above) instead of warn-and-continue, which used
+    // to let consumers generate code against an absent producer.
+    {
+        const problems: string[] = [];
+        for (const nodeId of nodeArray) {
+            const node = editor.getNode(nodeId);
+            if (node == null) {
+                problems.push(`Node id "${nodeId}": could not find the node in the editor.`);
+                continue;
+            }
+            let nodeInputs: unknown;
+            try {
+                nodeInputs = await engine.fetchInputs(nodeId);
+            } catch (error) {
+                const detail = error instanceof Error ? error.message : String(error);
+                problems.push(
+                    `Node "${node.type}" (title "${node.getTitle()}", id "${nodeId}"): ` +
+                    `fetchInputs failed: ${detail}`,
+                );
+                continue;
+            }
+            if (!(nodeInputs && typeof nodeInputs === 'object')) {
+                problems.push(
+                    `Node "${node.type}" (title "${node.getTitle()}", id "${nodeId}"): ` +
+                    `did not return valid data.`,
+                );
+                continue;
+            }
+            nodeDataMap[nodeId] = nodeInputs as Record<string, VariablePointer>[];
         }
-        const nodeInputs = await engine.fetchInputs(nodeId);
-        if (!(nodeInputs && typeof nodeInputs === 'object')) {
-            console.warn(`Node ${nodeId} did not return valid data`);
-            continue;
+        if (problems.length > 0) {
+            throw new Error(`Graph validation failed:\n${problems.join("\n")}`);
         }
-        nodeDataMap[nodeId] = nodeInputs as Record<string, VariablePointer>[];
     }
 
     // #14: a muted group instance emits no call. Inline expansion dropped
@@ -376,7 +399,21 @@ export async function generateFeatureStudioSource(
                 // set variable name to unique identifier
                 variableMapping[key] = allocated;
             } else {
-                console.warn(`Could not find ${variablePointer.name} and ${variablePointer.id} in indentifiers`);
+                // #94 F1: a wired input whose producer allocated no
+                // identifier is a broken graph, not a template fallback.
+                // This branch is only reached for a present
+                // VariablePointer (engine.fetchInputs returned a producer
+                // for `key`); unwired inputs never enter nodeData, so the
+                // legitimate `context`/`id`/std-global template fallbacks
+                // (e.g. customfeaturenode.ts `variableMapping['context']
+                // || 'context'`) are unaffected. Leaving the key absent
+                // previously let templates silently bind the global
+                // `context` or emit an undeclared identifier.
+                throw new Error(
+                    `Graph validation failed: node "${nodeId}" input "${key}" is wired to variable ` +
+                    `"${variablePointer.name}" from producer node "${variablePointer.id}", but that producer ` +
+                    `allocated no identifier for it.`,
+                );
             }
         }
 
