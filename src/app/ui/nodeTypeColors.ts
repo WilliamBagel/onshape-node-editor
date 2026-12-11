@@ -43,7 +43,7 @@ export const NODE_CATEGORY_VAR = '--node-category-color';
 export const NODE_CATEGORY_TINT_VAR = '--node-category-tint';
 
 /** Fraction of the saturated category colour in a title-bar tint (rest white). */
-export const NODE_CATEGORY_TINT_MIX = 0.14;
+export const NODE_CATEGORY_TINT_MIX = 0.10;
 
 /**
  * Category colours. Every key is a category the catalog/palette actually

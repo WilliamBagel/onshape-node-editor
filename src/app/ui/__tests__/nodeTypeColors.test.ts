@@ -224,8 +224,8 @@ describe('nodeCategory: derived from the node instance (no schema change)', () =
 
 describe('nodeCategory tints (#99): dark title ink on the light wash', () => {
     const INK = '#1a1a1a'; // --ink, the title colour in OnshapeNode.vue
-    it('mixes 14% of the saturated colour over white', () => {
-        expect(tintColor('#000000')).toBe('#DBDBDB');
+    it('mixes 10% of the saturated colour over white', () => {
+        expect(tintColor('#000000')).toBe('#E6E6E6');
         expect(categoryTint('Math')).toBe(tintColor(NODE_CATEGORY_COLORS.Math));
         expect(NODE_CATEGORY_TINTS.Math).toBe(categoryTint('Math'));
     });
