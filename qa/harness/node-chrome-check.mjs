@@ -304,7 +304,7 @@ const utilityNode = utilityAdded ? nodeOf('Utility', utilityAdded.name) : null;
 const tintOfHex = (hex) => {
     const parts = (hex?.match(/[0-9a-f]{2}/gi) ?? []).map((v) => parseInt(v, 16));
     return parts.length === 3
-        ? `#${parts.map((v) => Math.round(v * 0.14 + 255 * 0.86).toString(16).padStart(2, '0')).join('')}`
+        ? `#${parts.map((v) => Math.round(v * 0.10 + 255 * 0.90).toString(16).padStart(2, '0')).join('')}`
         : null;
 };
 const headerTintHex = (node) => (node?.headerBg && !/transparent|255, 255, 255/.test(node.headerBg) ? toHex(node.headerBg) : null);
@@ -323,7 +323,7 @@ check('Category accents: generic [data-node-category] neutral tint rule present 
 check('Category accents: stylesheet maps every category it declares', 
     Object.keys(accents.map).length >= 8
     && accents.map.Definition === '#be185d'
-    && accents.tintMap.Definition === '#f6dfe8'
+    && accents.tintMap.Definition === '#f9e8ef'
     && accents.tintMap.Definition === tintOfHex(accents.map.Definition),
     `${Object.keys(accents.map).length} categories, Definition=${accents.map.Definition}/${accents.tintMap.Definition}`);
 check(`Category accents: Modeling node placed from the palette (${modelingAdded?.name ?? 'none'})`, modelingNode != null,
