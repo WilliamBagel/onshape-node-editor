@@ -6,10 +6,10 @@ import { OnshapeOutput } from '../inputoutput/onshapeoutput';
 import { OnshapeSocket } from '../onshapesockets';
 import { ContextType } from '../../onshape-utils/featurescripttypes';
 import { NodeFeaturescriptInfo } from '../../onshape-utils/featurestudiogenerator';
-import { STD } from '../../onshape-utils/stdlib';
 import { OnshapeInputControl } from '../controls/onshapeinputcontrol';
 import { ParameterArrayType } from '../../onshape-utils/featurescripttypes';
 import { stripTransientSelections } from '../../onshape-utils/parameterarray';
+import { parseFeatureNamespace } from '../../onshape-utils/partstudiofeature';
 import type {
   SerializedCustomFeatureNode,
   SerializedNodeBase,
@@ -192,19 +192,28 @@ export class CustomFeatureNode extends OnshapeNode {
   }
 
   public getDependencies(): Array<{ path: string, version: string }> {
-    const dependencies: Array<{ path: string, version: string }> = [];
     const namespace = this.featureSpec.namespace;
-    if (namespace != null) {
-      const element_microversion = namespace.split('::');
-      if (element_microversion.length === 2) {
-        const element = element_microversion[0].slice(1);
-        const microversion = element_microversion[1].slice(1);
-        // TODO fix this
-        // assume custom feature is in std
-        dependencies.push({ path: [STD.DOCUMENT_ID, STD.VERSION_ID, element].join('/'), version: microversion });
-      }
+    // #94 F3: parse `e<eid>::m<microversion>` with the tested parser instead
+    // of hand-splitting and assuming the defining document is std.
+    // (No import cycle: partstudiofeature -> featurestudiotarget /
+    // featurescripttypes / featurestudioupload, none of which import rete nodes.)
+    if (namespace == null || namespace.trim() === '') {
+      // std library feature: no defining-document dependency from this node
+      // (std imports are emitted by DefineFeatureNode / the generator
+      // default) — the pre-existing behaviour for ''.
+      return [];
     }
-    return dependencies;
+    const parsed = parseFeatureNamespace(namespace);
+    if (parsed === undefined) {
+      // Unparseable namespace: emit no dependency rather than inventing a
+      // document path (the old code fabricated std's did/version).
+      return [];
+    }
+    // The namespace carries only eid + microversion — no document/version
+    // ids — so the import path is the parsed eid and the version is the
+    // microversion; FeatureStudioGenerator emits
+    // `import(path : "<path>", version : "<version>");` verbatim.
+    return [{ path: parsed.eid, version: parsed.microversion }];
   }
 
   public getFeaturescript(variableMapping: Record<string, string>): string {

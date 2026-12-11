@@ -7,7 +7,9 @@ import { StyleSettings } from "../stylesettings";
 import { DefineFeatureNode } from "../nodes/definefeaturenode";
 import { CustomFeatureNode } from "../nodes/customfeaturenode";
 import { OutputFeatureNode } from "../nodes/outputfeaturenode";
-import { generateFeatureStudioSource } from "../graph-codegen";
+import { generateFeatureStudioSource, groupOutputIdentifier } from "../graph-codegen";
+import { GroupNode } from "../nodes/groupinstancenode";
+import { createGroupDefinition } from "../groups/groupmodel";
 import { findFeatureScriptStructureError } from "../../onshape-utils/featurescriptstructure";
 import { connectGraphNodes } from "../serialization/graph-serializer";
 
@@ -170,5 +172,34 @@ describe("generateFeatureStudioSource", () => {
         expect(source).toContain("defineFeature(");
         expect(source.match(/^\}\);$/gm)).toHaveLength(1);
         expect(findFeatureScriptStructureError(source)).toBeUndefined();
+    });
+});
+
+describe("groupOutputIdentifier (#94 F5)", () => {
+    function instanceWithOutputs() {
+        const definition = createGroupDefinition("group-f5", "F5 group");
+        definition.outputs = [
+            { id: "member-a.return", label: "alpha", direction: "output", socketKey: "return" },
+            { id: "member-b.return", label: "beta", direction: "output", socketKey: "return" },
+        ];
+        return { definition, instance: new GroupNode(definition) };
+    }
+
+    it("throws naming the unknown output key and definition id", () => {
+        const { instance } = instanceWithOutputs();
+        expect(() => groupOutputIdentifier(instance, "nope")).toThrowError(/"nope"/);
+        expect(() => groupOutputIdentifier(instance, "nope")).toThrowError(/group-f5/);
+    });
+
+    it("keeps the keys.length<=1 shortcut and context/id pass-through", () => {
+        const { definition, instance } = instanceWithOutputs();
+        expect(groupOutputIdentifier(instance, "context")).toBe("context");
+        expect(groupOutputIdentifier(instance, "member-a.return")).toContain('["alpha"]');
+        // A known context boundary socket is not valued: it passes through by name.
+        definition.outputs = [{ id: "member-a.context.out", label: "context", direction: "output", socketKey: "context" }, ...definition.outputs];
+        expect(groupOutputIdentifier(instance, "member-a.context.out")).toBe("context");
+        definition.outputs = [definition.outputs[1]];
+        expect(groupOutputIdentifier(instance, "member-a.return")).toMatch(/^groupResult_/);
+        expect(groupOutputIdentifier(instance, "member-a.return")).not.toContain("[");
     });
 });
