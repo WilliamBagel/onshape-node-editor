@@ -734,7 +734,7 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
     const engine = new DataflowEngine<Schemes>();
     editor.use(engine);
 
-    const buildStudio: () => Promise<string | undefined> = async () => generateFeatureStudioSource(editor, engine);
+    const buildStudio: () => Promise<string | undefined> = async () => generateFeatureStudioSource(editor, engine, { autoIds: editorSettings.getPreferences().autoIds });
     const describeStudio = (): GeneratedFeatureDescription => describeGeneratedFeature(editor.getNodes());
 
     /**

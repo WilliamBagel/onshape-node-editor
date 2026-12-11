@@ -139,6 +139,7 @@ import { OnshapeNode } from '../rete/nodes/onshapenode'
 import { OnshapeInput as OnshapeInputType } from '../rete/inputoutput/onshapeinput.js'
 import { OnshapeInput as OnshapeInputClass } from '../rete/inputoutput/onshapeinput.js';
 import { installNodeCategoryStyles, nodeCategory } from '../ui/nodeTypeColors';
+import { editorSettings } from '../ui/editorSettings';
 import {
   COLLAPSED_SOCKET_MAX_ROWS,
   collectCollapsedOutputSockets,
@@ -214,6 +215,14 @@ export default defineComponent({
       // here cached the initially mounted sockets and hid newly added
       // boundary ports until the group was exited and re-entered.
       return this.inputs().filter(([key, input]) => {
+        // #101: in auto-ID mode (live preference, re-read on every render)
+        // operation nodes hide their Id INPUT only — the synthesized id
+        // flows out through the Id output for qCreatedBy chains. This does
+        // not touch the Define Feature id (it has no id input), FunctionNode
+        // inputs such as qCreatedBy's featureId, or group boundary sockets.
+        if (key === 'id' && (this.data.type === 'CustomFeature' || this.data.type === 'utility-statement') && editorSettings.getPreferences().autoIds) {
+          return false;
+        }
         // Arguments (context, id) are always visible
         const inputType = (input as any).type;
         if (inputType === "argument") {

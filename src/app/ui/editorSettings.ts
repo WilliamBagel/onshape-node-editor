@@ -59,6 +59,8 @@ export interface EditorPreferences {
     accumulateModifier: ModifierKey;
     /** #16: debug grid column visibility, error filter and sort. */
     debugGrid: DebugGridPreferences;
+    /** #101: synthesize operation ids (`id + "n_<nodeId>"`) and hide operation Id inputs. Default: true. */
+    autoIds: boolean;
 }
 
 export const DEFAULT_PREFERENCES: EditorPreferences = {
@@ -68,6 +70,7 @@ export const DEFAULT_PREFERENCES: EditorPreferences = {
     snapModifier: 'Control',
     accumulateModifier: 'Shift',
     debugGrid: DEFAULT_DEBUG_GRID_PREFERENCES,
+    autoIds: true,
 };
 
 export const SNAP_GRID_SIZE_MIN = 4;
@@ -186,6 +189,7 @@ function sanitisePreferences(raw: unknown): EditorPreferences {
     const r = raw as Partial<EditorPreferences>;
     if (typeof r.showGrid === 'boolean') prefs.showGrid = r.showGrid;
     if (typeof r.snapEnabled === 'boolean') prefs.snapEnabled = r.snapEnabled;
+    if (typeof r.autoIds === 'boolean') prefs.autoIds = r.autoIds;
     const size = validateSnapGridSize(r.snapGridSize);
     if (size != null) prefs.snapGridSize = size;
     if (MODIFIER_KEYS.includes(r.snapModifier as ModifierKey)) prefs.snapModifier = r.snapModifier as ModifierKey;
@@ -306,7 +310,7 @@ export class EditorSettingsStore {
 
     /** Update one preference, validating it. Returns false (and does not save) on invalid input. */
     setPreference<K extends keyof EditorPreferences>(key: K, value: EditorPreferences[K]): boolean {
-        if (key === 'showGrid' || key === 'snapEnabled') {
+        if (key === 'showGrid' || key === 'snapEnabled' || key === 'autoIds') {
             if (typeof value !== 'boolean') return false;
         } else if (key === 'snapGridSize') {
             const size = validateSnapGridSize(value);

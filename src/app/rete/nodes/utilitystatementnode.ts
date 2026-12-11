@@ -65,6 +65,16 @@ export class UtilityStatementNode extends OnshapeNode {
             }
         }
         this.addOutput("context", new OnshapeOutput(new OnshapeSocket("Context"), "Context"));
+        // #101: Id output echoing the exact id passed to this statement
+        // (see CustomFeatureNode / graph-codegen).
+        this.addOutput("id", new OnshapeOutput(new OnshapeSocket("Id"), "Id"));
+    }
+
+    /** #101: the Id output points at this node (see CustomFeatureNode). */
+    public data(inputs: Record<string, any>): Record<string, any> {
+        const result = super.data(inputs) as Record<string, any>;
+        result["id"] = { id: this.id, name: "id" };
+        return result;
     }
 
     public getTitle(): string {
