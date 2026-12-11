@@ -325,7 +325,12 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
             if (serialized == null || typeof serialized !== "object" || typeof serialized.id !== "string") {
                 return { ok: false, error: `Graph could not be loaded: frame ${index} is malformed.` };
             }
-            const frame = FrameNode.fromJSON(serialized as SerializedFrame);
+            let frame: FrameNode;
+            try {
+                frame = FrameNode.fromJSON(serialized as SerializedFrame);
+            } catch (error) {
+                return { ok: false, error: `Graph could not be loaded: frame ${index} ("${serialized.id}"): ${error instanceof Error ? error.message : String(error)}` };
+            }
             if (byId.has(frame.id)) {
                 return { ok: false, error: `Graph could not be loaded: duplicate node id "${frame.id}".` };
             }
@@ -363,6 +368,14 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
                 return { ok: false, error: `Graph could not be loaded: duplicate group definition id "${serialized.id}".` };
             }
             const definition = createGroupDefinition(serialized.id, typeof serialized.name === "string" ? serialized.name : serialized.id);
+            // #94 F6: a non-array inputs/outputs/connections must fail the
+            // load, not throw (deserializeGraph never throws).
+            for (const field of ["inputs", "outputs", "connections"] as const) {
+                const value = serialized[field];
+                if (value != null && !Array.isArray(value)) {
+                    return { ok: false, error: `Graph could not be loaded: group definition "${serialized.id}": "${field}" must be an array.` };
+                }
+            }
             definition.inputs = (serialized.inputs ?? []).map((socket) => ({ ...socket }));
             definition.outputs = (serialized.outputs ?? []).map((socket) => ({ ...socket }));
             definition.connections = (serialized.connections ?? []).map((connection) => ({ ...connection }));
@@ -382,6 +395,10 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
         }
         for (const serialized of document.groupDefinitions) {
             const definition = groupDefinitionMap.get(serialized.id) as GroupDefinition;
+            // #94 F6: same never-throws guard for member nodes.
+            if (serialized.nodes != null && !Array.isArray(serialized.nodes)) {
+                return { ok: false, error: `Graph could not be loaded: group definition "${serialized.id}": "nodes" must be an array.` };
+            }
             for (const [memberIndex, member] of (serialized.nodes ?? []).entries()) {
                 const problem = validateNodeBase(member, memberIndex);
                 if (problem != null) {

@@ -50,17 +50,35 @@ import { GroupNode } from "./nodes/groupinstancenode";
  * and multi-output results are unpacked per output label. Mirrors the
  * return side of the group function (see groups/group-function.ts).
  */
-function groupOutputIdentifier(instance: GroupNode, outputKey: string): string {
+export function groupOutputIdentifier(instance: GroupNode, outputKey: string): string {
     if (outputKey === "context" || outputKey === "id") {
         return outputKey;
     }
     const definition = instance.getDefinition();
-    const valuedIndex = definition.outputs.findIndex((socket) => socket.id === outputKey);
+    const socket = definition.outputs.find((entry) => entry.id === outputKey);
+    if (socket == null) {
+        // #94 F5: mirror groups/group-function.ts — an unknown output key
+        // is a mis-bound group output, not the whole result map.
+        throw new Error(
+            `Group instance "${instance.id}" (definition "${definition.id}") ` +
+            `references output "${outputKey}", which is not a valued output of the group definition.`,
+        );
+    }
+    if (socket.socketKey === "context" || socket.socketKey === "id") {
+        // A known context/id boundary output (not a valued output): the
+        // caller's variable mutates in place, so it passes through by name.
+        return socket.socketKey;
+    }
+    const valued = definition.outputs.filter((entry) => entry.socketKey !== "context" && entry.socketKey !== "id");
+    const valuedIndex = valued.findIndex((entry) => entry.id === outputKey);
     const keys = groupOutputKeys(definition);
     const result = groupResultVariable(instance.id);
     const key = valuedIndex >= 0 ? keys[valuedIndex] : undefined;
     if (key == null) {
-        return result;
+        throw new Error(
+            `Group instance "${instance.id}" (definition "${definition.id}") ` +
+            `references output "${outputKey}", which is not a valued output of the group definition.`,
+        );
     }
     if (keys.length <= 1) {
         return result;
