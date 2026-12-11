@@ -599,6 +599,9 @@ export default defineComponent({
   gap: 6px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-subtle);
+  /* #99: title-bar tint (light wash of the category colour, emitted on
+     `[data-node-category]` above); dark title text on top. */
+  background: var(--node-category-tint, transparent);
 }
 
 .math-title {

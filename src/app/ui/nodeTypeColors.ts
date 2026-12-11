@@ -9,22 +9,25 @@
  * time — nothing is added to the serialized graph schema (graphs saved before
  * this change colour themselves identically on load).
  *
- * Design: the colour is used as an ACCENT only — a 4px left border on the
- * node's painted card element, and a small dot beside the palette row's
- * type label. No text is ever
- * painted on top of these colours, which is what keeps the feature free of
- * contrast traps. Every colour is nevertheless dark enough that white text
- * WOULD be legible on it (>= 4.5:1, enforced by the unit test) so the same
- * value can safely be used for a tinted chip later.
+ * Design (#99, owner direction): the category colour is used as an ACCENT
+ * only, in two places — a small dot beside the palette row's type label
+ * (saturated colour, unchanged), and a light WASH of the colour behind the
+ * node's title bar on the canvas. Title text stays dark ink on that light
+ * tint, so the >= 4.5:1 rule holds by construction (asserted against the
+ * tints by the unit test) and the saturated dark hue leaves the chrome —
+ * which also answers the "palette reads dark" complaint. Every saturated
+ * colour is nevertheless dark enough that white text WOULD be legible on
+ * it (>= 4.5:1, enforced by the unit test), which is what the palette dots
+ * and any future chip rely on.
  *
- * The accent is carried by the `data-node-category` attribute plus a CSS
- * custom property, so a node view that does not import this module still gets
- * its colour: the emitted stylesheet keys the property off the attribute.
- * #95: the attribute must sit on the element that IS the visible card
- * (e.g. OnshapeNode's `.ns-dialog-frame`), not on an outer wrapper/root
- * whose height can exceed the card's — a border-left on the taller box
- * overshoots the card. Views whose root is the card (math, frame) are
- * already correct.
+ * The accent is carried by the `data-node-category` attribute plus CSS
+ * custom properties, so a node view that does not import this module still
+ * gets its colour: the emitted stylesheet keys the properties off the
+ * attribute. The attribute must sit on (or above) the visible card — e.g.
+ * OnshapeNode's `.ns-dialog-frame`, whose header child consumes
+ * `--node-category-tint` — not on an outer wrapper/root whose height can
+ * exceed the card's (#95, when the accent was a border-left strip). Views
+ * whose root is the card (math, frame) are already correct.
  */
 
 import { defaultCatalog } from '../onshape/catalog/spec-catalog';
@@ -36,8 +39,11 @@ export const NODE_CATEGORY_ATTRIBUTE = 'data-node-category';
 /** The custom property the generic accent rule paints from. */
 export const NODE_CATEGORY_VAR = '--node-category-color';
 
-/** Accent thickness (px) of the canvas left-border strip. */
-export const NODE_CATEGORY_ACCENT_WIDTH = 4;
+/** The custom property the title-bar tint is painted from (light wash). */
+export const NODE_CATEGORY_TINT_VAR = '--node-category-tint';
+
+/** Fraction of the saturated category colour in a title-bar tint (rest white). */
+export const NODE_CATEGORY_TINT_MIX = 0.14;
 
 /**
  * Category colours. Every key is a category the catalog/palette actually
@@ -51,6 +57,11 @@ export const NODE_CATEGORY_COLORS: Readonly<Record<string, string>> = {
     Utilities: '#0F766E',
     Utility: '#15803D',
     'Onshape features': '#6D28D9',
+    // #99: the feature being AUTHORED (define-feature/output-feature) is not
+    // a library feature — vivid pink, distinct from the purple above.
+    // #BE185D is 6.04:1 against white (unit-test sweep). Title-bar text is
+    // dark ink on the light tint of this colour regardless.
+    Definition: '#BE185D',
     Array: '#9F1239',
     'Group instance': '#475569',
     Frame: '#0369A1',
@@ -160,8 +171,13 @@ const NODE_TYPE_CATEGORY: Readonly<Record<string, string>> = {
     'group-input': 'Group instance',
     'group-output': 'Group instance',
     'utility-statement': 'Utility',
-    'define-feature': 'Onshape features',
-    'output-feature': 'Onshape features',
+    // #99: authored-vs-consumed is the key canvas distinction. define-feature
+    // starts the feature the user is writing; output-feature ("End Feature")
+    // terminates that same authored feature, so both belong to Definition —
+    // a library CustomFeatureNode the user merely calls stays
+    // 'Onshape features' (purple, via the catalog).
+    'define-feature': 'Definition',
+    'output-feature': 'Definition',
     frame: 'Frame',
 };
 
@@ -213,6 +229,28 @@ export function nodeCategory(node: unknown): string {
     return catalogCategoryForName(type) ?? UNKNOWN_CATEGORY;
 }
 
+/** `#rrggbb` -> light tint: `NODE_CATEGORY_TINT_MIX` of it over white. */
+export function tintColor(hex: string): string {
+    const match = /^#([0-9a-f]{6})$/i.exec(hex.trim());
+    if (match == null) return NODE_CATEGORY_NEUTRAL;
+    const mix = NODE_CATEGORY_TINT_MIX;
+    const channel = (start: number) => {
+        const value = Math.round(parseInt(match[1].slice(start, start + 2), 16) * mix + 255 * (1 - mix));
+        return Math.min(255, Math.max(0, value)).toString(16).padStart(2, '0');
+    };
+    return `#${channel(0)}${channel(2)}${channel(4)}`.toUpperCase();
+}
+
+/** Light title-bar tint for a category (derived from its saturated colour). */
+export function categoryTint(category: string): string {
+    return tintColor(categoryColor(category));
+}
+
+/** Title-bar tint per mapped category — the stylesheet's per-category values. */
+export const NODE_CATEGORY_TINTS: Readonly<Record<string, string>> = Object.fromEntries(
+    Object.entries(NODE_CATEGORY_COLORS).map(([category, colour]) => [category, tintColor(colour)]),
+);
+
 /** Accent colour painted on a canvas node instance. */
 export function nodeColor(node: unknown): string {
     return categoryColor(nodeCategory(node));
@@ -227,20 +265,22 @@ export const NODE_CATEGORY_STYLE_ID = 'ns-node-category-accents';
 /**
  * The emitted CSS. The first rule is deliberately generic — it matches ANY
  * element carrying `data-node-category` (including node views that never
- * import this module, e.g. the math expression node) — and the per-category
- * rules below it only set the custom property. `!important` is required
- * because per-view scoped rules such as `.math-node { border: 1px solid … }`
- * are more specific than a bare attribute selector, and the point of the rule
- * is that the strip is painted whatever the view's own border shorthand says.
+ * import this module, e.g. the math expression node) — and sets the neutral
+ * colour + tint defaults. The per-category rules below override both custom
+ * properties; node views paint their TITLE BAR with
+ * `background: var(--node-category-tint, transparent)` (dark title text on
+ * the light wash). Tints are precomputed from the saturated hexes
+ * (`tintColor`) rather than `color-mix()` so the exact painted colour is
+ * unit-testable and identical in every engine.
  */
 export function nodeCategoryStylesheet(): string {
     const declarations = Object.entries(NODE_CATEGORY_COLORS)
-        .map(([category, color]) => `[${NODE_CATEGORY_ATTRIBUTE}="${category}"] { ${NODE_CATEGORY_VAR}: ${color}; }`)
+        .map(([category, color]) => `[${NODE_CATEGORY_ATTRIBUTE}="${category}"] { ${NODE_CATEGORY_VAR}: ${color}; ${NODE_CATEGORY_TINT_VAR}: ${NODE_CATEGORY_TINTS[category]}; }`)
         .join('\n');
     return [
         `[${NODE_CATEGORY_ATTRIBUTE}] {`,
         `  ${NODE_CATEGORY_VAR}: ${NODE_CATEGORY_NEUTRAL};`,
-        `  border-left: ${NODE_CATEGORY_ACCENT_WIDTH}px solid var(${NODE_CATEGORY_VAR}) !important;`,
+        `  ${NODE_CATEGORY_TINT_VAR}: ${tintColor(NODE_CATEGORY_NEUTRAL)};`,
         `}`,
         declarations,
     ].join('\n');

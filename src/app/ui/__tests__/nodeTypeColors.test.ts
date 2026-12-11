@@ -14,8 +14,11 @@ import {
     NODE_CATEGORY_COLORS,
     NODE_CATEGORY_NEUTRAL,
     NODE_CATEGORY_STYLE_ID,
+    NODE_CATEGORY_TINTS,
+    NODE_CATEGORY_TINT_VAR,
     UNKNOWN_CATEGORY,
     categoryColor,
+    categoryTint,
     fallbackColorFor,
     installNodeCategoryStyles,
     isMappedCategory,
@@ -23,6 +26,7 @@ import {
     nodeCategoryStylesheet,
     paletteItemCategory,
     paletteItemColor,
+    tintColor,
 } from '../nodeTypeColors';
 import { buildPaletteInsertables, createNodeFromCatalogEntry } from '../../rete/catalog-node-factory';
 import { defaultCatalog } from '../../onshape/catalog/spec-catalog';
@@ -192,8 +196,13 @@ describe('nodeCategory: derived from the node instance (no schema change)', () =
         expect(nodeCategory({ type: 'group-input' })).toBe('Group instance');
         expect(nodeCategory({ type: 'group-output' })).toBe('Group instance');
         expect(nodeCategory({ type: 'frame' })).toBe('Frame');
-        expect(nodeCategory({ type: 'define-feature' })).toBe('Onshape features');
-        expect(nodeCategory({ type: 'output-feature' })).toBe('Onshape features');
+        // #99: authored feature = Definition (its own hue), distinct from a
+        // library CustomFeatureNode ('Onshape features', purple).
+        expect(nodeCategory({ type: 'define-feature' })).toBe('Definition');
+        expect(nodeCategory({ type: 'output-feature' })).toBe('Definition');
+        expect(nodeCategory({ type: 'define-feature' })).not.toBe(nodeCategory({ type: 'CustomFeature' }));
+        expect(categoryColor('Definition')).toBe(NODE_CATEGORY_COLORS.Definition);
+        expect(NODE_CATEGORY_COLORS.Definition).not.toBe(NODE_CATEGORY_COLORS['Onshape features']);
     });
 
     it('falls back deterministically for an unknown node', () => {
@@ -213,14 +222,38 @@ describe('nodeCategory: derived from the node instance (no schema change)', () =
     });
 });
 
+describe('nodeCategory tints (#99): dark title ink on the light wash', () => {
+    const INK = '#1a1a1a'; // --ink, the title colour in OnshapeNode.vue
+    it('mixes 14% of the saturated colour over white', () => {
+        expect(tintColor('#000000')).toBe('#DBDBDB');
+        expect(categoryTint('Math')).toBe(tintColor(NODE_CATEGORY_COLORS.Math));
+        expect(NODE_CATEGORY_TINTS.Math).toBe(categoryTint('Math'));
+    });
+    it('every mapped + neutral tint keeps dark ink >= 4.5:1', () => {
+        const tints = [...Object.values(NODE_CATEGORY_TINTS), tintColor(NODE_CATEGORY_NEUTRAL)];
+        for (const tint of tints) {
+            expect(contrast(INK, tint), `${tint} vs ink`).toBeGreaterThanOrEqual(4.5);
+            expect(luminance(tint)).toBeGreaterThan(luminance('#ffffff') - 0.35);
+        }
+    });
+    it('tints are lighter than, and different from, their saturated colours', () => {
+        for (const [category, colour] of Object.entries(NODE_CATEGORY_COLORS)) {
+            expect(NODE_CATEGORY_TINTS[category]).not.toBe(colour);
+            expect(luminance(NODE_CATEGORY_TINTS[category])).toBeGreaterThan(luminance(colour));
+        }
+    });
+});
+
 describe('nodeCategoryStylesheet: one generic rule, one declaration per category', () => {
-    it('matches any element carrying the attribute and sets the accent', () => {
+    it('matches any element carrying the attribute and sets the title tint (#99)', () => {
         const css = nodeCategoryStylesheet();
         expect(css).toContain('[data-node-category] {');
         expect(css).toContain('--node-category-color');
-        expect(css).toContain('border-left: 4px solid var(--node-category-color)');
+        expect(css).toContain(`${NODE_CATEGORY_TINT_VAR}: ${tintColor(NODE_CATEGORY_NEUTRAL)};`);
+        // The old 4px left-border accent is gone — the tint replaces it.
+        expect(css).not.toContain('border-left');
         for (const [category, colour] of Object.entries(NODE_CATEGORY_COLORS)) {
-            expect(css).toContain(`[data-node-category="${category}"] { --node-category-color: ${colour}; }`);
+            expect(css).toContain(`[data-node-category="${category}"] { --node-category-color: ${colour}; ${NODE_CATEGORY_TINT_VAR}: ${NODE_CATEGORY_TINTS[category]}; }`);
         }
     });
 

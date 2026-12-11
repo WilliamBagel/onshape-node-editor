@@ -59,7 +59,7 @@ export default defineComponent({
     const titleEditElem = ref<HTMLInputElement | null>(null);
 
     // Colour-coded node types: a frame is its own category, so the shared
-    // `[data-node-category]` accent rule paints its left strip (see
+    // `[data-node-category]` rule tints its title bar (#99; see
     // `ui/nodeTypeColors.ts`).
     onMounted(() => installNodeCategoryStyles());
 
@@ -95,6 +95,9 @@ export default defineComponent({
   gap: 6px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border-subtle);
+  /* #99: title-bar tint (light wash of the category colour); the frame's
+     own user colour still shows in the `.frame-accent` swatch. */
+  background: var(--node-category-tint, transparent);
 }
 
 .frame-accent {

@@ -11,13 +11,13 @@
     'min-width': collapsedMinWidth() != null ? `${collapsedMinWidth()}px` : '',
     'max-width': !collapsed && Number.isFinite(data.maxWidth) ? `${data.maxWidth}px` : ''
   }" data-testid="node">
-    <!-- #95: the category accent lives on the visible frame, not the root.
-         The root carries the node's stored expanded height, which can be
-         far taller than the frame (e.g. End Feature: 150px root vs 69px
-         frame), so a root border-left overshot the card by ~80px. The
-         frame is the painted card, so its border is exactly coextensive
-         with it. Sockets still overflow the frame by design (see the
-         selection-ring comment below) — only the accent moved. -->
+    <!-- #95/#99: `data-node-category` lives on the visible frame, not the
+         root. The root carries the node's stored expanded height, which can
+         be far taller than the frame (e.g. End Feature: 150px root vs 69px
+         frame). The emitted stylesheet sets `--node-category-tint` (a light
+         wash of the category colour) on the frame, and the header child
+         below paints its title bar with it. Sockets still overflow the
+         frame by design (see the selection-ring comment below). -->
     <div class="feature-dialog-main ns-dialog-frame" :data-node-category="categoryName()">
       <div class="ns-dialog-header" role="dialog" data-backdrop="false">
         <div class="ns-drag-area">
@@ -461,9 +461,11 @@ export default defineComponent({
     box-shadow: 0 0 0 1px var(--node-accent), var(--shadow-1);
   }
 
-  // Header strip: structural hairline only; header type is set below.
+  // Header strip (#99): a light wash of the node's category colour behind
+  // the title (set on `.ns-dialog-frame` from `data-node-category`), with
+  // the usual dark title ink on top; structural hairline only besides.
   .ns-dialog-header {
-    background: var(--surface);
+    background: var(--node-category-tint, transparent);
     border-bottom: 1px solid var(--node-hairline);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
