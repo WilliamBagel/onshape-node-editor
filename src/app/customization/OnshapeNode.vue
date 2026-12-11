@@ -10,8 +10,15 @@
     'height': !collapsed && Number.isFinite(height) ? `${height}px` : '',
     'min-width': collapsedMinWidth() != null ? `${collapsedMinWidth()}px` : '',
     'max-width': !collapsed && Number.isFinite(data.maxWidth) ? `${data.maxWidth}px` : ''
-  }" :data-node-category="categoryName()" data-testid="node">
-    <div class="feature-dialog-main ns-dialog-frame">
+  }" data-testid="node">
+    <!-- #95: the category accent lives on the visible frame, not the root.
+         The root carries the node's stored expanded height, which can be
+         far taller than the frame (e.g. End Feature: 150px root vs 69px
+         frame), so a root border-left overshot the card by ~80px. The
+         frame is the painted card, so its border is exactly coextensive
+         with it. Sockets still overflow the frame by design (see the
+         selection-ring comment below) — only the accent moved. -->
+    <div class="feature-dialog-main ns-dialog-frame" :data-node-category="categoryName()">
       <div class="ns-dialog-header" role="dialog" data-backdrop="false">
         <div class="ns-drag-area">
           <div class="ns-dialog-title-container node-title-container">
@@ -399,7 +406,11 @@ export default defineComponent({
 //  - Title 14px/600 in warm ink: one step above values, weight + size carry
 //    the header; 17px made every node shout over its neighbours when many
 //    nodes are on screen, 12px made the header indistinguishable from rows.
-//  - Labels 12px/400 in the SAME warm ink at 60% opacity; values 13px/400
+//  - Labels 12px/400 in the SAME warm ink at 100% opacity (#95: at 60%
+//    opacity the labels rendered at ~4.6:1 on white and were unreadable
+//    at small sizes — hierarchy now comes from size (12px labels vs
+//    13px values) and, for literals, mono, never from fading small text
+//    below WCAG 4.5:1); values 13px/400
 //    in warm ink at 100% (mono 12px for literal input text). Hierarchy is
 //    opacity + size/mono, never a second grey hue, so values stay legible
 //    (11px at secondary opacity was the rejected failure mode) while labels
@@ -422,7 +433,7 @@ export default defineComponent({
   --node-label-size: 12px;
   --node-label-weight: 400;
   --node-label-line-height: 1.35;
-  --node-label-opacity: 0.6;
+  --node-label-opacity: 1;
   --node-value-size: 13px;
   --node-value-weight: 400;
   --node-value-line-height: 1.35;
@@ -517,8 +528,8 @@ export default defineComponent({
   flex-wrap: nowrap;
   overflow: visible;
 
-  // Parameter labels (#35): 12px/400 warm ink at 60% opacity — secondary by
-  // opacity, not by a second grey hue.
+  // Parameter labels (#35/#95): 12px/400 warm ink at 100% opacity —
+  // secondary by size only, not by fading (see the token comment above).
   .output-title,
   .os-param-label {
     vertical-align: middle;
@@ -540,7 +551,7 @@ export default defineComponent({
 // Values inside child components (OnshapeInput / controls) still carry their
 // own scoped 15px/black label rules; `:deep` from this node is the single
 // place the #35 scale is applied, without editing those files.
-// Labels in children get the same 12px/400/60%-opacity treatment.
+// Labels in children get the same 12px/400/100%-opacity treatment (#95).
 .node {
   :deep(.input-title),
   :deep(.os-param-label) {

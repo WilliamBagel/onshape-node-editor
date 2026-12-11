@@ -58,7 +58,7 @@ export async function createEditor(container: HTMLElement) {
 
   await editor.addNode(featureEndNode);
 
-  area.translate(featureDefinition.id, { x: 0, y: 50 });
+  area.translate(featureDefinition.id, { x: 16, y: 50 });
   if (sampleNode) area.translate(sampleNode.id, { x: 300, y: 50 });
   if (sampleNode2) area.translate(sampleNode2.id, { x: 600, y: 50 });
   area.translate(featureEndNode.id, { x: 900, y: 50 });
@@ -70,6 +70,22 @@ export async function createEditor(container: HTMLElement) {
     console.warn(`[graph-sanitize] pruned ${sanitizeReport.pruned.length} invalid node(s) from the default sample`);
   }
 
+  // #95: fit the whole default graph on open. The hard-coded placement
+  // (x=16..900, ~1120px wide) overflows a 1024px viewport and clipped
+  // End Feature; `fitView` (AreaExtensions.zoomAt over all nodes, in
+  // editorbase) centres and scales so every node is in frame — and the
+  // first node is no longer flush with the canvas edge. The double-rAF
+  // wait mirrors editorbase: Vue renders node views asynchronously, and
+  // zoomAt measured before that first render sees every node stacked at
+  // the origin and centres on that phantom box instead of the graph.
+  await new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    } else {
+      resolve();
+    }
+  });
+  await fitView();
 
   (window as unknown as any)['editor'] = editor;
 

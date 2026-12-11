@@ -56,7 +56,7 @@ export async function createEditor(container: HTMLElement): Promise<EditorContro
 
   await editor.addNode(featureEndNode);
 
-  area.translate(featureDefinition.id, { x: 0, y: 50 });
+  area.translate(featureDefinition.id, { x: 16, y: 50 });
   area.translate(chamferNode.id, { x: 300, y: 50 });
   area.translate(chamferNode2.id, { x: 600, y: 50 });
   area.translate(featureEndNode.id, { x: 900, y: 50 });
@@ -69,6 +69,18 @@ export async function createEditor(container: HTMLElement): Promise<EditorContro
     console.warn(`[graph-sanitize] pruned ${sanitizeReport.pruned.length} invalid node(s) from the default sample`);
   }
 
+  // #95: fit the whole default graph on open (see editor.ts) — the
+  // x=16..900 placement overflows a 1024px viewport without it.
+  // Double-rAF first, as in editor.ts: zoomAt must measure the rendered
+  // node views, not the pre-render stack at the origin.
+  await new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    } else {
+      resolve();
+    }
+  });
+  await fitView();
 
   (window as unknown as any)['editor'] = editor;
 

@@ -9,8 +9,9 @@
  * time — nothing is added to the serialized graph schema (graphs saved before
  * this change colour themselves identically on load).
  *
- * Design: the colour is used as an ACCENT only — a 4px left border on the node
- * root, and a small dot beside the palette row's type label. No text is ever
+ * Design: the colour is used as an ACCENT only — a 4px left border on the
+ * node's painted card element, and a small dot beside the palette row's
+ * type label. No text is ever
  * painted on top of these colours, which is what keeps the feature free of
  * contrast traps. Every colour is nevertheless dark enough that white text
  * WOULD be legible on it (>= 4.5:1, enforced by the unit test) so the same
@@ -19,6 +20,11 @@
  * The accent is carried by the `data-node-category` attribute plus a CSS
  * custom property, so a node view that does not import this module still gets
  * its colour: the emitted stylesheet keys the property off the attribute.
+ * #95: the attribute must sit on the element that IS the visible card
+ * (e.g. OnshapeNode's `.ns-dialog-frame`), not on an outer wrapper/root
+ * whose height can exceed the card's — a border-left on the taller box
+ * overshoots the card. Views whose root is the card (math, frame) are
+ * already correct.
  */
 
 import { defaultCatalog } from '../onshape/catalog/spec-catalog';
