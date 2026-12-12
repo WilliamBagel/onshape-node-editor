@@ -228,6 +228,38 @@ describe("graph schema v1", () => {
         expect(resolver).not.toHaveBeenCalled();
     });
 
+    it("drops connections referencing a nonexistent source output or target input on load (Fix C)", async () => {
+        const { editor } = await buildFixtureGraph();
+        const serialized = serializeGraph(editor, positionsFor(editor));
+        const defineId = serialized.nodes.find((n) => n.kind === "define-feature")!.id;
+        const chamferId = serialized.nodes.find((n) => n.kind === "CustomFeature")!.id;
+
+        const tampered = {
+            ...serialized,
+            connections: [
+                ...serialized.connections,
+                // Bogus source output (renamed/removed parameter wire).
+                { source: defineId, sourceOutput: "definition.nope", target: chamferId, targetInput: "context" },
+                // Bogus target input.
+                { source: defineId, sourceOutput: "context", target: chamferId, targetInput: "nopeInput" },
+            ],
+        };
+
+        const result = deserializeGraph(JSON.parse(JSON.stringify(tampered)), { resolveSpec });
+        if (!result.ok) {
+            throw new Error(`expected bogus connections to be dropped, got load error: ${result.error}`);
+        }
+        // Valid connections intact, bogus ones gone.
+        expect(result.graph.connections).toHaveLength(serialized.connections.length);
+        expect(result.graph.connections.map((c) => `${c.source}.${c.sourceOutput}->${c.target}.${c.targetInput}`).sort()).toEqual(
+            serialized.connections.map((c) => `${c.source}.${c.sourceOutput}->${c.target}.${c.targetInput}`).sort(),
+        );
+        const warnings = result.graph.warnings.join("\n");
+        expect(warnings).toContain("Dropped connection");
+        expect(warnings).toContain("definition.nope");
+        expect(warnings).toContain("nopeInput");
+    });
+
     it("refuses a missing schemaVersion and an unknown node kind", () => {
         const noVersion = deserializeGraph({ nodes: [], connections: [] }, { resolveSpec });
         expect(noVersion.ok).toBe(false);

@@ -117,6 +117,39 @@ describe("sanitizeGraphNodes", () => {
 });
 
 describe("pruneInvalidNodes", () => {
+    it("drops dangling connections whose endpoint socket no longer exists (Fix C)", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const define = new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "My Feature" },
+            preconditions: [
+                { annotation: { type: "Property Function Name", value: "radius" }, btType: "BTParameterSpecQuantity-173" },
+            ],
+        } as never);
+        const end = new OutputFeatureNode();
+        await editor.addNode(define as never);
+        await editor.addNode(end as never);
+        const { Connection } = await import("../types");
+        const { StyleSettings } = await import("../stylesettings");
+        const valid = new Connection(define, "context", "Context", end, "context", "Context", new StyleSettings());
+        await editor.addConnection(valid as never);
+        const stale = new Connection(
+            define, "definition.radius", define.outputs["definition.radius"].socket.name,
+            end, "context", "Context", new StyleSettings(),
+        );
+        await editor.addConnection(stale as never);
+        // The parameter is removed after wiring (as in the live editor
+        // rename/remove flow): its output socket disappears from the node
+        // while the connection record remains — a dangling wire.
+        expect(define.removeParameter("definition.radius")).toBe(true);
+        expect(define.outputs["definition.radius"]).toBeUndefined();
+
+        const logs: string[] = [];
+        const report = await pruneInvalidNodes(editor, { inGroupEdit: false }, (entry) => logs.push(entry.message));
+        expect(editor.getConnections().map((c) => c.id)).toEqual([valid.id]);
+        expect(report.warnings.join("\n")).toContain("definition.radius");
+        expect(logs.join("\n")).toContain("Dropped dangling connection");
+    });
+
     it("removes pruned nodes from the editor and logs each with its reason", async () => {
         const editor = new NodeEditor<Schemes>();
         const definition = createGroupDefinition("g1", "Group 1");

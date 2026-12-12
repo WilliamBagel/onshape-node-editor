@@ -129,6 +129,23 @@ export async function pruneInvalidNodes(
     log: SanitizeLogger = (entry) => console.warn(`[graph-sanitize] ${entry.message}`),
 ): Promise<SanitizeReport> {
     const report = sanitizeGraphNodes(editor.getNodes(), options);
+    // Drop wires whose endpoint socket no longer exists (stale wire from a
+    // renamed/removed output or input): they would otherwise surface only
+    // as opaque build failures. Valid wires are untouched.
+    for (const connection of [...editor.getConnections()]) {
+        const sourceNode = editor.getNode(connection.source) as OnshapeNode | undefined;
+        const targetNode = editor.getNode(connection.target) as OnshapeNode | undefined;
+        const missingOutput = sourceNode == null || sourceNode.outputs?.[connection.sourceOutput] == null;
+        const missingInput = targetNode == null || targetNode.inputs?.[connection.targetInput] == null;
+        if (!missingOutput && !missingInput) continue;
+        const reason = missingOutput
+            ? `source node "${connection.source}" has no output "${connection.sourceOutput}"`
+            : `target node "${connection.target}" has no input "${connection.targetInput}"`;
+        await editor.removeConnection(connection.id);
+        const message = `Dropped dangling connection ${connection.source}.${connection.sourceOutput} -> ${connection.target}.${connection.targetInput}: ${reason}.`;
+        report.warnings.push(message);
+        log({ severity: "warning", message });
+    }
     for (const pruned of report.pruned) {
         // `removeNode` leaves model connections behind; drop the pruned
         // node's wires too so the saved graph cannot reference a missing node.

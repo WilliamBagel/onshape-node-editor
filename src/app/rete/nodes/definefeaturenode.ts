@@ -77,8 +77,7 @@ export class DefineFeatureNode extends OnshapeNode {
         this.preconditions = data.preconditions;
 
         this.addDefaultOutputs();
-        this.validatePreconditionIdentifiers();
-        this.loadPreconditions();
+        this.rebuildOutputs();
     }
 
     private addDefaultOutputs(): void {
@@ -88,17 +87,21 @@ export class DefineFeatureNode extends OnshapeNode {
         this.addOutput("id", outputId);
     }
 
-    private loadPreconditions(): void {
-        for (const precondition of this.preconditions) {
-            const output = new OnshapeOutput(new OnshapeSocket(precondition.annotation.value), precondition.btType);
-            this.addOutput(this.validPreconditionIdentifierMap[precondition.annotation.value], output);
-        }
-    }
-
-    private validatePreconditionIdentifiers(): void {
-        for (const precondition of this.preconditions) {
-            this.validPreconditionIdentifierMap[precondition.annotation.value] = DefineFeatureNode.socketKeyFor(precondition.annotation.value);
-        }
+    /**
+     * Re-sync `validPreconditionIdentifierMap` from the deduped keys
+     * `parameterKeys()` assigns, index-aligned with `this.preconditions`.
+     * Called from `rebuildOutputs()` so the map can never go stale after
+     * add/remove/rename: `getVariableSymbols()` (via `data()`) and
+     * `getFeaturescript()` read the same keys the output sockets carry.
+     * Duplicate parameter names overwrite in the name-keyed map (last
+     * wins); the index-aligned consumers use `parameterKeys()` directly,
+     * so a `_2`-suffixed duplicate still resolves to its own socket.
+     */
+    private syncValidPreconditionIdentifierMap(keys: readonly string[]): void {
+        this.validPreconditionIdentifierMap = {};
+        this.preconditions.forEach((precondition, index) => {
+            this.validPreconditionIdentifierMap[precondition.annotation.value] = keys[index];
+        });
     }
 
     /** The output-socket key for a parameter name: `definition.<sanitized>`. */
@@ -173,15 +176,11 @@ export class DefineFeatureNode extends OnshapeNode {
         for (const [key, output] of Object.entries(preserved)) {
             if (this.outputs[key] == null) this.addOutput(key, output);
         }
-        const taken = new Set<string>(["context", "id"]);
-        for (const precondition of this.preconditions) {
-            const base = DefineFeatureNode.socketKeyFor(precondition.annotation.value);
-            let key = base;
-            let n = 2;
-            while (taken.has(key)) key = `${base}_${n++}`;
-            taken.add(key);
-            this.addOutput(key, new OnshapeOutput(new OnshapeSocket(precondition.annotation.value), precondition.btType));
-        }
+        const keys = this.parameterKeys();
+        this.syncValidPreconditionIdentifierMap(keys);
+        this.preconditions.forEach((precondition, index) => {
+            this.addOutput(keys[index], new OnshapeOutput(new OnshapeSocket(precondition.annotation.value), precondition.btType));
+        });
     }
 
     /** Add a new precondition parameter; returns its socket key. */
@@ -193,7 +192,7 @@ export class DefineFeatureNode extends OnshapeNode {
             btType: valueTypeToBtType(valueType),
         });
         this.rebuildOutputs();
-        return DefineFeatureNode.socketKeyFor(trimmed);
+        return this.parameterKeys()[this.preconditions.length - 1] ?? null;
     }
 
     /** Rename/retype the parameter currently exposed as `socketKey`. */
@@ -263,11 +262,11 @@ export class DefineFeatureNode extends OnshapeNode {
     }
 
     public getVariableSymbols(): string[] {
-        const variables = ['context', 'id'];
-        for (const precondition of this.preconditions) {
-            variables.push(this.validPreconditionIdentifierMap[precondition.annotation.value])
-        }
-        return variables;
+        // Index-aligned with the output sockets (deduped keys from
+        // rebuildOutputs), never the name-keyed map alone: a renamed or
+        // removed parameter must not leak its old `definition.*` key, and
+        // a duplicate name must keep its `_2` suffix.
+        return ['context', 'id', ...this.parameterKeys()];
     }
 
     /**
@@ -285,11 +284,11 @@ export class DefineFeatureNode extends OnshapeNode {
     public getFeaturescript(variableMapping: Record<string, string>): string {
         let preconditionString: string = "precondition\n{\n";
 
-        for (const precondition of this.preconditions) {
+        const keys = this.parameterKeys();
+        this.preconditions.forEach((precondition, index) => {
             preconditionString += `\tannotation{"${precondition.annotation.type}": "${precondition.annotation.value}"}\n`
-            const preconditionIdentifier = this.validPreconditionIdentifierMap[precondition.annotation.value];
-            preconditionString += `\t${preconditionIdentifier} is ${btTypeToFeaturescriptType(precondition.btType)};\n`
-        }
+            preconditionString += `\t${keys[index]} is ${btTypeToFeaturescriptType(precondition.btType)};\n`
+        });
 
         preconditionString += '}';
 
