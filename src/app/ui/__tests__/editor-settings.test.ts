@@ -30,6 +30,7 @@ describe('editorSettings: preference defaults', () => {
       snapGridSize: 20,
       snapModifier: 'Control',
       accumulateModifier: 'Shift',
+      autoIds: true,
       debugGrid: {
         columns: ['node', 'socket', 'type', 'units', 'value'],
         showOnlyErrors: false,
@@ -76,6 +77,7 @@ describe('editorSettings: persistence', () => {
       snapGridSize: 12,
       snapModifier: 'Alt',
       accumulateModifier: 'Shift',
+      autoIds: true,
       debugGrid: {
         columns: ['node', 'socket', 'type', 'units', 'value'],
         showOnlyErrors: false,

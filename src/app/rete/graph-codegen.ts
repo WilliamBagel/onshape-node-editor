@@ -42,6 +42,18 @@ import {
 import type { NodeFeaturescriptInfo } from "../onshape-utils/featurestudiogenerator";
 import { findFeatureScriptStructureError } from "../onshape-utils/featurescriptstructure";
 import { GroupNode } from "./nodes/groupinstancenode";
+import { CustomFeatureNode } from "./nodes/customfeaturenode";
+import { UtilityStatementNode } from "./nodes/utilitystatementnode";
+
+/**
+ * #101: codegen options. `autoIds` (wired live from the editor preference
+ * in editorbase) synthesizes each operation node's id as
+ * `<parentIdExpr> + "n_<sanitizedNodeId>"`; absent/false preserves the
+ * manual wired/literal expression exactly.
+ */
+export interface GenerateFeatureStudioOptions {
+    autoIds?: boolean;
+}
 
 /**
  * The identifier a consumer reads a statement-style group instance's
@@ -98,8 +110,10 @@ export function groupOutputIdentifier(instance: GroupNode, outputKey: string): s
  */
 export async function generateFeatureStudioSource(
     editor: NodeEditor<Schemes>,
-    engine: DataflowEngine<Schemes>
+    engine: DataflowEngine<Schemes>,
+    options: GenerateFeatureStudioOptions = {},
 ): Promise<string | undefined> {
+    const autoIds = options.autoIds === true;
     const nodeProcessor = new ReteOnshapeNodeProcessor(editor);
     const nodeArray = nodeProcessor.processNodes();
 
@@ -120,7 +134,7 @@ export async function generateFeatureStudioSource(
         } else {
             const expanded = await expandGroupInstances(editor);
             if (expanded != null) {
-                return generateFeatureStudioSource(expanded.editor, expanded.engine);
+                return generateFeatureStudioSource(expanded.editor, expanded.engine, options);
             }
         }
     }
@@ -348,6 +362,62 @@ export async function generateFeatureStudioSource(
         }
     }
 
+    // #101: operation-Id expressions. An operation node's Id output carries
+    // exactly the expression passed to it. Manual mode echoes the wired
+    // producer recursively (unwired: the root define id). Auto mode appends
+    // `+ "n_<sanitizedNodeId>"` (allowed Id chars only: a-z A-Z 0-9 _ + - /)
+    // to the parent: the wired producer's expression when the id input is
+    // wired (wire wins, even in auto mode), else the root define id.
+    // Groups: a wired group-boundary `id` resolves through
+    // groupOutputIdentifier (pass-through by name); an unwired op inside a
+    // group function falls back to the root, and uniqueness across group
+    // instances comes from the threaded instance/boundary id flowing in as
+    // the function's `id` parameter plus each node's stable component.
+    // (Group-function bodies are built in groups/group-function.ts, which
+    // does not apply auto synthesis; expanded groups recurse through here.)
+    const isOperationNode = (node: unknown): boolean =>
+        node instanceof CustomFeatureNode || node instanceof UtilityStatementNode;
+    const rootIdExpr = (): string => {
+        const define = editor.getNodes().find((n) => n instanceof DefineFeatureNode);
+        return (define != null ? localVariableAllocator.lookup("id", define.id) : undefined) ?? "id";
+    };
+    const idComponentFor = (nodeId: string): string => {
+        const cleaned = nodeId.replace(/[^A-Za-z0-9_+\-/]/g, "");
+        return `n_${cleaned === "" ? "node" : cleaned}`;
+    };
+    const genericProducerExpr = (pointer: VariablePointer): string => {
+        const producer = editor.getNode(pointer.id);
+        if (producer instanceof GroupNode && !groupUsesExpressionPath(producer.getDefinition())) {
+            try {
+                return groupOutputIdentifier(producer, pointer.name);
+            } catch {
+                return pointer.name;
+            }
+        }
+        return localVariableAllocator.lookup(pointer.name, pointer.id) ?? pointer.name;
+    };
+    const operationIdExprCache = new Map<string, string>();
+    const operationIdExpr = (nodeId: string, stack: Set<string> = new Set()): string => {
+        const cached = operationIdExprCache.get(nodeId);
+        if (cached != null) return cached;
+        if (stack.has(nodeId)) return rootIdExpr();
+        stack.add(nodeId);
+        const pointer = nodeDataMap[nodeId]?.["id"]?.[0];
+        let expr: string;
+        if (pointer == null || pointer.id === nodeId) {
+            expr = autoIds ? `${rootIdExpr()} + "${idComponentFor(nodeId)}"` : rootIdExpr();
+        } else {
+            const producer = editor.getNode(pointer.id);
+            const parent = producer != null && isOperationNode(producer) && pointer.name === "id"
+                ? operationIdExpr(pointer.id, stack)
+                : genericProducerExpr(pointer);
+            expr = autoIds ? `${parent} + "${idComponentFor(nodeId)}"` : parent;
+        }
+        stack.delete(nodeId);
+        operationIdExprCache.set(nodeId, expr);
+        return expr;
+    };
+
     // Build the variable mapping for a node's inputs, plus the producing
     // node id per input key (issue #10: the expression IR's dependency
     // edges). Inputs from a value node resolve to its hoisted `let`
@@ -370,6 +440,17 @@ export async function generateFeatureStudioSource(
             inputProducers[key] = variablePointer.id;
             if (!valueDependencies.includes(variablePointer.id)) {
                 valueDependencies.push(variablePointer.id);
+            }
+            // #101: an operation node's Id output resolves to the exact id
+            // expression passed to that operation (never a hoisted/allocated
+            // variable), and is handed to expression consumers as an
+            // external identifier so e.g. qCreatedBy substitutes it verbatim.
+            const idProducerNode = editor.getNode(variablePointer.id);
+            if (variablePointer.name === "id" && idProducerNode != null && isOperationNode(idProducerNode)) {
+                const expr = operationIdExpr(variablePointer.id);
+                variableMapping[key] = expr;
+                inputProducers[key] = expr;
+                continue;
             }
             const hoisted = expressionBindings.get(variablePointer.id);
             if (hoisted != null) {
@@ -423,6 +504,16 @@ export async function generateFeatureStudioSource(
             for (const [key, value] of Object.entries(tLVDefinitions)) {
                 variableMapping[key] = value.identifier;
             }
+        }
+        // #101: in auto mode an operation node's own id argument is the
+        // synthesized expression (parent + its component); in manual mode
+        // the wired/literal mapping above (or the node's `id` template
+        // fallback when unwired) is left untouched.
+        const selfNode = editor.getNode(nodeId);
+        if (autoIds && selfNode != null && isOperationNode(selfNode)) {
+            const expr = operationIdExpr(nodeId);
+            variableMapping["id"] = expr;
+            inputProducers["id"] = expr;
         }
         return { variableMapping, inputProducers, valueDependencies };
     };

@@ -99,7 +99,8 @@ export class FunctionNode extends OnshapeNode {
     const persistedOutputs = data.outputs != null && data.outputs.length > 0 ? data.outputs : undefined;
     const utilityOutputs = (data.utilityId != null ? (UTILITY_BY_ID[data.utilityId]?.outputs ?? undefined) : undefined);
     const resolvedOutputs = persistedOutputs ?? (base.outputs.length > 0 ? base.outputs : (utilityOutputs ?? []));
-    const node = new FunctionNode({ ...base, outputs: resolvedOutputs, ...(data.utilityId != null ? { utilityId: data.utilityId } : {}) }, meta ?? {});
+    const resolvedInputs = (data.inputs != null && data.inputs.length > 0) ? data.inputs : base.inputs;
+    const node = new FunctionNode({ ...base, inputs: resolvedInputs, outputs: resolvedOutputs, ...(data.utilityId != null ? { utilityId: data.utilityId } : {}) }, meta ?? {});
     if (data.literals != null) {
       for (const [key, literal] of Object.entries(data.literals)) {
         node.setLiteral(key, literal);

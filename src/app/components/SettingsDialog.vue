@@ -31,6 +31,14 @@
         <input v-model="prefs.snapEnabled" type="checkbox" class="settings-check" @change="savePref('snapEnabled')" />
       </label>
 
+      <label class="settings-row">
+        <span class="settings-row-text">
+          <span class="settings-label">Auto-assign operation IDs</span>
+          <span class="settings-meta">Default: on. Synthesizes each operation's Id from its parent plus a stable per-node component and hides the operation Id inputs; off keeps manual wired/literal IDs.</span>
+        </span>
+        <input v-model="prefs.autoIds" type="checkbox" class="settings-check" @change="savePref('autoIds')" />
+      </label>
+
       <div class="settings-row">
         <span class="settings-row-text">
           <span class="settings-label">Grid snap size</span>
@@ -173,7 +181,7 @@ export default defineComponent({
     applyPrefs() {
       applyCanvasPreferences(document, this.prefs);
     },
-    savePref(key: 'showGrid' | 'snapEnabled' | 'snapGridSize') {
+    savePref(key: 'showGrid' | 'snapEnabled' | 'snapGridSize' | 'autoIds') {
       this.prefError = '';
       const value = key === 'snapGridSize' ? this.prefs.snapGridSize : this.prefs[key];
       if (!editorSettings.setPreference(key, value as never)) {

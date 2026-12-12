@@ -94,6 +94,25 @@ export class CustomFeatureNode extends OnshapeNode {
   private addDefaultOutputs(): void {
     const outputContext = new OnshapeOutput(new OnshapeSocket("Context"), "Context");
     this.addOutput("context", outputContext);
+    // #101: Id output carrying exactly the id expression passed to this
+    // operation (echoed wired value, or synthesized in auto-ID mode by
+    // graph-codegen), so qCreatedBy(entities...) chains can consume it.
+    const outputId = new OnshapeOutput(new OnshapeSocket("Id"), "Id");
+    this.addOutput("id", outputId);
+  }
+
+  /**
+   * #101: the Id output always points at this node (it carries the exact
+   * id expression passed to this operation, resolved by graph-codegen
+   * from this node's wired id input). Self-pointing — rather than the
+   * base class's pass-through to the upstream producer — keeps the
+   * pointer naming this operation so chained auto/manual expressions
+   * compose through it.
+   */
+  public data(inputs: Record<string, any>): Record<string, any> {
+    const result = super.data(inputs) as Record<string, any>;
+    result["id"] = { id: this.id, name: "id" };
+    return result;
   }
 
   public getDefinitionInput(): OnshapeFeatureSpecInput {
