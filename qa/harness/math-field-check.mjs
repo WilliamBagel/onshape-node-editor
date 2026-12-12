@@ -193,8 +193,8 @@ await page.addInitScript(() => {
  * computed colour has alpha. The only allowed carrier is the transparent
  * <textarea> itself.
  */
-const readField = () =>
-    page.evaluate(() => {
+const readField = (nodeId = null) =>
+    page.evaluate((nid) => {
         const parse = (value) => {
             const m = /rgba?\(([^)]+)\)/.exec(value ?? '');
             if (!m) return null;
@@ -258,8 +258,13 @@ const readField = () =>
             return hits;
         };
 
-        const field = document.querySelector('[data-testid="math-field"]');
-        const node = document.querySelector('[data-testid="math-expression-node"]');
+        // NodeOrderKeeper reorders DOM on selection, so an unscoped first
+        // match is not a stable node identity. Callers that know the node
+        // id pass it (section 8 onward) and read scoped to that node.
+        const node = nid != null
+            ? document.querySelector(`[data-testid="math-expression-node"][data-node-id="${nid}"]`)
+            : document.querySelector('[data-testid="math-expression-node"]');
+        const field = node?.querySelector('[data-testid="math-field"]');
         if (field == null || node == null) return null;
         const source = field.querySelector('[data-testid="math-field-source"]');
         const highlight = field.querySelector('[data-testid="math-field-highlight"]');
@@ -318,7 +323,7 @@ const readField = () =>
             fieldRight: field.getBoundingClientRect().right,
             fieldWidth: field.getBoundingClientRect().width,
         };
-    });
+    }, nodeId);
 
 try {
     await page.goto(URL, { waitUntil: 'networkidle' });
@@ -872,14 +877,53 @@ try {
     // 8. Invalid drafts keep the error surface and never show the source:
     //    mid-edit the LAST VALID typeset stays up — measured as painted text —
     //    and once committed the field is an error surface with no text
-    //    fallback.
-    await page.locator('[data-testid="math-field-rendered"]').first().click();
+    // fallback.
+    // force:true — locator's strict hit-target check rejects this spot
+    // because the button's own KaTeX child spans sit at the click point;
+    // force still delivers the same click event to the button (beginEdit),
+    // which is what a real user's bubbled click does. A raw mouse click at
+    // the center instead trips the field's tap handling and drops edit mode.
+    // After the preceding wire-disconnect drag the first click can also lose
+    // focus before the textarea takes it (blur commits instantly), so retry
+    // once until the source textarea actually holds focus — the click a
+    // user would simply repeat.
+    // Wire drags in sections 5-7 can pan the camera until the main node
+    // leaves the viewport (its field then sits off-screen and edit focus
+    // behaves badly); fit the view first, as a user would (Ctrl+0, the
+    // fitView command's default binding).
+    await page.keyboard.press('Control+0');
+    await sleep(500);
+    // NodeOrderKeeper owns DOM order (selection reorders it), so scope every
+    // section-8 interaction to the main sqrt node by its editor id instead
+    // of unscoped .first() matches, which can resolve to another math node.
+    const mainMathId = await page.evaluate(
+        () => window.editor.getNodes().find((n) => n.source === 'sqrt(x^2 + y^2) / PI')?.id ?? null,
+    );
+    if (mainMathId == null) throw new Error('main math node not found for section 8');
+    const renderedButton = page.locator(`[data-testid="math-expression-node"][data-node-id="${mainMathId}"] [data-testid="math-field-rendered"]`).first();
+    const sourceField = page.locator(`[data-testid="math-expression-node"][data-node-id="${mainMathId}"] [data-testid="math-field-source"]`).first();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        // dispatchEvent, not a coordinate click: by section 8 the producer
+        // node from section 7 overlaps the main node's field button on
+        // screen, so any point click lands on the producer (opening ITS
+        // editor) and locator hit-target checks rightly refuse. The click
+        // event itself is what beginEdit listens for.
+        await renderedButton.dispatchEvent('click');
+        await sourceField.waitFor({ state: 'visible', timeout: 5000 });
+        const focused = await page.waitForFunction(
+            (nid) => document.activeElement?.getAttribute('data-testid') === 'math-field-source'
+                && document.activeElement?.closest?.('[data-node-id]')?.getAttribute('data-node-id') === nid,
+            mainMathId,
+            { timeout: 2000 },
+        ).then(() => true).catch(() => false);
+        if (focused) break;
+    }
     await page.locator('[data-testid="math-field-source"]').first().waitFor({ state: 'visible', timeout: 5000 });
     await sleep(250);
 
     // Baseline: the painted text of a complete expression. Every later
     // incomplete draft must leave this string untouched.
-    const validEdit = await readField();
+    const validEdit = await readField(mainMathId);
     const paintedValid = validEdit?.livePaintedText ?? null;
     check(
         'valid draft: the live layer paints a typeset formula, never the source',
@@ -905,7 +949,10 @@ try {
         { typed: 'x + ', forbidden: ['x+'] },
     ];
     const typeDraft = async (text) => {
-        await page.locator('[data-testid="math-field-source"]').first().click();
+        // Focus, don't point-click: the live typeset layer overlays the
+        // textarea, so a coordinate click on the source is hit-target
+        // rejected. Focus is what typing needs.
+        await page.locator(`[data-testid="math-expression-node"][data-node-id="${mainMathId}"] [data-testid="math-field-source"]`).first().focus();
         await page.keyboard.press('Control+A');
         await page.keyboard.type(text, { delay: 25 });
         await sleep(300);
@@ -913,7 +960,7 @@ try {
     let midInvalid = null;
     for (const draft of incompleteDrafts) {
         await typeDraft(draft.typed);
-        const mid = await readField();
+        const mid = await readField(mainMathId);
         const painted = mid?.livePaintedText ?? null;
         const leaks = draft.forbidden.filter((token) => (painted ?? '').includes(token));
         check(
@@ -944,22 +991,25 @@ try {
 
     await page.keyboard.press('Enter');
     await sleep(300);
-    const invalid = await page.evaluate(() => {
-        const field = document.querySelector('[data-testid="math-field"]');
+    const invalid = await page.evaluate((nid) => {
+        const nodeEl = document.querySelector(`[data-testid="math-expression-node"][data-node-id="${nid}"]`);
+        const field = nodeEl?.querySelector('[data-testid="math-field"]');
         return {
-            error: document.querySelector('[data-testid="math-error"]')?.textContent?.trim() ?? null,
+            error: nodeEl?.querySelector('[data-testid="math-error"]')?.textContent?.trim() ?? null,
             invalid: field?.classList.contains('invalid') ?? false,
             katex: field?.querySelectorAll('.katex').length ?? 0,
             previews: document.querySelectorAll('.math-preview').length,
             // No visible element (nor any text node) carries the raw source.
             paintsSource: (field?.textContent ?? '').includes('sqrt('),
         };
-    });
+    }, mainMathId);
     check('invalid expression shows the error and marks the field', invalid.invalid && invalid.error != null && invalid.error.length > 0, JSON.stringify(invalid));
     check('committed-invalid shows no typeset and never the raw source', invalid.katex === 0 && invalid.previews === 0 && invalid.paintsSource === false, JSON.stringify(invalid));
 
     // Restore a valid expression so the final screenshots are representative.
-    await page.locator('[data-testid="math-field-rendered"]').first().click();
+    // force:true for the same KaTeX hit-target reason as section 8 above;
+    // scoped to the main node for the same NodeOrderKeeper reason.
+    await page.locator(`[data-testid="math-expression-node"][data-node-id="${mainMathId}"] [data-testid="math-field-rendered"]`).first().click({ force: true });
     await page.locator('[data-testid="math-field-source"]').first().fill(EXPRESSION);
     await page.keyboard.press('Enter');
     await sleep(300);
