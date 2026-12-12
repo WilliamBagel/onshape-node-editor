@@ -170,16 +170,52 @@
       "reason": "Codegen-time only, proxy-agent chain."
     },
     {
-      "id": "1244013",
-      "severity": "moderate",
-      "package": "glob",
-      "reason": "Codegen-time only via openapi-generator-cli. AbortSignal traversal at codegen; not shipped."
-    },
-    {
       "id": "1244623",
       "severity": "moderate",
       "package": "minimatch",
       "reason": "Dev/build-only transitive (glob, js-beautify, filelist); glob patterns are repository-controlled, not user input. Upgrade to minimatch >=11.0.1 is a major bump for Vue/test tooling, tracked separately."
+    },
+    {
+      "id": "1246355",
+      "severity": "moderate",
+      "package": "basic-ftp",
+      "reason": "Codegen-time only via openapi-generator-cli > proxy-agent > get-uri (same chain as 1240853). MLSD parser DoS; FTP is never used at runtime and nothing from this chain ships in the browser bundle or Azure server. Verified 2026-12-12 against deploy run 49012197169 failure."
+    },
+    {
+      "id": "1246367",
+      "severity": "moderate",
+      "package": "basic-ftp",
+      "reason": "Codegen-time only, same proxy-agent chain as 1246355. CR/LF credential/resume-path crash in an FTP client this repo never runs at runtime; not shipped."
+    },
+    {
+      "id": "1250742",
+      "severity": "moderate",
+      "package": "glob",
+      "reason": "Codegen/build-time only via glob tooling (openapi-generator-cli chain). AbortSignal cancellation traversal requires attacker-controlled paths; all paths here are repository-controlled. Not shipped."
+    },
+    {
+      "id": "1250818",
+      "severity": "moderate",
+      "package": "glob",
+      "reason": "Codegen/build-time only via glob tooling. Missing braceExpandMax limit in ignore patterns is a build-time DoS on crafted patterns; patterns are repository-controlled. Not shipped."
+    },
+    {
+      "id": "1251034",
+      "severity": "moderate",
+      "package": "minimatch",
+      "reason": "Build-time only transitive (glob chain), same acceptance as 1244623. minimatch.escape() mismatch affects pattern escaping of repository-controlled patterns; not shipped or runtime-executed."
+    },
+    {
+      "id": "1251040",
+      "severity": "moderate",
+      "package": "terser",
+      "reason": "Build-time minifier only (vite production build). Input sourcemap sourcesContent handling exposes this repo's own source during local/CI builds; no shipped runtime exposure."
+    },
+    {
+      "id": "1251594",
+      "severity": "moderate",
+      "package": "glob",
+      "reason": "Codegen/build-time only via glob tooling. Absolute ignore-pattern bypass needs a brace-containing cwd path chosen by the attacker; CI/repo paths are controlled. Not shipped."
     }
   ]
 }
