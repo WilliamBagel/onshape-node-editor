@@ -175,13 +175,18 @@ export class AppStorage<Data> {
                 wvm: "w",
                 wvmid: this.workspaceId,
                 bTAppElementUpdateParams: {
-                    jsonPatch: JSON.stringify([
-                        {
-                            "op": "replace",
-                            "path": "",
-                            "value": data
-                        }
-                    ])
+                    // Onshape rejects a whole-document patch: path "" earns
+                    // 'Unexpected JsonPointer for object ' (400, live-proven
+                    // 2026-12-12 on Save). Replace each top-level key at its
+                    // own JSON Pointer instead (keys are simple identifiers
+                    // here, but escape ~ and / per RFC 6901 regardless).
+                    jsonPatch: JSON.stringify(
+                        Object.entries(data as Record<string, unknown>).map(([key, value]) => ({
+                            op: "replace",
+                            path: "/" + key.replace(/~/g, "~0").replace(/\//g, "~1"),
+                            value,
+                        })),
+                    )
                 }
             }).then((res) => {
                 if (res == null) {

@@ -951,7 +951,7 @@ describe('describeGeneratedFeature', () => {
                 myparameter: { type: 'String', value: '' },
                 dothething: { type: 'Boolean', value: false },
                 edges: { type: 'QueryList', value: { type: 'Query', nodeId: '', queries: [] } },
-                size: { type: 'ValueWithUnits', value: { value: 0, units: '' } },
+                size: { type: 'ValueWithUnits', value: { value: 0, units: 'millimeter' } },
             },
         });
     });

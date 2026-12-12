@@ -65,4 +65,21 @@ describe("AppStorage failure rejection (#94 F2)", () => {
         const store = storeWith(vi.fn(async () => ({ transactionId: "t1" })), vi.fn(async () => null));
         await expect(store.save({ reteJSON: "{}" })).rejects.toThrowError(/Fetching document elements failed/);
     });
+
+    it("_setData writes per-key JSON Patch ops at /<key> pointers, never the rejected whole-document \"\" pointer", async () => {
+        const updateAppElement = vi.fn(async () => ({ transactionId: "t1" }));
+        const store = storeWith(updateAppElement);
+        store.primeElements([{ id: "eid-1", name: "graph" }] as unknown as BTDocumentElementInfo[]);
+        await store.save({ reteJSON: "{\"schemaVersion\":2}" });
+        expect(updateAppElement).toHaveBeenCalledTimes(1);
+        const params = updateAppElement.mock.calls[0][0] as {
+            did: string; eid: string; wvm: string; wvmid: string;
+            bTAppElementUpdateParams: { jsonPatch: string };
+        };
+        expect(params.did).toBe("did-1");
+        expect(params.eid).toBe("eid-1");
+        expect(JSON.parse(params.bTAppElementUpdateParams.jsonPatch)).toEqual([
+            { op: "replace", path: "/reteJSON", value: "{\"schemaVersion\":2}" },
+        ]);
+    });
 });
