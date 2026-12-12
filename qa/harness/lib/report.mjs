@@ -22,14 +22,23 @@ import { REPO_ROOT } from './dev-server.mjs';
 const REGISTRY_FILE = path.join(REPO_ROOT, 'qa/known-defects.json');
 
 function loadKnownDefects() {
-    if (!existsSync(REGISTRY_FILE)) return [];
-    try {
-        const parsed = JSON.parse(readFileSync(REGISTRY_FILE, 'utf8'));
-        return Array.isArray(parsed?.defects) ? parsed.defects : [];
-    } catch (error) {
-        console.warn(`note: qa/known-defects.json is unreadable (${error.message}); no defects registered`);
-        return [];
+    // Fail loud (#97 F13): the registry is a committed file, so a missing or
+    // unreadable registry means the checkout is broken — silently treating
+    // it as "no defects registered" would turn every KNOWN defect into a
+    // hard failure (or worse, mask a corrupt registry as a clean run).
+    if (!existsSync(REGISTRY_FILE)) {
+        throw new Error(`known-defects registry missing at ${REGISTRY_FILE}; refusing to run with no defects registered`);
     }
+    let parsed;
+    try {
+        parsed = JSON.parse(readFileSync(REGISTRY_FILE, 'utf8'));
+    } catch (error) {
+        throw new Error(`known-defects registry unreadable at ${REGISTRY_FILE}: ${error.message}`);
+    }
+    if (!Array.isArray(parsed?.defects)) {
+        throw new Error(`known-defects registry at ${REGISTRY_FILE} has no defects array; refusing to run`);
+    }
+    return parsed.defects;
 }
 
 export function gitRev() {
