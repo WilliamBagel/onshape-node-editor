@@ -1,0 +1,172 @@
+# Plan: Blender parity library (Geometry Nodes + Shader math) for the node editor
+
+Status: planned 2026-12-12 (owner-requested). Research inventory produced the
+same day (78 Blender nodes mapped). This document is the implementation plan;
+no code in this plan is implemented yet.
+
+## Goal
+
+Give the node editor the same math and geometry operations as Blender's
+Geometry Nodes and Shader Editor, so familiar Blender graphs translate. Scope
+is math + geometry operations only (owner decision). Shader-specific visual
+shading nodes (Principled BSDF, texture nodes, lights, etc.) are out of scope.
+
+## Sources (fetched 2026-12-12, disclosed)
+
+- Blender 4.5 Manual, Geometry Nodes + Shader node pages, fetched by curl from
+  docs.blender.org/manual/en/4.5/... (92 pages; paths discovered from the
+  manual's own links after guessed latest/4.2.x URLs 404'd).
+- Onshape standard library mirror: the `without-versions` branch of
+  github.com/javawizard/onshape-std-library-mirror (per-file .fs sources:
+  math.fs, vector.fs, transform.fs, query.fs, evaluate.fs, sketch.fs,
+  revolve.fs, loft.fs, sweep.fs, shell.fs, fillet.fs, chamfer.fs, ...).
+  Note: that repo has no `extrusion.fs` (404 body) — extrude signatures come
+  from the vendored scrape below.
+- Vendored scrape in-repo: src/app/onshape/featurescript-library-organized.json
+  (1,189 deduped entries). Root spot-checks 2026-12-12 confirmed the load-
+  bearing claims: `pow`, `lerp`, `fract`, `smoothstep` are absent from std,
+  while `opTransform`, `opExtrude`, `opBoolean`, `opDeleteBodies`,
+  `opMoveFace`, `qCreatedBy`, `evBox3d`, `cross`, `normalize` exist.
+
+## Inventory verdicts (78 Blender nodes)
+
+- A — FeatureScript std direct (13): editor node/curation only, no new FS code.
+  E.g. Boolean Math (FS &&/||/!), Clamp, Float→Integer casts, Switch,
+  opTransform/opExtrude/opSweep/opBoolean statements, evBox3d reads.
+- B — thin wrapper in our custom FS library (40): most of scalar/vector math.
+  Std lacks pow, mod variants, sign, fract, lerp, smoothstep, wrap, snap,
+  ping-pong, smooth-min/max, hash, vector reflect/refract/face-forward,
+  several rotation/matrix conversions. Wrappers are small pure functions.
+- C — no Onshape B-rep kernel equivalent (15): per-element field operations,
+  point clouds, instances, named attributes, Flip Faces / Convex Hull
+  (absence re-check pending, see Risks). Palette should grey these out with
+  the reason shown, never silently drop them.
+- D — shader-only, skip (10): shading/texture/light nodes. Out of scope by
+  owner decision.
+
+## The core concept gap: fields and domains
+
+Blender Geometry Nodes is field-based: nodes evaluate per element, per domain
+(Point/Edge/Face/Corner/Spline/Instance), and mutate geometry element-wise.
+Named attributes persist those fields on the geometry.
+
+FeatureScript has no fields, domains, per-element attributes, point clouds,
+or instances. The equivalents in this editor:
+
+1. Blender Selection field → a Query chain (qCreatedBy, qOwnedByBody,
+   qEntityFilter, qAdjacent, qUnion/qIntersection/qSubtraction, ...),
+   built with the existing query nodes. Auto-IDs (#101) make operation
+   results queryable by construction.
+2. Blender field input that is not a query → an ordinary editor variable /
+   array computed by math nodes, consumed by whole-entity ops in a loop
+   (FS `for` over `evaluateQuery` results issuing the op per entity).
+3. Named attributes → plain FS variables/maps threaded through the graph.
+4. Point/Corner/Instance domains and per-element displacement/duplication
+   have no representation. Those nodes are C-verdict: hidden/greyed with an
+   explanation, or approximated at body/face granularity only.
+
+## Library design
+
+Two phases, matching how the generator/upload already works (one generated
+studio, `import(path, version)` lines collected from node dependencies):
+
+- Phase 0 (inline): generator emits helper functions into the same generated
+  studio, deduped by a marker/name set. Zero upload changes.
+- Phase 1 (published): a user-owned library Feature Studio (working title
+  `blender-parity`) holds the real library; generated studios import it via
+  the existing dependencies mechanism. FS has no namespaces — imported names
+  are global, so every function is prefixed `bn` (Blender node) to avoid std
+  collisions. Geometry wrappers must be exported and take the std shape
+  `(context, id, definition map)`.
+
+Editor side needs no new machinery: value nodes join the curated catalog
+overrides (the vector/cross/normalize pattern); statement nodes widen the
+existing UtilityStatementDef union beyond opTransform/opPattern.
+
+Key wrapper signatures (sketches; exact std types confirmed per wave):
+
+```featurescript
+// scalars
+export function bnLerp(a, b, t is number)
+export function bnSmoothStep(edge0, edge1, x)
+export function bnSmootherStep(edge0, edge1, x)
+export function bnFract(x is number)
+export function bnSign(x is number)
+export function bnModTrunc(a is number, b is number)   // sign of a
+export function bnModFloor(a is number, b is number)   // positive remainder
+export function bnWrap(x, min, max)
+export function bnPingPong(x, scale)
+export function bnSnap(x, increment)
+export function bnPow(base is number, exponent is number)
+export function bnSmoothMin(a, b, k) / bnSmoothMax(a, b, k)
+export function bnMapRange(x, fromMin, fromMax, toMin, toMax, interp is string, steps is number, clampIt is boolean)
+export function bnHashValue(value, seed is number) returns number
+
+// vectors / rotations / matrices (Vector, Matrix, Transform are std types)
+export function bnVectorLength(v is Vector)
+export function bnVectorDistance(a is Vector, b is Vector)
+export function bnVectorReflect(i is Vector, n is Vector) returns Vector
+export function bnVectorRefract(i is Vector, n is Vector, ior is number) returns Vector
+export function bnVectorFaceForward(a is Vector, b is Vector, n is Vector) returns Vector
+export function bnLerpVector(a is Vector, b is Vector, t is Vector) returns Vector
+export function bnTransformPoint(v is Vector, t is Transform) returns Vector
+export function bnTransformDirection(v is Vector, t is Transform) returns Vector
+export function bnRotateVector(v is Vector, axis is Vector, angle is ValueWithUnits, center is Vector) returns Vector
+export function bnAxisAngleToTransform(axis is Vector, angle is ValueWithUnits) returns Transform
+export function bnEulerToTransform(euler is Vector) returns Transform
+export function bnTransformToEuler(t is Transform) returns Vector
+export function bnQuaternionToTransform(q is Vector) returns Transform
+export function bnTransformToQuaternion(t is Transform) returns Vector
+export function bnAxesToTransform(xAxis, yAxis, zAxis is Vector) returns Transform
+export function bnCombineTransform(translation is Vector, rotation is Transform, scale is Vector) returns Transform
+export function bnSeparateTransform(t is Transform) returns map
+
+// geometry statement wrappers (context, id, definition map)
+export function bnJoinGeometry(context is Context, id is Id, definition is map)
+export function bnDeleteGeometry(context is Context, id is Id, definition is map)
+export function bnScaleElements(context is Context, id is Id, definition is map)
+```
+
+## Implementation waves (each gated by generated-source tests)
+
+Existing test style: generated-source tests assert the emitted FeatureScript
+string and stubbed upload (L2). A wave is done only when its probe graphs
+generate the expected calls and the stubbed upload accepts the contents.
+
+- Wave 1 — scalar/vector math (B value nodes + all A value nodes): Phase-0
+  inline helpers, catalog overrides. Probes: Math pow/mod-wrap/smooth-min,
+  VectorMath reflect/refract/length, MapRange smoothstep, Euler<->Quaternion
+  round-trip. Units policy decided first (see Risks).
+- Wave 2 — geometry statement ops (A geometry nodes + bnJoinGeometry,
+  bnDeleteGeometry, bnScaleElements): widen UtilityStatementDef, register
+  defs. Probes: Transform/Extrude/Boolean/Delete graphs emit std op calls
+  with correct definition-map keys; upload-stub round-trip byte-exact.
+- Wave 3 — curve/mesh sketch ops: Resample/Subdivide/Reverse/Trim on sketch
+  splines; Curve-to-Mesh via opSweep with profile+path queries and caps.
+  sketch.fs signatures must be read from the mirror before estimating.
+- Wave 4 — publish + polish: promote inline helpers to the published
+  blender.fs studio (Phase 1 import line present in generated source), grey
+  out C/D palette entries with their reasons.
+
+## Risks / probes before coding
+
+1. Units: Blender math is unitless; FS ValueWithUnits is unit-checked for
+   trig/sqrt/lengths. Decide unitless-number sockets with casts at op
+   boundaries vs forced mm/deg literals — affects every Wave-1 signature.
+2. Euler order (Blender XYZ) and quaternion convention (w,x,y,z) must be
+   probed against rotationMatrix3d composition, not assumed.
+3. Bit Math needs FS integer bitwise ops — existence unverified.
+4. Flip Faces / Convex Hull judged C from scrape greps; re-grep FsDoc for
+   reverse*/hull* before locking them out.
+5. Library-studio publishing round-trip (creating/versioning a second
+   studio, its import path string) is unbuilt — Phase 1 needs one real
+   Onshape round-trip, i.e. it joins the #88 owner-present live session
+   scope.
+6. Approximate reads (evFaceTangentPlane, evApproximateCentroid) must be
+   labelled approximate in the UI, not "Normal"/"Position".
+
+## Non-goals
+
+Shader shading nodes (verdict D). Per-element field evaluation as a concept
+— Query chains + whole-entity loops are the substitute, by design, not a
+temporary approximation.
