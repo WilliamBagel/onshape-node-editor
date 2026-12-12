@@ -275,8 +275,9 @@ export function parameterTypeForSpec(btType: string | undefined): string | undef
  * The value Onshape itself would show for a fresh instance of a declared
  * parameter: an unchecked box, an empty string, an empty query list.
  *
- * `ValueWithUnits` gets `0` with the unit left to the Feature Studio body, and
- * `Enum` is *not* defaulted — an enum's legal values live in the parameter spec,
+ * `ValueWithUnits` gets `0 millimeter` — a valid unit string the REST insert
+ * accepts (an empty units string is rejected); the value is edited in Onshape
+ * after insert, and `Enum` is *not* defaulted — an enum's legal values live in the parameter spec,
  * which a `defineFeature` precondition (`definition.x is SomeEnum`) does not
  * carry here, so guessing one would insert a feature that cannot evaluate. Run
  * reports the parameter id instead.
@@ -290,7 +291,7 @@ export function defaultParameterValue(type: string): OnshapeType<any> | undefine
         case 'Id':
             return { type: 'Id', value: '' };
         case 'ValueWithUnits':
-            return { type: 'ValueWithUnits', value: { value: 0, units: '' } };
+            return { type: 'ValueWithUnits', value: { value: 0, units: 'millimeter' } };
         case 'QueryList':
             return { type: 'QueryList', value: { type: 'Query', nodeId: '', queries: [] } };
         default:
