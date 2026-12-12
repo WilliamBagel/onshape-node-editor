@@ -7,7 +7,7 @@
         </TranslateLock>
         <div class="os-param-wrapper os-param-container" :class="{ 'os-param-select': input.type === 'Enum' }"
             style="width:100%">
-            <div class="input-title os-param-label" v-if="input.showLabel || !input.showControl" data-testid="input-title">{{
+            <div class="input-title os-param-label" v-if="input.showLabel || !input.showControl || input.control == null" data-testid="input-title">{{
                 input.label
             }}
             </div>
