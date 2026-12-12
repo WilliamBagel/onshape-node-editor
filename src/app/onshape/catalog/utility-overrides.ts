@@ -142,6 +142,33 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         outputs: [port('context', 'Context', 'The context after the transform.')],
         tooltip: 'Maps to FeatureScript opTransform(context, id, { bodies, transform }) (Modeling/geomOperations).',
     },
+    // Query family (#102): the scraped ports are named, but entityType is an
+    // Enum with no defaultLiteral, so an unconnected input generated the
+    // bare identifier `entityType` (invalid FeatureScript). Curate the ports
+    // with explicit names and an EntityType.BODY default — wire an enum
+    // node or edit the literal for EDGE/FACE/VERTEX.
+    'qCreatedBy::': {
+        utilityId: 'qCreatedBy',
+        displayName: 'qCreatedBy',
+        kind: 'value',
+        inputs: [
+            port('featureId', 'Id', 'Id of the feature/operation that created the entities (wire an operation Id output here).', undefined, 'Id'),
+            port('entityType', 'Enum', 'Entity type to query.', 'EntityType.BODY', 'EntityType'),
+        ],
+        outputs: [port('return', 'Query', 'Entities created by the feature.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qCreatedBy(featureId, entityType) (Modeling/query).',
+    },
+    'qOwnedByBody::': {
+        utilityId: 'qOwnedByBody',
+        displayName: 'qOwnedByBody',
+        kind: 'value',
+        inputs: [
+            port('body', 'Query', 'Body query (usually qCreatedBy(featureId, EntityType.BODY)).', undefined, 'Query'),
+            port('entityType', 'Enum', 'Entity type to query.', 'EntityType.BODY', 'EntityType'),
+        ],
+        outputs: [port('return', 'Query', 'Entities owned by the body.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qOwnedByBody(body, entityType) (Modeling/query).',
+    },
 };
 
 /**

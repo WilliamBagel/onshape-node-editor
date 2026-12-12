@@ -5,7 +5,12 @@ import { App } from './app'
 const app = new App();
 
 function start(): void {
-    if (process.env.NODE_ENV === 'development') {
+    // ?dev=1: standalone dev mode in the deployed bundle (no Onshape
+    // handshake; loads the dev sample graph). Lets the owner rebuild a
+    // graph in a plain browser tab and send back its serialized graph +
+    // Build log for debugging. The Onshape iframe URL never carries it.
+    const devParam = new URLSearchParams(window.location.search).get('dev') === '1';
+    if (process.env.NODE_ENV === 'development' || devParam) {
         console.log("Development mode; for UI only");
 
         app.initDev().then(() => {
