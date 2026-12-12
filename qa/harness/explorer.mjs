@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ownOutputDir } from './own-output.mjs';
+import { assertOwnServer, ensureServer } from './lib/dev-server.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '..', '..');
@@ -22,7 +23,26 @@ const flag = (n) => args.includes(`--${n}`);
 const startedAt = Date.now();
 const ts = new Date(startedAt).toISOString().replace(/[:.]/g, '-');
 const outDir = path.resolve(arg('out', `tmp/qa-runs/${ts}`));
-const url = arg('url', process.env.UI_URL || 'http://localhost:5173/onshape-node-editor/');
+// Server identity (#97 F8): with no explicit URL, boot and own a dev server
+// on this harness's own port (5244) instead of assuming whatever answers on
+// the shared default 5173. An explicit --url/UI_URL must serve THIS worktree
+// (assertOwnServer / __qa-identity) or the run refuses — an exploratory PASS
+// against another checkout's build is worse than no report. Deliberately
+// pointing at a deployed build needs QA_ALLOW_UNVERIFIED=1 (see dev-server.mjs).
+const EXPLORER_PORT = 5244;
+const explicitUrl = (() => {
+  const u = arg('url', null);
+  return (typeof u === 'string' && u) ? u : (process.env.UI_URL || null);
+})();
+let server = null;
+let url;
+if (explicitUrl) {
+  await assertOwnServer(explicitUrl, { label: 'explorer', port: EXPLORER_PORT, explicit: true });
+  url = explicitUrl;
+} else {
+  server = await ensureServer({ port: EXPLORER_PORT, label: 'explorer' });
+  url = server.url;
+}
 const taskId = arg('task', null) || null;
 const maxActions = parseInt(arg('max-actions', '80'), 10) || 80;
 const perActionTimeout = parseInt(arg('timeout', '30000'), 10) || 30000;
