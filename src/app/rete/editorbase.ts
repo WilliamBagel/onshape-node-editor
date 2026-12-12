@@ -1012,7 +1012,10 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
      * connection twice.
      */
     const loadGraph = async (reteJSON: string, resolveSpec: SpecResolver): Promise<{ nodes: number; warnings: string[] }> => {
-        const result = deserializeGraphText(reteJSON, { resolveSpec });
+        // Default to the cached spec resolver so headless/console callers
+        // (QA harnesses, DevTools) can load a serialized graph without
+        // threading a resolver through — the host Open flow passes its own.
+        const result = deserializeGraphText(reteJSON, { resolveSpec: resolveSpec ?? cachedSpecResolver });
         if (result.ok === false) {
             throw new Error(result.error);
         }
