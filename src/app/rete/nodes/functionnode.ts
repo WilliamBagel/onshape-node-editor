@@ -2,6 +2,10 @@ import { ClassicPreset } from "rete";
 import { OnshapeNode } from "./onshapenode";
 import { OnshapeSocket } from "../onshapesockets";
 import { OnshapeOutput } from "../inputoutput/onshapeoutput";
+import { OnshapeInput } from "../inputoutput/onshapeinput";
+import type { OnshapeInputControl } from "../controls/onshapeinputcontrol";
+import type { EnumType } from "../../onshape-utils/featurescripttypes";
+import { enumLiteralOptions, enumTypeNameForPort, normalizeEnumLiteral } from "../enum-literals";
 import { NodeFeaturescriptInfo } from "../../onshape-utils/featurestudiogenerator";
 import { ValueExpression } from "../../onshape-utils/expressioncodegen";
 import { parseValueType, ValueType } from "../../onshape-utils/valuetypes";
@@ -48,6 +52,26 @@ export class FunctionNode extends OnshapeNode {
     this.template = meta.template;
     for (const port of entry.inputs) {
       const key = port.name || `${port.valueType}${this.inputs ? Object.keys(this.inputs).length : 0}`;
+      // #102: Enum-typed inputs get an editable literal control (the same
+      // OnshapeInput/EnumControl machinery definition-map enums use), so an
+      // unconnected `entityType` can be picked instead of being stuck at the
+      // port default. The control value is the full literal
+      // (`EntityType.BODY`), seeded from `defaultLiteral`.
+      const enumOptions = port.valueType === "Enum" ? enumLiteralOptions(port) : [];
+      if (enumOptions.length > 0) {
+        const initial = normalizeEnumLiteral(port, port.defaultLiteral) ?? enumOptions[0];
+        const spec: EnumType = {
+          type: "Enum",
+          enumName: enumTypeNameForPort(port),
+          value: initial,
+          options: enumOptions,
+          optionNames: [...enumOptions],
+          optionIconUris: [],
+        };
+        this.addInput(key, new OnshapeInput<EnumType>(new OnshapeSocket(port.valueType), port.name || port.valueType, "Enum", spec));
+        this.literals[key] = initial;
+        continue;
+      }
       this.addInput(key, new ClassicPreset.Input(new OnshapeSocket(port.valueType), port.name || port.valueType));
       if (port.defaultLiteral != null) {
         this.literals[port.name] = port.defaultLiteral;
@@ -59,25 +83,86 @@ export class FunctionNode extends OnshapeNode {
 
   public getTitle(): string { return this.title; }
 
-  /** Set the literal emitted for an unconnected input (or cleared with `undefined`). */
+  /** Set the literal emitted for an unconnected input (or cleared with `undefined`). Also syncs the input's enum control, when it has one, so programmatic loads and UI picks agree. */
   public setLiteral(key: string, literal: string | undefined): void {
     if (literal == null) {
       delete this.literals[key];
     } else {
       this.literals[key] = literal;
     }
+    const control = this.enumControlForKey(key);
+    if (control != null) {
+      const port = this.portForKey(key);
+      control.setValue(literal == null ? undefined : (port != null ? normalizeEnumLiteral(port, literal) : literal));
+    }
   }
 
   public getLiteral(key: string): string | undefined {
-    return this.literals[key];
+    return this.controlLiteral(key) ?? this.literals[key];
   }
 
-  /** Current literals, for serialization. */
+  /** Current literals, for serialization. Enum-control picks are folded in, because the UI writes them straight to the control (`OnshapeNode.controlValueChange`). */
   public getLiterals(): Record<string, string> {
-    return { ...this.literals };
+    const literals = { ...this.literals };
+    for (const key of Object.keys(this.inputs ?? {})) {
+      const literal = this.controlLiteral(key);
+      if (literal != null) {
+        literals[key] = literal;
+      }
+    }
+    return literals;
+  }
+
+  private portForKey(key: string): CatalogPort | undefined {
+    return this.ports.find((p) => p.name === key);
+  }
+
+  private enumControlForKey(key: string): OnshapeInputControl<any> | undefined {
+    const control = this.inputs?.[key]?.control;
+    return control != null && control.type === "Enum" ? control : undefined;
+  }
+
+  /** The enum control's current literal for an input, normalized to its qualified form (`EDGE` -> `EntityType.EDGE`); `undefined` when the input has no enum control or no value. */
+  private controlLiteral(key: string): string | undefined {
+    const control = this.enumControlForKey(key);
+    if (control == null) {
+      return undefined;
+    }
+    const raw = control.getCurrentValue();
+    if (typeof raw !== "string" || raw === "") {
+      return undefined;
+    }
+    const port = this.portForKey(key);
+    return port != null ? normalizeEnumLiteral(port, raw) : raw;
+  }
+
+  public addConnection(thisIO: OnshapeOutput | OnshapeInput<any>, connectedIO: OnshapeOutput | OnshapeInput<any>): void {
+    super.addConnection(thisIO, connectedIO);
+    this.syncEnumControlVisibility(thisIO);
+  }
+
+  public removeConnection(thisIO: OnshapeOutput | OnshapeInput<any>, connectedIO: OnshapeOutput | OnshapeInput<any>): void {
+    super.removeConnection(thisIO, connectedIO);
+    this.syncEnumControlVisibility(thisIO);
+  }
+
+  /** A wired enum input hides its control (the producer wins in codegen); unwiring brings the literal pick back — the same rule definition-map parameters follow. */
+  private syncEnumControlVisibility(io: OnshapeOutput | OnshapeInput<any>): void {
+    if (!(io instanceof OnshapeInput)) {
+      return;
+    }
+    if (!Object.values(this.inputs ?? {}).includes(io) || io.control?.type !== "Enum") {
+      return;
+    }
+    const showControl = !io.isConnected();
+    if (io.showControl !== showControl) {
+      io.showControl = showControl;
+      this.update();
+    }
   }
 
   public toJSON(): SerializedFunctionNode {
+    const literals = this.getLiterals();
     return {
       ...(super.toJSON() as SerializedNodeBase),
       kind: "function",
@@ -85,7 +170,7 @@ export class FunctionNode extends OnshapeNode {
       outputs: this.outputPorts.length > 0 ? this.outputPorts.map(p => ({ ...p })) : [{ name: "return", valueType: ((this.outputs["return"]?.socket as OnshapeSocket | undefined)?.valueType?.name ?? "Unknown") as CatalogPort["valueType"], scrapedType: ((this.outputs["return"]?.socket as OnshapeSocket | undefined)?.valueType?.name ?? "Unknown"), description: "" } as CatalogPort],
       inputs: this.ports.map(p => ({ ...p })),
       ...(this.utilityId != null ? { utilityId: this.utilityId } : {}),
-      ...(Object.keys(this.literals).length > 0 ? { literals: { ...this.literals } } : {}),
+      ...(Object.keys(literals).length > 0 ? { literals } : {}),
     };
   }
 
@@ -115,7 +200,8 @@ export class FunctionNode extends OnshapeNode {
   }
 
   private argumentFor(key: string, variableMapping: Record<string, string>): string {
-    return variableMapping[key] ?? this.literals[key] ?? key;
+    // A wired producer (in `variableMapping`) wins over the literal control.
+    return variableMapping[key] ?? this.getLiteral(key) ?? key;
   }
 
   public getFeaturescript(variableMapping: Record<string, string>): string {
@@ -143,7 +229,7 @@ export class FunctionNode extends OnshapeNode {
         // External identifier (parameter, context) — verbatim.
         inputs[key] = context.variableMapping[key];
       } else {
-        inputs[key] = this.literals[key] ?? key;
+        inputs[key] = this.getLiteral(key) ?? key;
       }
     }
     return {
