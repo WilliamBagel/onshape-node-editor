@@ -392,6 +392,12 @@ export default defineComponent({
       const host = this.featureStudioHost();
       if (host == null) return;
 
+      // #88/#31 parity with Upload: with no bound graph, offer to make one
+      // (prompt + `ensureGraphForDeploy`) instead of dead-ending. The warning
+      // below is only the fallback if the target is somehow still null after.
+      if (host.getFeatureStudioTarget() == null) {
+        if (!(await this.ensureGraphOrReport('Run'))) return;
+      }
       if (host.getFeatureStudioTarget() == null) {
         host.reportMessage('Run needs the Feature Studio that defines the feature: make a node graph first.', 'warning', 'run');
         return;
