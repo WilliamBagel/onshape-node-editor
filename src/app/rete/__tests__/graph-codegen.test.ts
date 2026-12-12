@@ -205,6 +205,101 @@ describe("groupOutputIdentifier (#94 F5)", () => {
     });
 });
 
+describe("generateFeatureStudioSource readable fetchInputs errors (Fix B)", () => {
+    function stubNode(type: string, title: string, inputs: string[], outputs: string[]) {
+        class Stub extends OnshapeNode {
+            constructor() {
+                super(type, title);
+                for (const key of inputs) {
+                    this.addInput(key, new ClassicPreset.Input(new ClassicPreset.Socket("any"), "any"));
+                }
+                for (const key of outputs) {
+                    this.addOutput(key, new ClassicPreset.Output(new ClassicPreset.Socket("any"), "any"));
+                }
+            }
+            public override getVariableSymbols(): string[] {
+                return outputs.filter((key) => key === "context" || key === "id");
+            }
+            public override getFeatureScriptInfo() {
+                return { line: `// ${title};` };
+            }
+        }
+        return new Stub();
+    }
+
+    it("translates a stale-output wire into owner-readable text, and marks downstream errors as cascading", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+
+        const definition = new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "My New Feature" },
+            preconditions: [
+                { annotation: { type: "Property Function Name", value: "length" }, btType: "BTParameterSpecQuantity-173" },
+            ],
+        } as never);
+        // Reproduce the pre-Fix-A stale state: the producer's data() reports
+        // the OLD parameter keys, so the `definition.length` wire into Cube
+        // has nothing behind it. (Fix A removes this failure mode from the
+        // real node; here it is the fixture that exercises the error path.)
+        (definition as unknown as { getVariableSymbols: () => string[] }).getVariableSymbols = () => [
+            "context",
+            "id",
+            "definition.myparameter",
+            "definition.dothething",
+        ];
+
+        const cube = stubNode("cube", "Cube", ["context", "sideLength"], ["context", "id"]);
+        const chamfer = stubNode("chamfer", "Chamfer", ["context", "entities"], ["context", "id"]);
+        const end = new OutputFeatureNode();
+
+        await editor.addNode(definition);
+        await editor.addNode(cube);
+        await editor.addNode(chamfer);
+        await editor.addNode(end);
+        await addConnection(editor, definition, "context", cube, "context");
+        await addConnection(editor, definition, "definition.length", cube, "sideLength");
+        await addConnection(editor, cube, "context", chamfer, "context");
+        await addConnection(editor, cube, "id", chamfer, "entities");
+        await addConnection(editor, chamfer, "context", end, "context");
+
+        const error = await generateFeatureStudioSource(editor, engine).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(Error);
+        const message = (error as Error).message;
+        expect(message).toMatch(/^Graph validation failed:/);
+
+        const lines = message.split("\n");
+        const cubeLine = lines.find((line) => line.includes('title "Cube"')) ?? "";
+        const chamferLine = lines.find((line) => line.includes('title "Chamfer"')) ?? "";
+        const endLine = lines.find((line) => line.includes('title "End Feature"')) ?? "";
+
+        // Primary failure (Cube): readable text first, raw rete text after.
+        expect(cubeLine).toContain("Cube");
+        expect(cubeLine).toContain("My New Feature");
+        expect(cubeLine).toContain('input "sideLength"');
+        expect(cubeLine).toContain('"definition.length"');
+        // Expected-vs-got property names from the rete detail.
+        expect(cubeLine).toContain('expected "context", "id", "definition.length"');
+        expect(cubeLine).toContain('got "context", "id"');
+        expect(cubeLine).toContain("expected");
+        expect(cubeLine).toContain("got");
+        expect(cubeLine.indexOf('input "sideLength"')).toBeLessThan(cubeLine.indexOf("(detail:"));
+        expect(cubeLine).not.toMatch(/\): fetchInputs failed/);
+        expect(cubeLine).toContain("(detail:");
+        expect(cubeLine).toMatch(/doesn't return all of required properties|dataflow node/);
+        // Cube is the primary failure, not a cascade.
+        expect(cubeLine).not.toContain("cascade");
+
+        // Cascade: Chamfer (and End) reference the upstream Cube failure.
+        expect(chamferLine).toContain("cascade");
+        expect(chamferLine).toContain("Cube");
+        expect(chamferLine).toContain(cube.id);
+        expect(endLine).toContain("cascade");
+        expect(endLine).toContain("Chamfer");
+        expect(endLine).toContain(chamfer.id);
+    });
+});
+
 describe("generateFeatureStudioSource validation (#94 F1)", () => {
     function defineNode() {
         return new DefineFeatureNode({

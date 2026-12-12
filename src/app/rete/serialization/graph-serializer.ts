@@ -278,8 +278,11 @@ function buildNode(
  * Validate and rebuild a serialized graph.
  *
  * Never throws and never fails silently: an unknown `schemaVersion`, an
- * unknown node kind, a dangling connection or an unresolvable spec reference all
- * come back as `{ ok: false, error }` with a message naming the problem.
+ * unknown node kind, or an unresolvable spec reference all come back as
+ * `{ ok: false, error }` with a message naming the problem. Connections
+ * whose source output or target input no longer exists on the rebuilt node
+ * (renamed/removed parameter, stale wire) are dropped with a warning naming
+ * the dropped wire — they must not poison the load or later build failures.
  *
  * Version 1 is accepted and migrated in the open: it has no `nodeOrder`, so the
  * paint order is derived from the `nodes` array (creation order) and the load
@@ -488,22 +491,25 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
         const sourceNode = byId.get(source);
         const targetNode = byId.get(target);
         if (sourceNode == null || targetNode == null) {
-            return {
-                ok: false,
-                error: `Graph could not be loaded: connection ${index} references missing node (${sourceNode == null ? source : target}).`,
-            };
+            warnings.push(
+                `Dropped connection ${index} referencing missing node "${sourceNode == null ? source : target}" ` +
+                `(${source}.${sourceOutput} -> ${target}.${targetInput}); the wire no longer exists on the loaded graph.`,
+            );
+            continue;
         }
         if (sourceNode.outputs[sourceOutput] == null) {
-            return {
-                ok: false,
-                error: `Graph could not be loaded: node "${source}" has no output "${sourceOutput}".`,
-            };
+            warnings.push(
+                `Dropped connection ${index}: node "${source}" has no output "${sourceOutput}" ` +
+                `(it may have been renamed or removed); the wire was removed instead of failing the load.`,
+            );
+            continue;
         }
         if (targetNode.inputs[targetInput] == null) {
-            return {
-                ok: false,
-                error: `Graph could not be loaded: node "${target}" has no input "${targetInput}".`,
-            };
+            warnings.push(
+                `Dropped connection ${index}: node "${target}" has no input "${targetInput}" ` +
+                `(it may have been renamed or removed); the wire was removed instead of failing the load.`,
+            );
+            continue;
         }
 
         connections.push(

@@ -55,6 +55,95 @@ export interface GenerateFeatureStudioOptions {
     autoIds?: boolean;
 }
 
+/** Quoted strings in `section`, e.g. the lists in rete's "Expected ... Got ..." text. */
+function quotedStrings(section: string | undefined): string[] {
+    if (section == null) return [];
+    return [...section.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+}
+
+function parseExpectedGot(detail: string): { expected: string[]; got: string[] } | null {
+    const expectedAt = detail.indexOf("Expected");
+    const gotAt = detail.indexOf("Got", expectedAt);
+    if (expectedAt < 0 || gotAt < 0) return null;
+    return {
+        expected: quotedStrings(detail.slice(expectedAt, gotAt)),
+        got: quotedStrings(detail.slice(gotAt)),
+    };
+}
+
+function quotedList(values: readonly string[]): string {
+    return values.map((value) => `"${value}"`).join(", ");
+}
+
+/**
+ * Translate one rete-engine `fetchInputs` failure into owner-readable text:
+ * the consuming node's title/kind, the specific input key(s) involved (from
+ * the actual editor connections into that node), the source node's title and
+ * source output key, and expected-vs-got property names. When a direct
+ * producer (or the node named in rete's `dataflow node <id>` text) is itself
+ * in the same failure aggregate, the error is marked as cascading from that
+ * upstream node instead of presenting it as independent. The raw rete text
+ * is kept, parenthetically, after the readable part.
+ */
+export function formatFetchInputsFailure(
+    editor: NodeEditor<Schemes>,
+    nodeId: string,
+    detail: string,
+    failedNodeIds: ReadonlySet<string>,
+): string {
+    const node = editor.getNode(nodeId) as OnshapeNode | undefined;
+    const type = node?.type ?? "node";
+    const title = node?.getTitle() ?? type;
+    const connectionsIn = editor.getConnections().filter((connection) => connection.target === nodeId);
+    const parsed = parseExpectedGot(detail);
+    const missing = parsed == null ? [] : parsed.expected.filter((key) => !parsed.got.includes(key));
+    const wanted = missing.length > 0 ? missing : (parsed?.expected ?? []);
+    let involved = connectionsIn.filter((connection) => wanted.includes(connection.sourceOutput));
+    if (involved.length === 0) {
+        involved = connectionsIn;
+    }
+
+    const phrases = involved.map((connection) => {
+        const source = editor.getNode(connection.source) as OnshapeNode | undefined;
+        const sourceTitle = source?.getTitle() ?? source?.type ?? connection.source;
+        const sourceType = source?.type ?? "node";
+        return `input "${connection.targetInput}" needs "${connection.sourceOutput}" from "${sourceTitle}" (${sourceType})`;
+    });
+
+    let readable = phrases.join("; ");
+    if (missing.length > 0 && parsed != null) {
+        readable += `${readable === "" ? "" : ": "}the source did not provide ${quotedList(missing)} ` +
+            `(expected ${quotedList(parsed.expected)}, got ${quotedList(parsed.got)})`;
+    } else if (parsed != null && parsed.expected.length > 0) {
+        readable += `${readable === "" ? "" : " "}(expected ${quotedList(parsed.expected)}, got ${quotedList(parsed.got)})`;
+    }
+    if (readable === "") {
+        readable = "could not get the values it needs from the nodes wired into it";
+    }
+
+    const upstreamIds: string[] = [];
+    const addUpstream = (id: string) => {
+        if (id !== nodeId && failedNodeIds.has(id) && !upstreamIds.includes(id)) {
+            upstreamIds.push(id);
+        }
+    };
+    for (const connection of connectionsIn) {
+        addUpstream(connection.source);
+    }
+    const reteNamed = detail.match(/dataflow node (?:<([^>]+)>|"([^"]+)")/);
+    if (reteNamed != null) {
+        addUpstream(reteNamed[1] ?? reteNamed[2]);
+    }
+    const cascade = upstreamIds.map((id) => {
+        const upstream = editor.getNode(id) as OnshapeNode | undefined;
+        const upstreamTitle = upstream?.getTitle() ?? upstream?.type ?? id;
+        const upstreamType = upstream?.type ?? "node";
+        return `This is a knock-on (cascade) from "${upstreamTitle}" (${upstreamType}, id "${id}"), which also failed — fix that node first.`;
+    }).join(" ");
+
+    return `Node "${type}" (title "${title}", id "${nodeId}"): ${cascade}${cascade === "" ? "" : " "}${readable} (detail: ${detail})`;
+}
+
 /**
  * The identifier a consumer reads a statement-style group instance's
  * output through: `context`/`id` pass through by name (in-place
@@ -206,11 +295,15 @@ export async function generateFeatureStudioSource(
     // pass-through check above) instead of warn-and-continue, which used
     // to let consumers generate code against an absent producer.
     {
-        const problems: string[] = [];
+        type PassAFailure =
+            | { kind: "fetch"; nodeId: string; detail: string }
+            | { kind: "invalid"; nodeId: string }
+            | { kind: "missing"; nodeId: string };
+        const failures: PassAFailure[] = [];
         for (const nodeId of nodeArray) {
             const node = editor.getNode(nodeId);
             if (node == null) {
-                problems.push(`Node id "${nodeId}": could not find the node in the editor.`);
+                failures.push({ kind: "missing", nodeId });
                 continue;
             }
             let nodeInputs: unknown;
@@ -218,22 +311,30 @@ export async function generateFeatureStudioSource(
                 nodeInputs = await engine.fetchInputs(nodeId);
             } catch (error) {
                 const detail = error instanceof Error ? error.message : String(error);
-                problems.push(
-                    `Node "${node.type}" (title "${node.getTitle()}", id "${nodeId}"): ` +
-                    `fetchInputs failed: ${detail}`,
-                );
+                failures.push({ kind: "fetch", nodeId, detail });
                 continue;
             }
             if (!(nodeInputs && typeof nodeInputs === 'object')) {
-                problems.push(
-                    `Node "${node.type}" (title "${node.getTitle()}", id "${nodeId}"): ` +
-                    `did not return valid data.`,
-                );
+                failures.push({ kind: "invalid", nodeId });
                 continue;
             }
             nodeDataMap[nodeId] = nodeInputs as Record<string, VariablePointer>[];
         }
-        if (problems.length > 0) {
+        if (failures.length > 0) {
+            const failedNodeIds = new Set(failures.map((failure) => failure.nodeId));
+            const problems = failures.map((failure) => {
+                if (failure.kind === "missing") {
+                    return `Node id "${failure.nodeId}": could not find the node in the editor.`;
+                }
+                const node = editor.getNode(failure.nodeId) as OnshapeNode;
+                if (failure.kind === "invalid") {
+                    return (
+                        `Node "${node.type}" (title "${node.getTitle()}", id "${failure.nodeId}"): ` +
+                        `did not return valid data.`
+                    );
+                }
+                return formatFetchInputsFailure(editor, failure.nodeId, failure.detail, failedNodeIds);
+            });
             throw new Error(`Graph validation failed:\n${problems.join("\n")}`);
         }
     }
