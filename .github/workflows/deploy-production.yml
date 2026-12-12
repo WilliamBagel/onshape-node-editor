@@ -153,6 +153,11 @@ jobs:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:default-graph
 
+      - name: Testcubechamfer fixture check
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:testcubechamfer
+
       - name: Collapsed socket grid check
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
