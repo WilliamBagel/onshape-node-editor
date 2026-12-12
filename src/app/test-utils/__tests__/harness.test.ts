@@ -166,7 +166,10 @@ describe('node chrome: empty map, left header, collapsed sockets, title focus', 
     expect(descriptors.length).toBe(collapsedInputs.length + collapsedOutputs.length);
     const keys = read((wrapper.vm as any).collapsedInputs).map((d: any) => d.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect([...keys].sort()).toEqual([...new Set(expectedInputs.filter((k) => k !== 'definition'))].sort());
+    // #101: in auto-ID mode (default) the operation `id` input is hidden from
+    // the rendered rows, but the socket itself is preserved on the node.
+    expect(node.inputs['id']).toBeDefined();
+    expect([...keys].sort()).toEqual([...new Set(expectedInputs.filter((k) => k !== 'definition' && k !== 'id'))].sort());
     for (const d of descriptors) {
       expect(['input', 'output']).toContain(d.side);
       expect(d.nodeId).toBe(node.id);
