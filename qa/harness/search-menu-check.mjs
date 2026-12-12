@@ -419,7 +419,7 @@ const dotToHex = (rgb) => {
 const readTypeDots = () => page.evaluate(() => {
   const css = document.getElementById('ns-node-category-accents')?.textContent ?? '';
   const map = {};
-  for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6}); \}/g)) map[m[1]] = m[2].toLowerCase();
+  for (const m of css.matchAll(/\[data-node-category="([^"]+)"\] \{ --node-category-color: (#[0-9a-fA-F]{6})(?:; --node-category-tint: #[0-9a-fA-F]{6})?; \}/g)) map[m[1]] = m[2].toLowerCase();
   const rows = [...document.querySelectorAll('.palette-list [role="option"]')].map((row) => {
     const chip = row.querySelector('[data-testid="node-palette-item-type"]');
     const dot = row.querySelector('[data-testid="node-palette-item-dot"]');

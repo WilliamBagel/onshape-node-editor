@@ -240,7 +240,25 @@ try {
             br: [area.x + area.w - 3, area.y + area.h - 3],
         };
         for (const [label, [x, y]] of Object.entries(points)) {
-            const menu = await openCanvasMenu(page, x, y);
+            // Fit-on-open (#95) frames the whole graph, so a nominal point
+            // (esp. center) can land ON a node — right-click there opens the
+            // node menu, not the canvas menu. Nudge to the nearest sampled
+            // point that is actually empty canvas, keeping the placement
+            // region intent (center-ish / corner-ish).
+            let [cx, cy] = [x, y];
+            const hitsNode = async (px, py) => page.evaluate(([ex, ey]) => {
+                const el = document.elementFromPoint(ex, ey);
+                return el != null && el.closest('.node') != null;
+            }, [px, py]);
+            if (await hitsNode(cx, cy)) {
+                const offsets = [[0, 140], [0, -140], [180, 0], [-180, 0], [0, 240], [0, -240], [260, 140], [-260, 140], [260, -140], [-260, -140]];
+                for (const [dx, dy] of offsets) {
+                    const nx = Math.min(Math.max(x + dx, area.x + 3), area.x + area.w - 3);
+                    const ny = Math.min(Math.max(y + dy, area.y + 3), area.y + area.h - 3);
+                    if (!(await hitsNode(nx, ny))) { cx = nx; cy = ny; break; }
+                }
+            }
+            const menu = await openCanvasMenu(page, cx, cy);
             const tag = `${width}x${height} ${label}`;
             if (menu == null) {
                 check(`menu opens at ${tag}`, false, 'no menu');
