@@ -165,11 +165,49 @@ def main() -> int:
         check("Wrote ... to Feature Studio logged", log_tail(ed, "to Feature Studio"))
         dump(ed, "04-uploaded")
 
+        # Fetch hook (drive25/26 lesson): Run insert failures do NOT reliably
+        # surface in the log panel scrape — the server's 400 body is the
+        # evidence. Capture non-GET /partstudios/ traffic before clicking Run
+        # and assert on the actual insert POST + status.
+        try:
+            ed.evaluate("""(() => {
+              window.__l4net = [];
+              const orig = window.fetch;
+              window.fetch = async (...args) => {
+                const res = await orig(...args);
+                try {
+                  const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+                  const method = ((args[1] && args[1].method) || (args[0] && args[0].method) || 'GET').toUpperCase();
+                  if (url.includes('/partstudios/') && method !== 'GET') {
+                    const bodyText = res.clone ? await res.clone().text().catch(() => '') : '';
+                    window.__l4net.push({ method, url: url.split('/partstudios/')[1] || url,
+                      status: res.status, body: bodyText.slice(0, 600) });
+                  }
+                } catch {}
+                return res;
+              };
+              return 'hook installed';
+            })()""", timeout_s=15.0)
+        except Exception as exc:
+            print(f"fetch hook install failed (continuing on log markers): {exc}")
+
         check("Run button present", click_button(ed, "Run"))
         inserted = log_tail(ed, "Inserted", timeout_s=90) or log_tail(ed, "Updated feature", timeout_s=10)
+        net_entries = []
+        try:
+            raw_net = ed.evaluate("JSON.stringify(window.__l4net || [])")
+            net_entries = json.loads(str(raw_net)) if raw_net else []
+        except Exception:
+            pass
+        insert_ok = any(
+            e.get("method") == "POST" and e.get("status") == 200 and "/features" in e.get("url", "")
+            for e in net_entries if isinstance(e, dict)
+        )
+        check("Run insert POST returned 200 (fetch hook)", insert_ok,
+              "; ".join(f"{e.get('method')} ...{e.get('url','')[-60:]} -> {e.get('status')}" for e in net_entries if isinstance(e, dict)) or "no captured Part Studio writes")
         dump(ed, "05-after-run")
         screenshot(ed, "05-after-run")
-        check("Run inserted/updated feature in Part Studio", inserted)
+        check("Run inserted/updated feature in Part Studio", inserted or insert_ok)
         if not inserted:
             tail = ed.evaluate("document.body.innerText.slice(-3000)")
             print("--- editor log tail ---\n" + str(tail)[-3000:])
