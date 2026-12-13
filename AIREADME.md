@@ -6,8 +6,12 @@ Written by AI agents, for AI agents. Human-facing setup docs are in
 Verified at `4625426` on 2026-12-05 for the #93 lines by search/grep probes
 plus gate runs (`pnpm test`, `pnpm run type-check:gate`,
 `pnpm run style-check`) in the same tree; #87/#90 landed after the earlier
-`075ab6a` verification. Re-verify whenever the live/dead/absent picture
-changes; any claim here that contradicts the code should be treated as stale.
+`075ab6a` verification. Re-verified at `a8f80f1` on 2026-12-13 for test
+counts, the CI-1 dashboard workflow move, drag-create gestures, Enum
+parameter editing, load-time spec-provenance restoration, and the local
+CDP bundle injector (`qa/cdp/inject_local_bundle.py`). Re-verify whenever
+the live/dead/absent picture changes; any claim here that contradicts the
+code should be treated as stale.
 
 ## What this project is
 
@@ -75,8 +79,8 @@ root `package-lock.json` was deleted under DR-004 — see "Local pre-work").
 ```
 CI=true pnpm install          # required: node_modules may exist as empty dirs,
                               # and pnpm refuses to purge them without a TTY
-pnpm test                     # vitest run: 66 files / 855 tests (at 075ab6a)
-pnpm test:ui                  # vitest UI run: 22 files / 140 tests (at 075ab6a)
+pnpm test                     # vitest run: 77 files / 975 tests (at a8f80f1)
+pnpm test:ui                  # vitest UI run: 24 files / 147 tests (at a8f80f1)
 pnpm run type-check           # vue-tsc --build over all three projects: 0 errors
 pnpm run type-check:gate      # same run, parsed into counts; fails on any error (0/0/0)
 pnpm run build:app            # vite build -> dist/app
@@ -132,9 +136,9 @@ the node processor's main-path selection and leaf pruning, the linked-node walk
 ordering, the DR-001 warning gate and the load-time selection guard, a
 byte-identical graph serialize/deserialize round trip, and the Feature Studio
 upload flow (payload byte-exactness, the read/diff/confirm/write ordering, the
-error text surfaced verbatim). At `075ab6a` that suite is 66 files / 855 tests.
+error text surfaced verbatim). At `a8f80f1` that suite is 77 files / 975 tests.
 `pnpm test:ui` (`vitest.ui.config.ts`, jsdom) is the DOM/UI suite over the
-rendered editor chrome: 22 files / 140 tests at `075ab6a`. Run one file with
+rendered editor chrome: 24 files / 147 tests at `a8f80f1`. Run one file with
 `pnpm test <path>` (or `npx vitest run <path>`).
 
 Scraper scripts (see below): `pnpm run scrape:docs`, `pnpm run organize:docs`,

@@ -59,23 +59,31 @@ portal — see `docs/extension-setup.md` §7.
 
 ### UI QA dashboard (CI/CD product)
 
-Every `master` deployment also publishes the exploratory UI QA dashboard at:
+The exploratory UI QA dashboard lives at:
 
 ```
 https://williambagel.github.io/onshape-node-editor/qa/
 ```
 
-The deploy workflow builds the app, starts the Vite dev entrypoint (the
-production entrypoint requires Onshape OAuth and cannot boot outside the
-Onshape host), runs `qa/harness/explorer.mjs` against the sample graph,
-annotates findings, builds the QA dashboard app (`qa/dashboard/`, Vite ->
-`dist/qa-dashboard`), and copies the build plus `data/report.json` and
-screenshots into `dist/app/qa` before the Pages artifact is uploaded. The
-dashboard is a real app loading report JSON, not a generated HTML file; see
-`qa/README.md`. Findings are advisory for the deploy (known product
-gaps must not block the app), but a harness crash still fails the job. Pull
-requests run the same explorer and attach `ui-qa-report-<run>` as a workflow
-artifact.
+Since CI-1 (2026-12-13) it is built by the manual `explore-dashboard.yml`
+workflow, not by ordinary deploys (the explore step cost ~163s of Actions
+minutes on every publish and never gated it):
+
+```sh
+gh workflow run explore-dashboard.yml --ref <branch>
+```
+
+That workflow builds the app, starts the Vite dev entrypoint (the production
+entrypoint requires Onshape OAuth and cannot boot outside the Onshape host),
+runs `qa/harness/explorer.mjs` against the sample graph, annotates findings,
+builds the QA dashboard app (`qa/dashboard/`, Vite -> `dist/qa-dashboard`),
+copies the build plus `data/report.json` and screenshots into `dist/app/qa`,
+and publishes app + dashboard. The dashboard is a real app loading report
+JSON, not a generated HTML file; see `qa/README.md`. Findings are advisory
+(known product gaps must not block the app), but a harness crash still fails
+that workflow run. Between manual runs, ordinary deploys ship without a fresh
+`/qa/`. Pull requests still run the same explorer in `ci.yml` and attach
+`ui-qa-report-<run>` as a workflow artifact.
 
 Run it locally with:
 
