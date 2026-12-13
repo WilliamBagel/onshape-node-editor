@@ -1,7 +1,7 @@
 import { ClassicPreset } from 'rete';
 
 import { CustomFeatureNode } from './nodes/customfeaturenode';
-import { editorBase, EditorControls, StudioEvents } from './editorbase';
+import { assembleEditorControls, editorBase, EditorControls, StudioEvents } from './editorbase';
 import { DefineFeatureNode } from './nodes/definefeaturenode';
 import { OutputFeatureNode } from './nodes/outputfeaturenode';
 import { BTParameterSpecQuery174 } from 'onshape-typescript-fetch';
@@ -10,7 +10,8 @@ const socket = new ClassicPreset.Socket('socket');
 
 export async function createEditor(container: HTMLElement, appOverride?: any): Promise<EditorControls> {
 
-  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, undo, redo, reportBuildError, clearNodeErrors, sanitizeGraph, debugSources } = await editorBase(container, appOverride);
+  const base = await editorBase(container, appOverride);
+  const { editor, area, fitView, sanitizeGraph } = base;
 
   const chamferNode = new CustomFeatureNode(ChamferFeatureSpec);
 
@@ -88,56 +89,7 @@ export async function createEditor(container: HTMLElement, appOverride?: any): P
   //   const featureStudioCode = await studioEvents.build();
   //   console.log(featureStudioCode);
   // }, 10000)
-  return {
-    studioEvents,
-    serializeGraph,
-    loadGraph,
-    undo,
-    redo,
-    reportBuildError,
-    clearNodeErrors,
-    sanitizeGraph,
-    getNodeOrder: () => nodeOrder.getOrder(),
-    fitView,
-    deleteSelectedNodes,
-    copySelection,
-    pasteClipboard,
-    createFrameFromSelection,
-    toggleFrameCollapsed,
-    toggleGroupEdit,
-    exitGroupTo,
-    canToggleGroupEdit,
-    toggleMuteSelected,
-    listGroupDefinitions,
-    addGroupInstance,
-    createGroupFromSelection,
-    getGroupBoundaryState,
-    isGroupBoundaryNode,
-    addGroupBoundarySocket,
-    addGroupBoundarySocketAny,
-    updateGroupBoundarySocket,
-    removeGroupBoundarySocket,
-    setGroupBoundaryChangedCallback,
-    isDefineFeatureNode,
-    getDefineFeatureState,
-    setDefineFeatureName,
-    addDefineFeatureParameter,
-    updateDefineFeatureParameter,
-    removeDefineFeatureParameter,
-    applyPreferences,
-    addNodeFromCatalog,
-    addArrayNode,
-    addMathExpressionNode,
-    addUtilityNode,
-    debugSources,
-    destroy: () => area.destroy(),
-    selectNode: async (nodeId: string) => {
-      // The dev editor's sample graph has no design-check surface to locate
-      // from; this satisfies the EditorControls contract without pretending to
-      // select anything.
-      console.warn(`devEditor: selectNode(${nodeId}) is a no-op`);
-    },
-  };
+  return assembleEditorControls(base, 'devEditor');
 
   // const aType = 'Mirror';
   // const bType = 'Something';

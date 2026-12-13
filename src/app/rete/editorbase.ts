@@ -188,7 +188,7 @@ export type EditorControls = {
     destroy: () => void
 }
 
-type EditorBaseInfo = {
+export type EditorBaseInfo = {
     editor: NodeEditor<Schemes>,
     area: AreaPlugin<Schemes, AreaExtra>,
     connection: ConnectionSnappingPlugin<Schemes, AreaExtra>,
@@ -286,6 +286,34 @@ type EditorBaseInfo = {
      * non-frame node, and one selection per output socket.
      */
     debugSources: () => { nodes: DebugNodeSource[]; selections: DebugSelection[] }
+}
+
+/**
+ * Assemble the public EditorControls from an editorBase result (#98 item 3):
+ * both entries (editor.ts/devEditor.ts) previously hand-copied the same
+ * ~35-field return object. Internals (editor/area/connection/nodeOrder/
+ * snap+accumulate modifiers) are withheld; getNodeOrder/destroy/selectNode
+ * are derived here. selectNode stays a labelled no-op (#30) — neither
+ * entry's sample graph exposes a host selection API yet.
+ */
+export function assembleEditorControls(base: EditorBaseInfo, sourceLabel: string): EditorControls {
+    const {
+        editor: _editor,
+        area: _area,
+        connection: _connection,
+        nodeOrder,
+        snapModifier: _snapModifier,
+        accumulateModifier: _accumulateModifier,
+        ...controls
+    } = base;
+    return {
+        ...controls,
+        getNodeOrder: () => nodeOrder.getOrder(),
+        destroy: () => base.area.destroy(),
+        selectNode: async (nodeId: string): Promise<void> => {
+            console.warn(`${sourceLabel}: selectNode(${nodeId}) is a no-op`);
+        },
+    };
 }
 
 export async function editorBase(container: HTMLElement, appOverride?: any): Promise<EditorBaseInfo> {

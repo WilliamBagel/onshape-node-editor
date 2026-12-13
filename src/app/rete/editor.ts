@@ -1,7 +1,7 @@
 import { ClassicPreset } from 'rete';
 
 import { inject } from 'vue';
-import { editorBase } from './editorbase';
+import { assembleEditorControls, editorBase } from './editorbase';
 import { OutputFeatureNode } from './nodes/outputfeaturenode';
 import { DefineFeatureNode } from './nodes/definefeaturenode';
 
@@ -13,7 +13,8 @@ export async function createEditor(container: HTMLElement, appOverride?: any) {
     console.error('app could not be found');
   }
 
-  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, undo, redo, reportBuildError, clearNodeErrors, sanitizeGraph, debugSources } = await editorBase(container, app);
+  const base = await editorBase(container, app);
+  const { editor, area, fitView, sanitizeGraph, addNodeFromCatalog } = base;
 
   // #8: default graph nodes come from the catalog (#7) via the factory —
   // no inline spec literals. A value function and a statement feature.
@@ -106,56 +107,6 @@ export async function createEditor(container: HTMLElement, appOverride?: any) {
   // }, 10000)
 
   // await editor.addConnection(new Connection(a, 'a', a.inputs['a'].socket.name, b, 'a', b.inputs['a'].socket.name, new StyleSettings()));
-  return {
-    studioEvents,
-    serializeGraph,
-    loadGraph,
-    undo,
-    redo,
-    reportBuildError,
-    clearNodeErrors,
-    sanitizeGraph,
-    getNodeOrder: () => nodeOrder.getOrder(),
-    fitView,
-    deleteSelectedNodes,
-    copySelection,
-    pasteClipboard,
-    createFrameFromSelection,
-    toggleFrameCollapsed,
-    toggleGroupEdit,
-    exitGroupTo,
-    canToggleGroupEdit,
-    toggleMuteSelected,
-    listGroupDefinitions,
-    addGroupInstance,
-    createGroupFromSelection,
-    getGroupBoundaryState,
-    isGroupBoundaryNode,
-    addGroupBoundarySocket,
-    addGroupBoundarySocketAny,
-    updateGroupBoundarySocket,
-    removeGroupBoundarySocket,
-    setGroupBoundaryChangedCallback,
-    isDefineFeatureNode,
-    getDefineFeatureState,
-    setDefineFeatureName,
-    addDefineFeatureParameter,
-    updateDefineFeatureParameter,
-    removeDefineFeatureParameter,
-    applyPreferences,
-    addNodeFromCatalog,
-    addArrayNode,
-    addMathExpressionNode,
-    addUtilityNode,
-    debugSources,
-    destroy: () => area.destroy(),
-    selectNode: async (nodeId: string) => {
-      // #30: the standard editor's sample graph does not expose a selection API
-      // to the host yet; this satisfies the EditorControls contract so the
-      // design-check "Locate" action compiles. Selecting in the real editor is
-      // tracked separately (see #30 follow-up).
-      console.warn(`editor: selectNode(${nodeId}) is a no-op`);
-    },
-  };
+  return assembleEditorControls(base, 'editor');
 }
 
