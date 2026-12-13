@@ -111,3 +111,38 @@ describe("DefineFeatureNode precondition compliance forms", () => {
     expect(fs).not.toContain("export const 3");
   });
 });
+
+
+describe("DefineFeatureNode.updateParameter enum/default editing", () => {
+    it("updateParameter sets enumName + default; emission declares the enum and Default annotation", () => {
+        const n = node([
+            { annotation: { type: "Name", value: "mode" }, btType: "BTParameterSpecEnum-171" },
+        ]);
+        const key = undefined;
+        const socketKey = n.parameterKeys()[0];
+        expect(socketKey.startsWith("definition.")).toBe(true);
+        expect(n.getPreconditions()[0].enumName).toBeUndefined();
+        expect(n.updateParameter(socketKey, { enumName: "EntityType", defaultValue: "EDGE" })).toBe(true);
+        const state = n.getDefineFeatureState();
+        expect(state.parameters[0].enumName).toBe("EntityType");
+        expect(state.parameters[0].defaultValue).toBe("EDGE");
+        const fs = n.getFeaturescript({});
+        expect(fs).toContain(`${socketKey} is EntityType;`);
+        expect(fs).toContain('annotation{"Default" : EntityType.EDGE}');
+        // Clearing with empty strings removes both.
+        expect(n.updateParameter(socketKey, { enumName: "", defaultValue: "" })).toBe(true);
+        expect(n.getDefineFeatureState().parameters[0].enumName).toBeUndefined();
+        expect(n.getDefineFeatureState().parameters[0].defaultValue).toBeUndefined();
+        void key;
+    });
+
+    it("boolean defaultValue patch stores a real boolean", () => {
+        const n = node([
+            { annotation: { type: "Name", value: "flag" }, btType: "BTParameterSpecBoolean-170" },
+        ]);
+        const socketKey = n.parameterKeys()[0];
+        expect(n.updateParameter(socketKey, { defaultValue: "true" })).toBe(true);
+        expect(n.getPreconditions()[0].defaultValue).toBe(true);
+        expect(n.getFeaturescript({})).toContain('annotation{"Default" : true}');
+    });
+});

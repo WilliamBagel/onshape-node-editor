@@ -25,13 +25,15 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update-name', name: string): void
   (e: 'add', payload: { name: string; valueType: string }): void
-  (e: 'update-param', payload: { socketKey: string; patch: { name?: string; valueType?: string } }): void
+  (e: 'update-param', payload: { socketKey: string; patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string } }): void
   (e: 'remove-param', payload: { socketKey: string }): void
   (e: 'close'): void
 }>()
 
 const nameDraft = ref('')
 const paramDrafts = ref<Record<string, string>>({})
+const enumDrafts = ref<Record<string, string>>({})
+const defaultDrafts = ref<Record<string, string>>({})
 const newParamName = ref('')
 const newParamType = ref('string')
 
@@ -40,6 +42,8 @@ function syncDrafts(): void {
   nameDraft.value = props.state.featureName
   for (const param of props.state.parameters) {
     paramDrafts.value[param.socketKey] = param.name
+    enumDrafts.value[param.socketKey] = param.enumName ?? ''
+    defaultDrafts.value[param.socketKey] = param.defaultValue ?? ''
   }
 }
 
@@ -72,6 +76,20 @@ function addParameter(): void {
   if (name === '') return
   emit('add', { name, valueType: newParamType.value })
   newParamName.value = ''
+}
+
+function onEnumBlur(socketKey: string, current: string | undefined): void {
+  const next = (enumDrafts.value[socketKey] ?? '').trim()
+  if (next !== (current ?? '')) {
+    emit('update-param', { socketKey, patch: { enumName: next } })
+  }
+}
+
+function onDefaultBlur(socketKey: string, current: string | undefined): void {
+  const next = (defaultDrafts.value[socketKey] ?? '').trim()
+  if (next !== (current ?? '')) {
+    emit('update-param', { socketKey, patch: { defaultValue: next } })
+  }
 }
 
 function removeParameter(socketKey: string): void {
@@ -163,6 +181,40 @@ function removeParameter(socketKey: string): void {
           <SvgIcon href="#svg-icon-close-x" :size="12" :aria-label="`Remove parameter ${param.name}`" />
         </button>
         <span class="source-label" :title="param.socketKey">{{ param.socketKey }}</span>
+        <div v-if="param.valueType === 'Enum'" class="enum-row">
+          <input
+            v-model="enumDrafts[param.socketKey]"
+            class="name-input"
+            type="text"
+            placeholder="Enum type, e.g. EntityType"
+            :aria-label="`Enum type name for parameter ${param.name}`"
+            data-testid="feature-param-enum-type"
+            @blur="onEnumBlur(param.socketKey, param.enumName)"
+            @keydown.enter.prevent="commitOnEnter"
+          />
+          <input
+            v-model="defaultDrafts[param.socketKey]"
+            class="name-input"
+            type="text"
+            placeholder="Default member, e.g. BODY"
+            :aria-label="`Default enum member for parameter ${param.name}`"
+            data-testid="feature-param-enum-default"
+            @blur="onDefaultBlur(param.socketKey, param.defaultValue)"
+            @keydown.enter.prevent="commitOnEnter"
+          />
+        </div>
+        <div v-else-if="param.valueType === 'boolean' || param.valueType === 'string'" class="enum-row">
+          <input
+            v-model="defaultDrafts[param.socketKey]"
+            class="name-input"
+            type="text"
+            :placeholder="param.valueType === 'boolean' ? 'Default (true/false)' : 'Default text'"
+            :aria-label="`Default value for parameter ${param.name}`"
+            data-testid="feature-param-default"
+            @blur="onDefaultBlur(param.socketKey, param.defaultValue)"
+            @keydown.enter.prevent="commitOnEnter"
+          />
+        </div>
       </div>
       <div class="add-row">
         <input
@@ -281,6 +333,13 @@ function removeParameter(socketKey: string): void {
   align-items: center;
   padding: 8px 0;
   border-top: 1px solid var(--border-subtle);
+}
+
+.enum-row {
+  display: flex;
+  gap: 6px;
+  flex-basis: 100%;
+  padding-left: 2px;
 }
 
 .add-row {

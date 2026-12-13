@@ -55,6 +55,10 @@ export interface DefineFeatureParameterState {
     name: string;
     valueType: string;
     btType: string;
+    /** Concrete enum type name (Enum parameters only); undefined when unset. */
+    enumName?: string;
+    /** "Default" annotation value as panel text (boolean renders true/false). */
+    defaultValue?: string;
 }
 
 export interface DefineFeatureState {
@@ -173,6 +177,8 @@ export class DefineFeatureNode extends OnshapeNode {
                 name: precondition.annotation.value,
                 valueType: btTypeToValueType(precondition.btType),
                 btType: precondition.btType,
+                enumName: precondition.enumName,
+                defaultValue: precondition.defaultValue === undefined ? undefined : String(precondition.defaultValue),
             })),
         };
     }
@@ -227,7 +233,7 @@ export class DefineFeatureNode extends OnshapeNode {
     }
 
     /** Rename/retype the parameter currently exposed as `socketKey`. */
-    updateParameter(socketKey: string, patch: { name?: string; valueType?: string }): boolean {
+    updateParameter(socketKey: string, patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string }): boolean {
         const index = this.parameterKeys().indexOf(socketKey);
         if (index < 0) return false;
         const precondition = this.preconditions[index];
@@ -236,6 +242,24 @@ export class DefineFeatureNode extends OnshapeNode {
         }
         if (patch.valueType != null) {
             precondition.btType = valueTypeToBtType(patch.valueType);
+        }
+        if (patch.enumName != null) {
+            const enumName = patch.enumName.trim();
+            if (enumName === "") {
+                delete precondition.enumName;
+            } else {
+                precondition.enumName = enumName;
+            }
+        }
+        if (patch.defaultValue != null) {
+            const defaultValue = patch.defaultValue.trim();
+            if (defaultValue === "") {
+                delete precondition.defaultValue;
+            } else if (precondition.btType === 'BTParameterSpecBoolean-170') {
+                precondition.defaultValue = defaultValue === 'true';
+            } else {
+                precondition.defaultValue = defaultValue;
+            }
         }
         this.rebuildOutputs();
         return true;
