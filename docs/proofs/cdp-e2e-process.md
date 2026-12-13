@@ -132,3 +132,26 @@ Studio) was driven end-to-end and verified three ways:
    filename in the iframe matches the live site's current asset.
 4. **Do not touch the Feature Studio tab between Upload and Run** (Ace
    draft auto-commit race); wait ~90s for the server build, then Run.
+
+## Panel-init wedge (2026-12-12 drives)
+
+Symptom: the extension panel renders fully (Run/Build/Upload, graph
+area) but `window.controls` is never assigned — `editor_ready` stays
+`undefined|-1` indefinitely, with no console exception and no pending
+network. It happens on deployed bundles too (not injector-specific),
+most often after synthetic (JS `.click()`) panel opens or on a
+backgrounded/occluded tab; consistent with an init step awaiting a
+frame/visibility signal. Recovery that worked in drives 27/28:
+top-level `Page.reload` (fresh document), reopen, `Page.bringToFront`.
+`wait_for_editor` now performs the bring-to-front + focus-emulation
+steps on both targets every poll cycle. If a drive still wedges, reload
+the tab once and reopen — do not keep toggling the same iframe.
+
+## Local bundle injection (2026-12-13)
+
+`qa/cdp/inject_local_bundle.py` serves a local `pnpm run build:app`
+dist for the deployed extension URLs via CDP Fetch interception
+(browser auto-attach, both sessions), so live iteration needs no
+GitHub Actions deploy. Proven: local HTML served and the app boots
+local code. Asset responses may be cache-served (no-store mitigates);
+kill the injector to return to deployed builds.

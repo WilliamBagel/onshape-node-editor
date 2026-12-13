@@ -120,17 +120,43 @@ def editor_ready(client: CDPClient) -> str:
         return "unavailable"
 
 
-def wait_for_editor(port: int = 9224, timeout_s: float = 120.0, poll_s: float = 4.0) -> dict:
-    """Poll until the editor iframe target exists and reports ready."""
+def wait_for_editor(port: int = 9224, timeout_s: float = 120.0, poll_s: float = 4.0, document_url_contains: str | None = None) -> dict:
+    """Poll until the editor iframe target exists and reports ready.
+
+    Wedge recovery (drives 2026-12-12): the panel UI can render while app
+    init stalls before `window.controls` is assigned (``undefined|-1``
+    forever) when the tab/frame is backgrounded — consistent with an
+    init step awaiting a frame/visibility signal. Bringing the top page
+    AND the iframe target to the front and enabling focus emulation each
+    poll cycle resumes that path in the drives that recovered; harmless
+    no-ops when the editor is merely still loading.
+    """
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         target = find_editor_iframe(port)
         if target is not None:
             try:
                 with CDPClient(target["webSocketDebuggerUrl"]) as client:
+                    for method, params in (
+                        ("Page.bringToFront", {}),
+                        ("Emulation.setFocusEmulationEnabled", {"enabled": True}),
+                    ):
+                        try:
+                            client.call(method, params)
+                        except Exception:
+                            pass
                     ready = editor_ready(client)
                 if ready.startswith("object|") and not ready.endswith("|-1"):
                     return target
+            except Exception:
+                pass
+            # Also foreground the top-level page: an occluded Onshape tab
+            # starves the iframe's animation frames the same way.
+            try:
+                top = find_page(port, document_url_contains or "cad.onshape.com/documents/")
+                if top is not None:
+                    with CDPClient(top["webSocketDebuggerUrl"]) as top_client:
+                        top_client.call("Page.bringToFront", {})
             except Exception:
                 pass
         time.sleep(poll_s)
