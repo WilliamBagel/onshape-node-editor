@@ -40,6 +40,42 @@ describe("FeatureConfigPanel", () => {
     wrapper.unmount();
   });
 
+  it("enum parameters expose enum type + default member inputs that emit patches", async () => {
+    const state = {
+      nodeId: "define-1",
+      featureName: "F",
+      parameters: [
+        { socketKey: "definition.mode", name: "mode", valueType: "Enum", btType: "BTParameterSpecEnum-171" },
+        { socketKey: "definition.flag", name: "flag", valueType: "boolean", btType: "BTParameterSpecBoolean-170" },
+      ],
+    };
+    const wrapper = mountPanel(state as never);
+    const enumType = wrapper.find('[data-testid="feature-param-enum-type"]');
+    expect(enumType.exists()).toBe(true);
+    await enumType.setValue("EntityType");
+    await enumType.trigger("blur");
+    expect(wrapper.emitted("update-param")?.[0][0]).toEqual({
+      socketKey: "definition.mode",
+      patch: { enumName: "EntityType" },
+    });
+    const enumDefault = wrapper.find('[data-testid="feature-param-enum-default"]');
+    await enumDefault.setValue("EDGE");
+    await enumDefault.trigger("blur");
+    expect(wrapper.emitted("update-param")?.[1][0]).toEqual({
+      socketKey: "definition.mode",
+      patch: { defaultValue: "EDGE" },
+    });
+    const boolDefault = wrapper.find('[data-testid="feature-param-default"]');
+    expect(boolDefault.exists()).toBe(true);
+    await boolDefault.setValue("true");
+    await boolDefault.trigger("blur");
+    expect(wrapper.emitted("update-param")?.[2][0]).toEqual({
+      socketKey: "definition.flag",
+      patch: { defaultValue: "true" },
+    });
+    wrapper.unmount();
+  });
+
   it("has no member-socket dropdown and no browser dialogs", () => {
     const wrapper = mountPanel();
     expect(wrapper.findAll("select")).toHaveLength(0);

@@ -733,7 +733,7 @@ export default defineComponent({
       this.refreshFeatureState();
     },
     /** Feature config: rename/retype a parameter, then refresh. */
-    async onFeatureParamUpdate(payload: { socketKey: string; patch: { name?: string; valueType?: string } }) {
+    async onFeatureParamUpdate(payload: { socketKey: string; patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string } }) {
       await this.controls?.updateDefineFeatureParameter(payload.socketKey, payload.patch, this.selectedDefineFeatureId ?? undefined);
       this.refreshFeatureState();
     },

@@ -159,7 +159,7 @@ export type EditorControls = {
     /** Add a feature parameter; rebuilds the `definition.*` output sockets. */
     addDefineFeatureParameter: (name: string, valueType: string, nodeId?: string) => Promise<boolean>
     /** Rename/retype one feature parameter by its output socket key. */
-    updateDefineFeatureParameter: (socketKey: string, patch: { name?: string; valueType?: string }, nodeId?: string) => Promise<boolean>
+    updateDefineFeatureParameter: (socketKey: string, patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string }, nodeId?: string) => Promise<boolean>
     /** Remove one feature parameter by its output socket key. */
     removeDefineFeatureParameter: (socketKey: string, nodeId?: string) => Promise<boolean>
     /** #36: apply live canvas preferences (grid visibility) without a reload. */
@@ -1795,7 +1795,7 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
 
     const updateDefineFeatureParameter = async (
         socketKey: string,
-        patch: { name?: string; valueType?: string },
+        patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string },
         nodeId?: string,
     ): Promise<boolean> => {
         const node = resolveDefineNode(nodeId);
