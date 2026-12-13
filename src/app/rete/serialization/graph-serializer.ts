@@ -120,6 +120,7 @@ const SUPPORTED_KINDS: SerializedNodeKind[] = [
     "bounded-for",
     "math-expression",
     "group-instance",
+    "auto-input",
 ];
 
 /**

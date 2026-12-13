@@ -189,6 +189,24 @@ try {
         `${afterDelete} -> ${afterBackspace}`);
     await shot('03-delete-backspace');
 
+    // ── 3b. Undo/redo restore structural changes (usability P0 #1) ─────────
+    await reload();
+    const undoStart = await nodeCount();
+    await selectNode('Chamfer');
+    await page.keyboard.press('Delete');
+    await sleep(500);
+    check('Undo setup: Delete removes the node', (await nodeCount()) === undoStart - 1, `${undoStart} -> ${await nodeCount()}`);
+    await page.keyboard.press('Control+z');
+    await sleep(1200);
+    check('Ctrl+Z undoes the delete', (await nodeCount()) === undoStart, `${await nodeCount()} nodes`);
+    await page.keyboard.press('Control+Shift+Z');
+    await sleep(1200);
+    check('Ctrl+Shift+Z redoes the delete', (await nodeCount()) === undoStart - 1, `${await nodeCount()} nodes`);
+    await page.keyboard.press('Control+y');
+    await sleep(600);
+    check('Ctrl+Y at the newest state is a no-op', (await nodeCount()) === undoStart - 1, `${await nodeCount()} nodes`);
+    await shot('03b-undo-redo');
+
     // ── 4. Key repeat must not run a command twice ──────────────────────────
     await reload();
     await selectNode('Chamfer');

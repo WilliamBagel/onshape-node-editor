@@ -10,7 +10,7 @@ const socket = new ClassicPreset.Socket('socket');
 
 export async function createEditor(container: HTMLElement): Promise<EditorControls> {
 
-  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, sanitizeGraph, debugSources } = await editorBase(container);
+  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, undo, redo, sanitizeGraph, debugSources } = await editorBase(container);
 
   const chamferNode = new CustomFeatureNode(ChamferFeatureSpec);
 
@@ -92,6 +92,8 @@ export async function createEditor(container: HTMLElement): Promise<EditorContro
     studioEvents,
     serializeGraph,
     loadGraph,
+    undo,
+    redo,
     sanitizeGraph,
     getNodeOrder: () => nodeOrder.getOrder(),
     fitView,
@@ -181,7 +183,7 @@ var ChamferFeatureSpec: any = {
   "languageVersion": 2770,
   "linkedLocationName": "",
   "manipulatorChangeFunction": "",
-  "namespace": "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
+  "namespace": "ea5d3db4d00b3d181337da883::mfecbf32da6e09f3cb8af975f",
   "parameters": [
     {
       "btType": "BTParameterSpecQuery-174",
@@ -274,7 +276,7 @@ var ChamferFeatureSpec: any = {
         "nodeId": "MapCzX7j3x0G3xp8k",
         "parameterId": "chamferMethod",
         "enumName": "ChamferMethod",
-        "namespace": "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
+        "namespace": "ea5d3db4d00b3d181337da883::mfecbf32da6e09f3cb8af975f",
         "value": "FACE_OFFSET"
       },
       "iconUri": "",
@@ -288,7 +290,7 @@ var ChamferFeatureSpec: any = {
       ],
       "enumName": "ChamferMethod",
       "enumValueToVisibilityCondition": {},
-      "namespace": "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
+      "namespace": "ea5d3db4d00b3d181337da883::mfecbf32da6e09f3cb8af975f",
       "optionIconUris": [
         "",
         ""
@@ -310,7 +312,7 @@ var ChamferFeatureSpec: any = {
         "nodeId": "MXGDXC8H9xE1D8GTm",
         "parameterId": "chamferType",
         "enumName": "ChamferType",
-        "namespace": "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
+        "namespace": "ea5d3db4d00b3d181337da883::mfecbf32da6e09f3cb8af975f",
         "value": "EQUAL_OFFSETS"
       },
       "iconUri": "",
@@ -327,7 +329,7 @@ var ChamferFeatureSpec: any = {
       },
       "enumName": "ChamferType",
       "enumValueToVisibilityCondition": {},
-      "namespace": "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
+      "namespace": "ea5d3db4d00b3d181337da883::mfecbf32da6e09f3cb8af975f",
       "optionIconUris": [
         "",
         "",

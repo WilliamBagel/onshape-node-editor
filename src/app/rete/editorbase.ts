@@ -96,6 +96,9 @@ export type EditorControls = {
      * cannot be loaded.
      */
     loadGraph: (reteJSON: string, resolveSpec: SpecResolver) => Promise<{ nodes: number; warnings: string[] }>
+    /** Snapshot history (usability P0 #1): revert/reapply the last structural graph change. */
+    undo: () => Promise<boolean>
+    redo: () => Promise<boolean>
     /**
      * Prune genuinely invalid/orphaned nodes (transient group boundary cards
      * outside group editing, duplicate ids, unresolved feature specs, nodes
@@ -259,6 +262,9 @@ type EditorBaseInfo = {
     serializeGraph: () => string
     /** #6: replace the editor's contents with a stored graph. */
     loadGraph: (reteJSON: string, resolveSpec: SpecResolver) => Promise<{ nodes: number; warnings: string[] }>
+    /** Snapshot history (usability P0 #1): revert/reapply the last structural graph change. */
+    undo: () => Promise<boolean>
+    redo: () => Promise<boolean>
     /**
      * Prune genuinely invalid/orphaned nodes (transient group boundary cards
      * outside group editing, duplicate ids, unresolved feature specs, nodes
@@ -1025,6 +1031,7 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         // Default to the cached spec resolver so headless/console callers
         // (QA harnesses, DevTools) can load a serialized graph without
         // threading a resolver through — the host Open flow passes its own.
+        lastLoadResolver = resolveSpec ?? cachedSpecResolver;
         const resolveReference = (resolveSpec as (SpecResolver & {
             referenceFor?: (ref: FeatureSpecReference) => FeatureSpecReference | undefined;
         }) | undefined)?.referenceFor;
@@ -1109,11 +1116,92 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                 (p) => `Pruned invalid node "${p.type}" (id "${p.nodeId}") on load: ${p.reason}`,
             ),
         ];
+        if (!historyApplying) {
+            resetHistory();
+        }
         return {
             nodes: graph.nodes.filter((node) => !(node instanceof FrameNode)).length - sanitizeReport.pruned.length,
             warnings,
         };
     };
+
+    // Snapshot history (usability plan P0 #1, 2026-12-13): structural
+    // mutations (node/connection created/removed) record serialized
+    // snapshots; undo/redo restore through the same loadGraph path.
+    // Position-only changes are not recorded (a drag would flood the
+    // stack) — undo restores the last structural snapshot wholesale.
+    const HISTORY_LIMIT = 100;
+    let historySnapshots: string[] = [];
+    let historyIndex = -1;
+    let historyApplying = false;
+    // Restores must resolve specs exactly like the last real load did
+    // (the app passes its live per-document resolver chain; the bare
+    // cache resolver misses live-eid microversions — keyboard harness
+    // caught chamfer failing to resolve on undo-restore).
+    let lastLoadResolver: SpecResolver = cachedSpecResolver;
+    let historyRecordPending = false;
+
+    const resetHistory = (): void => {
+        try {
+            historySnapshots = [serializeGraph()];
+            historyIndex = 0;
+        } catch {
+            historySnapshots = [];
+            historyIndex = -1;
+        }
+    };
+
+    const recordHistory = (): void => {
+        if (historyApplying || historyRecordPending) return;
+        historyRecordPending = true;
+        window.setTimeout(() => {
+            historyRecordPending = false;
+            if (historyApplying) return;
+            let snap: string;
+            try {
+                snap = serializeGraph();
+            } catch {
+                return;
+            }
+            if (historySnapshots[historyIndex] === snap) return;
+            historySnapshots.length = historyIndex + 1;
+            historySnapshots.push(snap);
+            if (historySnapshots.length > HISTORY_LIMIT) historySnapshots.shift();
+            historyIndex = historySnapshots.length - 1;
+        }, 0);
+    };
+
+    editor.addPipe((context) => {
+        if (context.type === "nodecreated" || context.type === "noderemoved"
+            || context.type === "connectioncreated" || context.type === "connectionremoved") {
+            recordHistory();
+        }
+        return context;
+    });
+
+    const applyHistorySnapshot = async (snapshot: string): Promise<void> => {
+        historyApplying = true;
+        try {
+            await loadGraph(snapshot, lastLoadResolver);
+        } finally {
+            historyApplying = false;
+        }
+    };
+
+    const undo = async (): Promise<boolean> => {
+        if (historyApplying || historyIndex <= 0) return false;
+        historyIndex--;
+        await applyHistorySnapshot(historySnapshots[historyIndex]);
+        return true;
+    };
+
+    const redo = async (): Promise<boolean> => {
+        if (historyApplying || historyIndex >= historySnapshots.length - 1) return false;
+        historyIndex++;
+        await applyHistorySnapshot(historySnapshots[historyIndex]);
+        return true;
+    };
+
 
     /**
      * Prune genuinely invalid/orphaned nodes from the live editor and log
@@ -1994,6 +2082,8 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         addUtilityNode,
         serializeGraph,
         loadGraph,
+        undo,
+        redo,
         sanitizeGraph,
         studioEvents: { build: buildStudio, describe: describeStudio },
         debugSources,
