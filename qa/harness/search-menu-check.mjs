@@ -27,9 +27,10 @@ const arg = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 
 // The default used to be 'http://localhost:5199/' — wrong host (the other
 // harnesses use 127.0.0.1) and missing the '/onshape-node-editor/' base, so the
 // documented `pnpm qa:search-menus` died on ERR_CONNECTION_REFUSED before any
-// check ran. Port 5199 is owned here as well, so a standalone run boots the
+// check ran. This harness owns dedicated port 5245 (node-chrome keeps 5199;
+// sharing one port made parallel runs collide), so a standalone run boots the
 // worktree's own server instead of demanding one.
-const server = await ensureServer({ port: 5199, label: 'search-menus' });
+const server = await ensureServer({ port: 5245, label: 'search-menus' });
 const URL = arg('url') || process.env.QA_URL || server.url;
 const OUT = path.resolve(arg('out') || 'tmp/qa-runs/search-menus');
 ownOutputDir(OUT);
