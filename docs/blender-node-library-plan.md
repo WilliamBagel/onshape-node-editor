@@ -2,7 +2,16 @@
 
 Status: planned 2026-12-12 (owner-requested). Research inventory produced the
 same day (78 Blender nodes mapped). This document is the implementation plan;
-no code in this plan is implemented yet.
+no code in this plan is implemented yet (verified 2026-12-13: no `bn*`
+wrappers exist in the tree).
+
+Separate track shipped meanwhile (not this plan): Blender-style graph UX —
+magic-number literals for Vector3/number/quantity ports, feature-parameter
+types restricted to what FeatureScript allows, typed define-feature sockets,
+Enter-to-commit panel fields, drag-to-empty-canvas node creation with
+auto-connect, and drag-onto-Define auto-parameterization (deploys
+`02c358c`/`243f8d0`, 2026-12-12/13). The library waves below remain unbuilt;
+natural first step is Wave 1's units-policy decision (Risk 1).
 
 ## Goal
 
