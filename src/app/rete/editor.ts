@@ -87,7 +87,18 @@ export async function createEditor(container: HTMLElement, appOverride?: any) {
   });
   await fitView();
 
-  (window as unknown as any)['editor'] = editor;
+  // #98: window.editor is a dev/harness convenience, not a prod surface.
+  // CDP readiness uses window.controls.serializeGraph instead (qa/cdp).
+  // Only expose the raw editor when explicitly in developer mode.
+  let developerMode: unknown;
+  try {
+    developerMode = inject('developerMode');
+  } catch {
+    developerMode = undefined;
+  }
+  if (developerMode === true) {
+    (window as unknown as any)['editor'] = editor;
+  }
 
   // setTimeout(async () => {
   //   const featureStudioCode = await buildStudio();

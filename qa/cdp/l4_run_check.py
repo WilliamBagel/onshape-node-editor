@@ -35,6 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from brave_cdp import (  # noqa: E402
     CDPClient,
+    graph_node_count,
     CDPError,
     find_page,
     open_extension_panel,
@@ -122,7 +123,7 @@ def main() -> int:
             return finish()
 
     with CDPClient(editor_target["webSocketDebuggerUrl"]) as ed:
-        nodes_before = ed.evaluate("window.editor ? window.editor.getNodes().length : -1")
+        nodes_before = graph_node_count(ed)
         print(f"editor nodes before: {nodes_before}")
         dump(ed, "01-before")
 
@@ -143,7 +144,7 @@ def main() -> int:
             loaded = False
             while time.time() < deadline:
                 try:
-                    if ed.evaluate("window.editor.getNodes().length") == expected:
+                    if graph_node_count(ed) == expected:
                         loaded = True
                         break
                 except CDPError:

@@ -110,12 +110,28 @@ class CDPClient:
             )
 
 
+def graph_node_count(client: CDPClient) -> int:
+    """Node count via the supported controls surface (serializeGraph).
+
+    Deliberately NOT window.editor: #98 item 2 gates that global behind
+    developerMode in the prod entry. serializeGraph() returns the graph
+    JSON string; -1 when controls are absent/unready.
+    """
+    try:
+        return int(client.evaluate(
+            "(() => { if (!window.controls) return -1; "
+            "const g = window.controls.serializeGraph(); "
+            "const o = typeof g === 'string' ? JSON.parse(g) : g; "
+            "return (o && o.nodes) ? o.nodes.length : -1; })()"
+        ))
+    except (CDPError, ValueError, TypeError):
+        return -1
+
+
 def editor_ready(client: CDPClient) -> str:
     """Readiness probe: ``object|<nodeCount>`` once the editor is live."""
     try:
-        return str(client.evaluate(
-            "typeof window.controls + '|' + (window.editor ? window.editor.getNodes().length : -1)"
-        ))
+        return str(client.evaluate("typeof window.controls")) + "|" + str(graph_node_count(client))
     except CDPError:
         return "unavailable"
 
