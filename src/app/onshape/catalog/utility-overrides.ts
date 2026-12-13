@@ -250,8 +250,9 @@ const BN_SCALAR_OVERRIDES: Record<string, UtilityOverride> = Object.fromEntries(
 // Blender-parity vector helpers (Wave 1 vector set, 2026-12-13): pure-FS
 // `bn*` Vector functions over std dot/cross/sqrt/sin/cos + vector
 // arithmetic. Normals/axes are caller-normalized, matching Blender's
-// contracts. transformPoint/transformDirection deferred: their std names
-// live in transforms.fs, not yet fetched/verified.
+// contracts. bnTransformPoint/Direction added after fetching transform.fs:
+// std applies transforms via the `Transform * Vector` operator (point =
+// translation + linear*v); direction is linear-only via t.linear * v.
 // ---------------------------------------------------------------------------
 
 interface BnVectorSpec {
@@ -304,6 +305,21 @@ const BN_VECTORS: BnVectorSpec[] = [
         template: "bnVectorRefract({incident}, {normal}, {eta})",
         source: bnFnV("bnVectorRefract", "incident is Vector, normal is Vector, eta is number", "Vector",
             "var d = dot(incident, normal);\nvar k = 1 - eta * eta * (1 - d * d);\nreturn k < 0 ? vector(0, 0, 0) : incident * eta + normal * (eta * d - sqrt(k));"),
+    },
+    {
+        id: "bnTransformPoint",
+        tooltip: "Blender Vector Math > Transform Point. Std Transform*Vector operator (translation + linear*point); template, no helper.",
+        inputs: [vec("point", "Point vector."), port("transform", "Transform", "Transform to apply.", "identityTransform()")],
+        outputs: bnVectorOut,
+        template: "{transform} * {point}",
+    },
+    {
+        id: "bnTransformDirection",
+        tooltip: "Blender Vector Math > Transform Direction. Generated helper bnTransformDirection (linear part only, no translation).",
+        inputs: [vec("direction", "Direction vector."), port("transform", "Transform", "Transform to apply.", "identityTransform()")],
+        outputs: bnVectorOut,
+        template: "bnTransformDirection({direction}, {transform})",
+        source: bnFnV("bnTransformDirection", "direction is Vector, t is Transform", "Vector", "return t.linear * direction;"),
     },
     {
         id: "bnRotateVector",
