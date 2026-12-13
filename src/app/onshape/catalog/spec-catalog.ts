@@ -181,6 +181,20 @@ export function buildCatalog(library: RawLibrary, classification: RawClassificat
     // the real library only.
     const isRealLibrary = seen.has('opPattern::');
     if (isRealLibrary) {
+        // Pattern features (2026-12-13, usability plan #13): linearPattern /
+        // circularPattern / curvePattern / mirror scrape (derivedMirror has no library entry)
+        // with an untyped `instanceFunction` port (a function-typed pattern
+        // parameter the scrape cannot type), which fails the `typed` gate
+        // and hid them from the palette entirely. The factory resolves
+        // their real specs from the cache (statement path), so placement
+        // is safe; unwired `instanceFunction` is omitted from the emitted
+        // definition map (proven by qa/fixtures/pattern-graph.json).
+        const PATTERN_FEATURES = new Set(['linearPattern', 'circularPattern', 'curvePattern', 'mirror']);
+        for (const entry of entries) {
+            if (PATTERN_FEATURES.has(entry.name)) {
+                entry.nodeable = true;
+            }
+        }
         for (const entry of entries) {
             const override = UTILITY_OVERRIDES[entry.key];
             if (override != null) {
