@@ -287,7 +287,14 @@ export class DefineFeatureNode extends OnshapeNode {
         const keys = this.parameterKeys();
         this.preconditions.forEach((precondition, index) => {
             preconditionString += `\tannotation{"${precondition.annotation.type}": "${precondition.annotation.value}"}\n`
-            preconditionString += `\t${keys[index]} is ${btTypeToFeaturescriptType(precondition.btType)};\n`
+            // Precondition declarations create feature PARAMETERS, and
+            // parameter creation rejects the ValueWithUnits alias
+            // ("Cannot create parameter for non-enum user type
+            // ValueWithUnits", live FS diagnostics 2026-12-12): quantity
+            // parameters are declared `Quantity` (skill skeleton); the
+            // ValueWithUnits value type is unchanged everywhere else.
+            const fsType = btTypeToFeaturescriptType(precondition.btType);
+            preconditionString += `\t${keys[index]} is ${fsType === 'ValueWithUnits' ? 'Quantity' : fsType};\n`
         });
 
         preconditionString += '}';
