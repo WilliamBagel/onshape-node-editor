@@ -243,6 +243,36 @@ const defineParams = () => page.evaluate(() => window.controls.getDefineFeatureS
     }
 }
 
+// --- Case 5: drag-over highlighting (usability plan P0 #3) ------------------
+{
+    await page.evaluate((text) => window.controls.loadGraph(text), fixtureText);
+    await sleep(1200);
+    const from = await socketCenter('qcreatedby', 'output', 'return');
+    const to = await nodeCenter('define');
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    await sleep(300);
+    const highlighted = await page.evaluate((title) => {
+        const el = [...document.querySelectorAll('.node')]
+            .find((n) => (n.textContent ?? '').startsWith(title));
+        return el?.classList.contains('drag-drop-valid') ?? false;
+    }, ids.titles.define);
+    check('5: Define node ringed mid-drag (valid drop target)', highlighted);
+    await page.mouse.move(to.x + 320, to.y + 260, { steps: 8 });
+    await sleep(300);
+    const cleared = await page.evaluate((title) => {
+        const el = [...document.querySelectorAll('.node')]
+            .find((n) => (n.textContent ?? '').startsWith(title));
+        return el?.classList.contains('drag-drop-valid') ?? false;
+    }, ids.titles.define);
+    check('5: highlight cleared over empty canvas', cleared === false);
+    await page.mouse.up();
+    await sleep(800);
+    await page.keyboard.press('Escape').catch(() => {});
+    await sleep(300);
+}
+
 check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 
 console.log(`\n${failures.length === 0 ? 'ALL PASS' : `${failures.length} FAILURE(S)`} — report: ${OUT}report.json`);
