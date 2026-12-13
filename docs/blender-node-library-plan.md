@@ -162,6 +162,18 @@ generate the expected calls and the stubbed upload accepts the contents.
 1. Units: Blender math is unitless; FS ValueWithUnits is unit-checked for
    trig/sqrt/lengths. Decide unitless-number sockets with casts at op
    boundaries vs forced mm/deg literals — affects every Wave-1 signature.
+   **Resolved 2026-12-13 (reversible default):** unitless `number` sockets
+   for invented scalar wrappers (`bnPow`, `bnMod*`, `bnLerp`, smoothstep,
+   hash, …) — they are pure number functions with no FS unit semantics, and
+   forcing mm/deg literals onto them would fight every Blender graph this
+   library exists to translate. Quantity typing stays only where the std
+   signature is already quantity-based (the mathexpr overload precedent:
+   1-arg unitless + 2-arg quantity-preserving floor/ceil/round/sqrt), so a
+   length feeding `sqrt` keeps its unit through the overload while a bare
+   number uses the unitless arm. Angle inputs (rotate/euler) follow the std:
+   rotations take `ValueWithUnits` in degrees at the op boundary, scalars
+   stay unitless. Revisit only if a live probe shows a std op rejecting a
+   unitless value the overloads promised to accept.
 2. Euler order (Blender XYZ) and quaternion convention (w,x,y,z) must be
    probed against rotationMatrix3d composition, not assumed.
 3. Bit Math needs FS integer bitwise ops — existence unverified.
