@@ -208,6 +208,9 @@ export default defineComponent({
   },
   async mounted() {
     window.addEventListener('keydown', this.onShortcutKeydown);
+    // Drag gestures (rete/drag-create) surface outcomes through a window
+    // event; route them into the same log the toolbar actions use.
+    window.addEventListener('onshape-node-editor:message', this.onDragGestureMessage);
     // #91: keep the shortcut chips live. The store notifies on every persisted
     // change (rebind, reset, reset-all), so the bottom bar and palette re-render
     // with the new key instead of the one they were first rendered with.
@@ -252,12 +255,20 @@ export default defineComponent({
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onShortcutKeydown);
+    window.removeEventListener('onshape-node-editor:message', this.onDragGestureMessage);
     this.settingsUnsubscribe?.();
     this.settingsUnsubscribe = null;
     this.docHelpUnsubscribe?.();
     this.docHelpUnsubscribe = null;
   },
   methods: {
+    onDragGestureMessage(event: Event): void {
+      const detail = (event as CustomEvent<{ message?: string; severity?: LogSeverity }>).detail;
+      const host = this.featureStudioHost();
+      if (detail?.message && host != null) {
+        host.reportMessage(detail.message, detail.severity ?? 'warning', 'drag');
+      }
+    },
     /** The injected `App` instance (see the `inject: { app }` option above). */
     featureStudioHost(): FeatureStudioHost | null {
       return ((this as unknown as { app?: FeatureStudioHost | null }).app) ?? null;

@@ -5,6 +5,9 @@ import { VuePlugin, Presets as VuePresets } from "rete-vue-plugin";
 import { addCustomBackground } from "../customization/custom-background";
 import { ResizeController } from "../utils/resizecontroller";
 import { ConnectionSnappingPlugin, useConnectionSnapping } from "./connection-snapping/connectionsnapping";
+import { elementsFromPoint, findSocket } from "./connection-snapping/utils";
+import type { SocketData } from "rete-connection-plugin";
+import { firstCompatibleKey, notifyDragMessage, parameterKindForValueType, type SocketProbe } from "./drag-create";
 import { Schemes, AreaExtra, Connection, OnshapeSocketData } from "./types";
 import { checkKey } from '@rwh/keystrokes'
 
@@ -431,7 +434,13 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                         }
                         await deleteSelectedNodes();
                     },
-                    createNode: (entry) => () => { void addNodeFromCatalog(entry); },
+                    createNode: (entry) => async () => {
+                        const pending = takePendingDragCreate();
+                        const node = await addNodeFromCatalog(entry, pending?.graphPos);
+                        if (node != null && pending != null) {
+                            await autoConnectDragCreatedNode(pending, node);
+                        }
+                    },
                 },
                 editorSettings.getBindings(),
             ),
@@ -1386,6 +1395,204 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         const k = t?.k ?? 1;
         lastPointer = { x: (e.clientX - container.getBoundingClientRect().left - (t?.x ?? 0)) / k, y: (e.clientY - container.getBoundingClientRect().top - (t?.y ?? 0)) / k };
     });
+
+    // ---- Blender-style wire-drag gestures (owner ask 2026-12-12) ----
+    // Dragging a socket link and releasing NOT on a socket: on empty canvas
+    // the create menu opens at the cursor and the picked node auto-connects
+    // to the dragged socket; on the Define Feature node an output drag
+    // parameterizes the wire. The connection plugin still handles ordinary
+    // socket-to-socket drags; we only observe pointerdown/pointerup and act
+    // when the connection set is unchanged after the drop (no wire made).
+    interface PendingWireDrag { nodeId: string; side: "input" | "output"; key: string }
+    let wireDragCandidate: PendingWireDrag | null = null;
+    let wireDragConnSnapshot: Set<string> | null = null;
+    let pendingDragCreate: (PendingWireDrag & { graphPos: { x: number; y: number }; expires: number }) | null = null;
+
+    const takePendingDragCreate = (): (PendingWireDrag & { graphPos: { x: number; y: number } }) | null => {
+        const pending = pendingDragCreate;
+        pendingDragCreate = null;
+        if (pending == null || pending.expires < Date.now()) return null;
+        return pending;
+    };
+
+    const pointerToGraph = (clientX: number, clientY: number): { x: number; y: number } => {
+        const t = (area.area as unknown as { transform?: { x: number; y: number; k: number } }).transform;
+        const k = t?.k ?? 1;
+        const rect = container.getBoundingClientRect();
+        return {
+            x: (clientX - rect.left - (t?.x ?? 0)) / k,
+            y: (clientY - rect.top - (t?.y ?? 0)) / k,
+        };
+    };
+
+    const resolveSocketAtPoint = (clientX: number, clientY: number): SocketData | undefined => {
+        const cache = (connection as unknown as { socketsCache?: Map<Element, SocketData> }).socketsCache;
+        if (cache == null) return undefined;
+        return findSocket(cache as unknown as WeakMap<Element, SocketData>, elementsFromPoint(clientX, clientY))?.socket;
+    };
+
+    const addWireBetween = async (
+        sourceNode: OnshapeNode,
+        sourceKey: string,
+        targetNode: OnshapeNode,
+        targetKey: string,
+    ): Promise<void> => {
+        await editor.addConnection(new Connection(
+            sourceNode,
+            sourceKey as never,
+            wireEndColorKey(sourceNode, sourceKey, "output", sourceNode.outputs[sourceKey]?.socket.name ?? sourceKey),
+            targetNode,
+            targetKey as never,
+            wireEndColorKey(targetNode, targetKey, "input", targetNode.inputs[targetKey]?.socket.name ?? targetKey),
+            styleSettings,
+        ));
+    };
+
+    const autoConnectDragCreatedNode = async (
+        pending: PendingWireDrag,
+        node: OnshapeNode,
+    ): Promise<void> => {
+        const sourceNode = editor.getNode(pending.nodeId);
+        if (sourceNode == null) return;
+        const asProbe = (socket: unknown): SocketProbe | undefined =>
+            socket != null && typeof (socket as SocketProbe).isCompatibleWith === "function"
+                ? (socket as SocketProbe)
+                : undefined;
+        if (pending.side === "output") {
+            const from = asProbe(sourceNode.outputs[pending.key]?.socket);
+            const key = firstCompatibleKey(
+                Object.entries(node.inputs).map(([candidateKey, input]) => ({ key: candidateKey, socket: input.socket as unknown as SocketProbe })),
+                from,
+            );
+            if (key != null) {
+                await addWireBetween(sourceNode, pending.key, node, key);
+                return;
+            }
+        } else {
+            // Dragged FROM an input: the new node must FEED it. Compatibility
+            // is directional (output -> input), so probe each new output
+            // socket against the dragged input socket via a shim whose
+            // isCompatibleWith(candidate) means candidate.canFeed(draggedInput).
+            const draggedInput = asProbe(sourceNode.inputs[pending.key]?.socket);
+            const key = draggedInput == null ? undefined : firstCompatibleKey(
+                Object.entries(node.outputs).map(([candidateKey, output]) => ({ key: candidateKey, socket: output.socket as unknown as SocketProbe })),
+                { isCompatibleWith: (candidate) => asProbe(candidate)?.isCompatibleWith(draggedInput) ?? false } as SocketProbe,
+            );
+            if (key != null) {
+                await addWireBetween(node, key, sourceNode, pending.key);
+                return;
+            }
+        }
+        notifyDragMessage(
+            `Created "${node.getTitle()}", but none of its ${pending.side === "output" ? "inputs are" : "outputs are"} type-compatible with the dragged ${pending.side} socket — wire it manually.`,
+        );
+    };
+
+    const parameterizeDraggedWire = async (pending: PendingWireDrag, defineNode: DefineFeatureNode): Promise<void> => {
+        const sourceNode = editor.getNode(pending.nodeId);
+        const output = sourceNode?.outputs[pending.key] as unknown as { socket?: OnshapeSocket } | undefined;
+        const socket = output?.socket;
+        const kind = parameterKindForValueType(socket?.valueType);
+        if (kind == null) {
+            notifyDragMessage(
+                `Cannot make a feature parameter from a ${socket?.valueType?.name ?? "unknown"} output: ` +
+                `parameters can only be quantity, boolean, string, query, or enum. ` +
+                `Build values like this inside the feature from parameters instead (e.g. vector()/transform() nodes fed by quantity parameters).`,
+            );
+            return;
+        }
+        const existing = editor.getConnections()
+            .filter((c) => c.source === pending.nodeId && c.sourceOutput === pending.key);
+        const baseName = pending.key.replace(/^definition\./, "") || "param";
+        const paramKey = defineNode.addParameter(baseName, kind.valueType);
+        if (paramKey == null) {
+            notifyDragMessage(`Could not create parameter "${baseName}" on "${defineNode.getTitle()}".`);
+            return;
+        }
+        if (kind.valueType === "Enum" && kind.enumName != null) {
+            defineNode.setParameterEnumName(paramKey, kind.enumName);
+        }
+        await refreshDefineNode(defineNode);
+        if (existing.length === 1) {
+            const wire = existing[0];
+            const targetNode = editor.getNode(wire.target);
+            await editor.removeConnection(wire.id);
+            if (targetNode != null) {
+                await addWireBetween(defineNode, paramKey, targetNode, wire.targetInput);
+            }
+        }
+        notifyDragMessage(
+            `Created parameter "${baseName}" (${kind.valueType}) on "${defineNode.getTitle()}".`,
+            "info",
+        );
+    };
+
+    const handleWireDrop = async (
+        pending: PendingWireDrag,
+        clientX: number,
+        clientY: number,
+        connSnapshot: Set<string> | null,
+    ): Promise<void> => {
+        const currentIds = new Set(editor.getConnections().map((c) => c.id));
+        const unchanged = connSnapshot != null && currentIds.size === connSnapshot.size
+            && [...currentIds].every((id) => connSnapshot.has(id));
+        if (!unchanged) return; // plugin completed (or cancelled-by-rewire) a real wire
+        const probe = elementsFromPoint(clientX, clientY);
+        const nodeEl = probe.find((el) => el instanceof HTMLElement && el.closest(".node") != null)
+            ?.closest(".node") as HTMLElement | undefined;
+        let targetNodeId: string | undefined;
+        if (nodeEl != null) {
+            for (const [id, view] of area.nodeViews.entries()) {
+                const el = (view as unknown as { element?: HTMLElement }).element;
+                if (el != null && (el === nodeEl || el.contains(nodeEl))) {
+                    targetNodeId = id;
+                    break;
+                }
+            }
+        }
+        if (targetNodeId != null && targetNodeId !== pending.nodeId) {
+            const target = editor.getNode(targetNodeId);
+            if (target instanceof DefineFeatureNode && pending.side === "output") {
+                await parameterizeDraggedWire(pending, target);
+            }
+            return;
+        }
+        if (targetNodeId != null) return; // dropped back on its own node: cancel
+        pendingDragCreate = {
+            ...pending,
+            graphPos: pointerToGraph(clientX, clientY),
+            expires: Date.now() + 30_000,
+        };
+        const event = new MouseEvent("contextmenu", { clientX, clientY, bubbles: true, cancelable: true });
+        await (area as unknown as { emit: (signal: unknown) => Promise<unknown> }).emit({
+            type: "contextmenu",
+            data: { event, context: "root" },
+        });
+    };
+
+    container.addEventListener("pointerdown", (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        const socket = resolveSocketAtPoint(e.clientX, e.clientY);
+        if (socket != null) {
+            wireDragCandidate = { nodeId: socket.nodeId, side: socket.side, key: socket.key };
+            wireDragConnSnapshot = new Set(editor.getConnections().map((c) => c.id));
+        }
+    }, true);
+    window.addEventListener("pointerup", (e: PointerEvent) => {
+        if (wireDragCandidate != null && !container.contains(e.target as Node)) {
+            wireDragCandidate = null;
+            wireDragConnSnapshot = null;
+        }
+    }, true);
+    container.addEventListener("pointerup", (e: PointerEvent) => {
+        if (e.button !== 0 || wireDragCandidate == null) return;
+        const pending = wireDragCandidate;
+        const snapshot = wireDragConnSnapshot;
+        wireDragCandidate = null;
+        wireDragConnSnapshot = null;
+        const { clientX, clientY } = e;
+        window.setTimeout(() => { void handleWireDrop(pending, clientX, clientY, snapshot); }, 0);
+    }, true);
 
     /** #8: viewport centre in canvas coordinates (keyboard placement). */
     const viewportCentre = (): { x: number; y: number } => {

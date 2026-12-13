@@ -241,6 +241,15 @@ export class DefineFeatureNode extends OnshapeNode {
         return true;
     }
 
+    /** Set the concrete enum type name for an Enum parameter (drag-parameterize carries it from the source output's value type). */
+    setParameterEnumName(socketKey: string, enumName: string): boolean {
+        const index = this.parameterKeys().indexOf(socketKey);
+        if (index < 0 || enumName.trim() === "") return false;
+        this.preconditions[index].enumName = enumName.trim();
+        this.rebuildOutputs();
+        return true;
+    }
+
     /** Remove the parameter currently exposed as `socketKey`. */
     removeParameter(socketKey: string): boolean {
         const index = this.parameterKeys().indexOf(socketKey);
