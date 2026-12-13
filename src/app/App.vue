@@ -374,9 +374,12 @@ export default defineComponent({
       try {
         const featurescript = await this.controls?.studioEvents.build();
         await host.uploadFeatureStudio(featurescript);
+        await this.controls?.clearNodeErrors();
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await this.controls?.reportBuildError(message);
         host.reportMessage(
-          `Upload failed: ${error instanceof Error ? error.message : String(error)}`,
+          `Upload failed: ${message}`,
           'error',
           'upload',
         );
@@ -452,6 +455,7 @@ export default defineComponent({
         return;
       }
       if (description.ok !== true) {
+        await this.controls?.reportBuildError(description.message);
         host.reportMessage(description.message, 'warning', 'run');
         return;
       }
@@ -461,6 +465,7 @@ export default defineComponent({
         featureName: description.featureName,
         parameters: description.parameters,
       });
+      await this.controls?.clearNodeErrors();
     },
     /** #6: write the open graph to its element; App reports the verified outcome. */
     async runSave() {

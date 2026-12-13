@@ -1,3 +1,4 @@
+import { attributeErrorToNodes } from "./errorAttribution";
 import { inject } from 'vue';
 import { NodeEditor, getUID } from "rete";
 import { Area2D, AreaExtensions, AreaPlugin, Drag } from "rete-area-plugin";
@@ -1167,23 +1168,7 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
 
     const reportBuildError = async (message: string): Promise<string[]> => {
         await clearNodeErrors();
-        const nodes = editor.getNodes();
-        const byId = new Set(nodes.map((n) => n.id));
-        const ids: string[] = [];
-        for (const m of message.matchAll(/"([0-9a-f]{16})"/g)) {
-            if (byId.has(m[1]) && !ids.includes(m[1])) ids.push(m[1]);
-        }
-        if (ids.length === 0) {
-            for (const n of nodes) {
-                const title = n.getTitle();
-                if (title === "") continue;
-                const unique = nodes.filter((x) => x.getTitle() === title).length === 1;
-                if (unique && (message.startsWith(`${title}:`) || message.includes(`(title "${title}"`))) {
-                    ids.push(n.id);
-                    break;
-                }
-            }
-        }
+        const ids = attributeErrorToNodes(message, editor.getNodes());
         for (const id of ids) {
             const node = editor.getNode(id);
             if (node != null) {

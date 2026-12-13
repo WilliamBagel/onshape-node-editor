@@ -32,6 +32,8 @@ vi.mock("../../rete", () => ({
       describe: describeMock,
       build: async () => "",
     },
+    reportBuildError: vi.fn(async () => []),
+    clearNodeErrors: vi.fn(async () => {}),
   })),
   createEditorDev: vi.fn(async () => ({ listGroupDefinitions: () => [] })),
 }));
