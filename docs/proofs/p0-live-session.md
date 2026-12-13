@@ -212,3 +212,35 @@ described in the header above, and that unfilled or unticked
 items were not run or not observed.
 
 Signed: `<name>` — date/time: `<fill in during the session>`
+
+## Automation-proven state before this session (2026-12-13)
+
+> Context only — this does NOT fill the template above. Evidence for
+> #88 steps still must be recorded during the owner-present session.
+
+Proven via CDP drives + harnesses before 2026-12-13:
+
+- Build → Upload → Run inserted a feature into the open Part Studio
+  (drive27, deploy `2505b34`): POST `/features` 200, feature
+  `Fk6XvYNdMS8bL1i_0`, parameter `length=25 millimeter` (spec-range
+  adjustment); verified via Part Studio `/features` hasMyNewFeature=true.
+- Save to the graph element works (per-key JSON Patch; pre-fix 400
+  `Unexpected JsonPointer for object` reproduced and fixed).
+- Adopt-by-name binding on Upload/Run (no name prompt on sole-claimant
+  documents); role of duplicate graph elements diagnosed.
+- Drag-create + drag-parameterize gestures (Playwright harness
+  `qa:drag-create`, in deploy CI); magic literals + valid parameter
+  types + Enum editing (harness/unit level; Enum panel live-verify
+  pending).
+- Local stack (undeployed at time of writing): CDP bundle injector,
+  load-time provenance, CI-1 dashboard move — see checkpoint.
+
+Still to prove live in this session:
+
+- Replace/update path: a second Run against the same Part Studio
+  feature (update in place vs duplicate insert).
+- Enum parameter end-to-end (panel → Build → specs show enum param).
+- Drag gestures by hand in the real editor (harness-covered, but the
+  owner-present session is the human confirmation).
+- The #88 criteria steps 1–4 as written, filled into the template
+  above during the session.
