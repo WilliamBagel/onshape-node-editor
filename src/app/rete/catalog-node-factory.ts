@@ -106,6 +106,51 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
     },
     ports: UTILITY_BY_ID["opTransform"].inputs,
   },
+  bnJoinGeometry: {
+    def: {
+      utilityId: "bnJoinGeometry",
+      displayName: "bnJoinGeometry",
+      tooltip: "Blender Join Geometry (union). Maps to FeatureScript opBoolean(context, id, { operationType, tools }).",
+      definition: [
+        { key: "operationType", mapKey: "operationType" },
+        { key: "tools", mapKey: "tools" },
+      ],
+      fsFunction: "opBoolean",
+    },
+    ports: UTILITY_BY_ID["bnJoinGeometry"].inputs,
+  },
+  bnDeleteGeometry: {
+    def: {
+      utilityId: "bnDeleteGeometry",
+      displayName: "bnDeleteGeometry",
+      tooltip: "Blender Delete Geometry. Maps to FeatureScript opDeleteBodies(context, id, { entities }).",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+      ],
+      fsFunction: "opDeleteBodies",
+    },
+    ports: UTILITY_BY_ID["bnDeleteGeometry"].inputs,
+  },
+  bnScaleElements: {
+    def: {
+      utilityId: "bnScaleElements",
+      displayName: "bnScaleElements",
+      tooltip: "Blender Scale Elements (uniform, about origin). Generated helper bnScaleElements wrapping opTransform+scaleUniformly.",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+        { key: "scale", mapKey: "scale" },
+      ],
+      fsFunction: "bnScaleElements",
+      helper: {
+        name: "bnScaleElements",
+        source: `function bnScaleElements(context is Context, id is Id, definition is map) returns nothing
+{
+\topTransform(context, id, { "entities" : definition.entities, "transform" : scaleUniformly(definition.scale) });
+}`,
+      },
+    },
+    ports: UTILITY_BY_ID["bnScaleElements"].inputs,
+  },
   instanceOnPoints: {
     def: {
       utilityId: "instanceOnPoints",

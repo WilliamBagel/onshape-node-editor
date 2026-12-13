@@ -381,9 +381,72 @@ export function bnScalarEntries(): CatalogEntry[] {
     }));
 }
 
+// ---------------------------------------------------------------------------
+// Blender-parity geometry statement nodes (Wave 2, 2026-12-13): curated
+// statement defs over std ops (opBoolean/opDeleteBodies pinned from the
+// fetched boolean.fs/deleteBodies.fs) plus bnScaleElements, a composed
+// Phase-0 helper wrapping opTransform+scaleUniformly (no std scale op).
+// ---------------------------------------------------------------------------
+
+const bnContextOut: CatalogPort[] = [port("context", "Context", "The context after the operation.")];
+
+const BN_GEOMETRY: UtilityOverride[] = [
+    {
+        utilityId: "bnJoinGeometry",
+        displayName: "bnJoinGeometry",
+        kind: "statement",
+        inputs: [
+            port("operationType", "Enum", "Boolean operation.", "BooleanOperationType.UNION", "BooleanOperationType"),
+            port("tools", "QueryList", "Tool bodies.", "qNothing()", "Query"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Join Geometry (union). Maps to FeatureScript opBoolean(context, id, { operationType, tools }).",
+    },
+    {
+        utilityId: "bnDeleteGeometry",
+        displayName: "bnDeleteGeometry",
+        kind: "statement",
+        inputs: [
+            port("entities", "QueryList", "Entities to delete.", "qNothing()", "Query"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Delete Geometry. Maps to FeatureScript opDeleteBodies(context, id, { entities }).",
+    },
+    {
+        utilityId: "bnScaleElements",
+        displayName: "bnScaleElements",
+        kind: "statement",
+        inputs: [
+            port("entities", "QueryList", "Elements to scale.", "qNothing()", "Query"),
+            num("scale", "Uniform scale factor.", "1"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Scale Elements (uniform, about origin). Generated helper bnScaleElements wrapping opTransform+scaleUniformly.",
+    },
+];
+
+/** Synthetic palette entries for the bn geometry statement nodes. */
+export function bnGeometryEntries(): CatalogEntry[] {
+    return BN_GEOMETRY.map((s) => ({
+        key: `${s.utilityId}::bn`,
+        name: s.utilityId,
+        category: "Modeling",
+        file: s.utilityId,
+        descriptor: "bn",
+        signature: s.tooltip,
+        description: s.tooltip,
+        kind: "statement" as const,
+        nodeable: true,
+        utilityId: s.utilityId,
+        inputs: s.inputs,
+        outputs: s.outputs,
+    }));
+}
+
 export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
     ...BN_SCALAR_OVERRIDES,
     ...BN_VECTOR_OVERRIDES,
+    ...Object.fromEntries(BN_GEOMETRY.map((s) => [`${s.utilityId}::bn`, s])),
     'vector::': {
         utilityId: 'vector',
         displayName: 'vector',
