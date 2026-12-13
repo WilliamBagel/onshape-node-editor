@@ -774,6 +774,13 @@ export class PartStudioFeatureInserter {
         }
         const namespace = namespaceResult.namespace;
 
+        // Quantity values are checked against the live spec's ranges: the
+        // graph's neutral defaults (0) can fall outside a parameter's
+        // bounds spec, and Onshape rejects the whole insert with
+        // "Parameter X ... does not match its feature spec". Adjust to the
+        // range default (and say so) instead of POSTing a doomed request.
+        const insertion2 = this.adjustQuantityParametersToSpec(namespaceResult.spec, insertion) ?? insertion;
+
         const api = this.options.partStudioApi;
         if (api == null) {
             return this.fail('api', 'Onshape API is not initialized; Run needs a signed-in session.');
@@ -781,7 +788,7 @@ export class PartStudioFeatureInserter {
 
         let request: AddPartStudioFeatureRequest;
         try {
-            request = buildAddFeatureRequest(consumer, namespace, insertion);
+            request = buildAddFeatureRequest(consumer, namespace, insertion2);
         } catch (error) {
             if (error instanceof UnmappedParameterError) {
                 return this.fail('parameters', error.message);
@@ -805,7 +812,7 @@ export class PartStudioFeatureInserter {
         ) {
             try {
                 await api.updatePartStudioFeature(
-                    buildUpdateFeatureRequest(consumer, namespace, insertion, stored.featureId),
+                    buildUpdateFeatureRequest(consumer, namespace, insertion2, stored.featureId),
                 );
                 const message =
                     `Updated ${insertion.featureName} (${insertion.featureType}) in place (feature ${stored.featureId}) ` +
@@ -947,7 +954,7 @@ export class PartStudioFeatureInserter {
         consumer: PartStudioTarget,
         insertion: FeatureInsertion,
     ): Promise<
-        | { status: 'resolved'; namespace: string }
+        | { status: 'resolved'; namespace: string; spec?: BTFeatureSpec129 }
         | { status: 'skew'; message: string; skew: SkewReport; namespace?: string }
         | { status: 'unresolved'; stage: InsertStage; message: string; httpStatus?: number }
     > {
@@ -1067,7 +1074,54 @@ export class PartStudioFeatureInserter {
             };
         }
 
-        return { status: 'resolved', namespace };
+        return { status: 'resolved', namespace, spec: match };
+    }
+
+    /**
+     * Return a copy of `insertion` whose quantity values sit inside the
+     * matched spec's ranges, or undefined when nothing needs adjusting (or
+     * no spec is known). A value whose units have no range entry, or that
+     * falls outside its range, is replaced by that range's defaultValue in
+     * the range's units; every adjustment is notified.
+     */
+    private adjustQuantityParametersToSpec(
+        spec: BTFeatureSpec129 | undefined,
+        insertion: FeatureInsertion,
+    ): FeatureInsertion | undefined {
+        if (spec == null || !Array.isArray(spec.parameters)) return undefined;
+        const adjusted: ParameterValues = { ...insertion.parameters };
+        let changed = false;
+        for (const [parameterId, parameter] of Object.entries(insertion.parameters)) {
+            if (parameter?.type !== 'ValueWithUnits') continue;
+            const specParam = spec.parameters.find(
+                (candidate) => candidate?.parameterId === parameterId,
+            ) as unknown as { ranges?: Array<{ units?: string; minValue?: number; maxValue?: number; defaultValue?: number }> } | undefined;
+            const ranges = specParam?.ranges;
+            if (specParam == null || !Array.isArray(ranges) || ranges.length === 0) continue;
+            const value = parameter.value as { value?: unknown; units?: unknown } | undefined;
+            const numeric = typeof value?.value === 'number' ? value.value : undefined;
+            const units = typeof value?.units === 'string' ? value.units : undefined;
+            const range = ranges.find((candidate) => candidate.units === units) ?? ranges[0];
+            if (range == null) continue;
+            const inRange =
+                numeric !== undefined &&
+                units === range.units &&
+                (range.minValue == null || numeric >= range.minValue) &&
+                (range.maxValue == null || numeric <= range.maxValue);
+            if (inRange) continue;
+            const fallbackValue = typeof range.defaultValue === 'number' ? range.defaultValue : 0;
+            const fallbackUnits = typeof range.units === 'string' ? range.units : (units ?? '');
+            adjusted[parameterId] = {
+                ...(parameter as object),
+                value: { value: fallbackValue, units: fallbackUnits },
+            } as OnshapeType<any>;
+            changed = true;
+            this.options.notify(
+                `Adjusted parameter "${parameterId}" to the feature spec default (${fallbackValue} ${fallbackUnits}): ` +
+                `the configured value (${String(numeric)} ${units ?? ''}) is outside the spec range for "${insertion.featureType}".`,
+            );
+        }
+        return changed ? { ...insertion, parameters: adjusted } : undefined;
     }
 
     private findSpec(specs: BTFeatureSpec129[] | undefined, featureType: string): BTFeatureSpec129 | undefined {

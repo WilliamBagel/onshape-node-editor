@@ -654,6 +654,43 @@ describe('PartStudioFeatureInserter', () => {
         expect(api.addPartStudioFeature).not.toHaveBeenCalled();
     });
 
+    it('adjusts an out-of-range quantity parameter to the spec range default', async () => {
+        const api = makePartStudioApi();
+        const specs = makeSpecsApi({
+            getFeatureStudioSpecs: vi.fn(async () => ({
+                btType: 'BTFeatureSpecsResponse-664',
+                featureSpecs: [{
+                    btType: 'BTFeatureSpec-129',
+                    featureType: 'myNewFeature',
+                    namespace: STUDIO_NAMESPACE,
+                    parameters: [{
+                        btType: 'BTParameterSpecQuantity-173',
+                        parameterId: 'size',
+                        quantityType: 'LENGTH',
+                        ranges: [{ btType: 'BTQuantityRange-181', units: 'inch', minValue: 0.1, maxValue: 10, defaultValue: 2 }],
+                    }],
+                }],
+                microversionSkew: false,
+            })),
+        });
+        const { inserter, messages } = makeInserter({ partStudioApi: api, featureStudioApi: specs });
+        const insertion: FeatureInsertion = {
+            ...INSERTION,
+            parameters: {
+                ...INSERTION.parameters,
+                size: { type: 'ValueWithUnits', value: { value: 0, units: 'inch' } } as never,
+            },
+        };
+
+        const outcome = await inserter.insert(insertion);
+
+        expect(outcome.status).toBe('inserted');
+        const feature = api.addPartStudioFeature.mock.calls[0][0].bTFeatureDefinitionCall1406?.feature;
+        const size = (feature?.parameters ?? []).find((parameter) => parameter.parameterId === 'size');
+        expect(size).toMatchObject({ value: 2, units: 'inch' });
+        expect(messages.join('\n')).toContain('Adjusted parameter "size"');
+    });
+
     it('synthesizes the namespace from the element microversion when specs list no match', async () => {
         const api = makePartStudioApi();
         const specs = makeSpecsApi({
