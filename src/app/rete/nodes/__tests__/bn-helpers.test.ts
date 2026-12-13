@@ -266,3 +266,14 @@ describe("bn* transform helpers", () => {
         expect(source.match(/function bnVectorLength\(/g)).toHaveLength(1);
     });
 });
+
+describe("bnAxisAngleToTransform", () => {
+    it("is palette-placeable, template-only, and emits the std composition", async () => {
+        const entry = defaultCatalog.entries.find((e) => e.name === "bnAxisAngleToTransform");
+        expect(entry?.nodeable).toBe(true);
+        const node = createNodeFromCatalogEntry(entry!, cachedSpecResolver) as FunctionNode;
+        expect(node).toBeInstanceOf(FunctionNode);
+        expect(node.getFeatureScriptInfo({}).inlineHelpers ?? []).toHaveLength(0);
+        expect(node.getFeaturescript({})).toContain("transform(rotationMatrix3d(");
+    });
+});

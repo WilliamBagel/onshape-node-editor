@@ -206,6 +206,14 @@ generate the expected calls and the stubbed upload accepts the contents.
    unitless value the overloads promised to accept.
 2. Euler order (Blender XYZ) and quaternion convention (w,x,y,z) must be
    probed against rotationMatrix3d composition, not assumed.
+   **Probed 2026-12-13:** there is NO quaternion type/function and NO euler
+   function anywhere in the fetched std sources (vector.fs/transform.fs/
+   sketch.fs/editCurve.fs/boolean.fs greps empty). Euler<->Quaternion is
+   therefore D (deferred): it would be hand-rolled helper math over
+   arrays/vectors with an unprobed XYZ composition convention — do not ship
+   unprobed numeric semantics. The certain subset shipped instead:
+   bnAxisAngleToTransform (rotationMatrix3d + transform, both verified). Revisit
+   only with a live numeric probe (feature + measured body).
 3. Bit Math needs FS integer bitwise ops — existence unverified.
 4. Flip Faces / Convex Hull judged C from scrape greps; re-grep FsDoc for
    reverse*/hull* before locking them out.
