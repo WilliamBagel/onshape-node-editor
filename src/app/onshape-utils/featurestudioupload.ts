@@ -426,7 +426,22 @@ export async function refreshImportVersions(
         });
         return `import(path : "${did}/${nextWvmid}/${eid}", version : "${current.microversion}")`;
     });
-    return { source: out, refreshed };
+    // Two imports that differed only by workspace segment can converge to
+    // byte-identical lines after the rewrite; collapse exact duplicates
+    // (keeping the first) so the uploaded studio never carries redundant
+    // import lines.
+    const seenImportLines = new Set<string>();
+    const deduped = out
+        .split('\n')
+        .filter((line) => {
+            const trimmed = line.trim();
+            if (!/^(?:[A-Za-z_][\w]*::)?import\(path : /.test(trimmed)) return true;
+            if (seenImportLines.has(trimmed)) return false;
+            seenImportLines.add(trimmed);
+            return true;
+        })
+        .join('\n');
+    return { source: deduped, refreshed };
 }
 
 const DEFAULT_CREATE_NAME = 'Onshape Node Editor';

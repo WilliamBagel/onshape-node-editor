@@ -5,7 +5,7 @@ import { OnshapeSocket } from "../onshapesockets";
 import { NodeFeaturescriptInfo } from "../../onshape-utils/featurestudiogenerator";
 import { btTypeToFeaturescriptType, getSpecFromFeatureSpec } from "../../onshape-utils/bttypetools";
 import { STD } from "../../onshape-utils/stdlib";
-import { camelize } from "../../utils/stringutils";
+import { camelize, escapeFsString, toFsIdentifier } from "../../utils/stringutils";
 import type {
     SerializedDefineFeatureNode,
     SerializedNodeBase,
@@ -33,6 +33,14 @@ const BT_TYPE_VALUE_TYPE: Record<string, string> = {
     "BTParameterSpecEnum-171": "Enum",
 };
 
+/** Parameter kinds declared with the `definition.x is <type>;` form. */
+const PRECONDITION_IS_TYPES = new Set<string>([
+    "BTParameterSpecBoolean-170",
+    "BTParameterSpecString-175",
+    "BTParameterSpecString-169",
+    "BTParameterSpecQuery-174",
+]);
+
 export function valueTypeToBtType(valueType: string): string {
     return PARAMETER_BT_TYPE[valueType] ?? "BTParameterSpecString-175";
 }
@@ -58,6 +66,21 @@ export interface DefineFeatureState {
 export interface Precondition {
     annotation: Annotation
     btType: string
+    /**
+     * Concrete enum type name for `BTParameterSpecEnum-171` parameters
+     * (emitted as `definition.x is <enumName>;` — std declares concrete
+     * enums, there is no usable `enum` type). Optional for legacy graphs;
+     * an Enum parameter without one refuses loudly at Build.
+     */
+    enumName?: string
+    /**
+     * User-visible default for boolean/string/enum parameters, emitted as
+     * a `"Default"` annotation (the std mechanism; quantity defaults come
+     * from the isLength bounds, so they are not stored here). Boolean for
+     * `BTParameterSpecBoolean-170`, string otherwise (enum member name for
+     * Enum parameters).
+     */
+    defaultValue?: string | boolean
 }
 
 export interface DefineFeatureData {
@@ -106,7 +129,10 @@ export class DefineFeatureNode extends OnshapeNode {
 
     /** The output-socket key for a parameter name: `definition.<sanitized>`. */
     static socketKeyFor(name: string): string {
-        return 'definition.' + name.replaceAll(/\s+/g, "");
+        // Strip whitespace, then every character that cannot appear in a
+        // FeatureScript identifier ("my-param" would otherwise parse as
+        // subtraction, "3D width" would start with a digit).
+        return 'definition.' + toFsIdentifier(name.replaceAll(/\s+/g, ""), 'param');
     }
 
     /** Current feature name (annotation value, mirrored on the node title). */
@@ -188,7 +214,7 @@ export class DefineFeatureNode extends OnshapeNode {
         const trimmed = name.trim();
         if (trimmed === "") return null;
         this.preconditions.push({
-            annotation: { type: "Property Function Name", value: trimmed },
+            annotation: { type: "Name", value: trimmed },
             btType: valueTypeToBtType(valueType),
         });
         this.rebuildOutputs();
@@ -286,31 +312,72 @@ export class DefineFeatureNode extends OnshapeNode {
 
         const keys = this.parameterKeys();
         this.preconditions.forEach((precondition, index) => {
-            preconditionString += `\tannotation{"${precondition.annotation.type}": "${precondition.annotation.value}"}\n`
-            // Precondition declarations create feature PARAMETERS, and
-            // parameter creation rejects the ValueWithUnits alias
-            // ("Cannot create parameter for non-enum user type
-            // ValueWithUnits", live FS diagnostics 2026-12-12): quantity
-            // parameters are declared `Quantity` (skill skeleton); the
-            // ValueWithUnits value type is unchanged everywhere else.
-            const fsType = btTypeToFeaturescriptType(precondition.btType);
-            preconditionString += `\t${keys[index]} is ${fsType === 'ValueWithUnits' ? 'Quantity' : fsType};\n`
+            // Parameter labels use the std `"Name"` annotation
+            // (primitives.fs/chamfer.fs). `"Property Function Name"` is a
+            // computed-part-property annotation the feature dialog ignores
+            // (the label is dropped, raw field name shown) — legacy graphs
+            // saved with it are migrated at emission.
+            const annotationType = precondition.annotation.type === 'Property Function Name'
+                ? 'Name'
+                : precondition.annotation.type;
+            preconditionString += `\tannotation{"${escapeFsString(annotationType)}": "${escapeFsString(precondition.annotation.value)}"}\n`
+            if (precondition.defaultValue !== undefined) {
+                const defaultLiteral = precondition.btType === 'BTParameterSpecBoolean-170'
+                    ? `${precondition.defaultValue === true}`
+                    : precondition.btType === 'BTParameterSpecEnum-171'
+                        ? `${toFsIdentifier(String(precondition.enumName ?? ''), 'Enum')}.${toFsIdentifier(String(precondition.defaultValue), 'DEFAULT')}`
+                        : `"${escapeFsString(String(precondition.defaultValue))}"`;
+                preconditionString += `\tannotation{"Default" : ${defaultLiteral}}\n`
+            }
+            // Precondition declarations create feature PARAMETERS via
+            // predicate/type forms the std library uses (primitives.fs
+            // cube: `isLength(definition.sideLength,
+            // NONNEGATIVE_LENGTH_BOUNDS);`, chamfer: `definition.entities
+            // is Query;`, `definition.chamferMethod is ChamferMethod;`).
+            // Neither `is ValueWithUnits` nor `is Quantity` nor `is enum`
+            // creates a parameter. Unmapped parameter kinds refuse loudly
+            // instead of emitting a wrong-type declaration.
+            if (precondition.btType === 'BTParameterSpecQuantity-173') {
+                preconditionString += `\tisLength(${keys[index]}, NONNEGATIVE_LENGTH_BOUNDS);\n`
+            } else if (precondition.btType === 'BTParameterSpecEnum-171') {
+                const enumName = toFsIdentifier(precondition.enumName ?? '', '');
+                if (enumName === '') {
+                    throw new Error(
+                        `DefineFeature parameter "${precondition.annotation.value}" is an Enum parameter without an enum type name. ` +
+                        `FeatureScript enum parameters must name their concrete enum type (e.g. ChamferMethod); ` +
+                        `set the enum type on the parameter or change its type.`
+                    );
+                }
+                preconditionString += `\t${keys[index]} is ${enumName};\n`
+            } else if (PRECONDITION_IS_TYPES.has(precondition.btType)) {
+                preconditionString += `\t${keys[index]} is ${btTypeToFeaturescriptType(precondition.btType)};\n`
+            } else {
+                throw new Error(
+                    `DefineFeature parameter "${precondition.annotation.value}" has unsupported parameter type "${precondition.btType}". ` +
+                    `Supported: Quantity, Boolean, String, Query, Enum (with an enum type name).`
+                );
+            }
         });
 
         preconditionString += '}';
 
         return [
-            `annotation { "${this.annotation.type}" : "${this.title}" }`,
-            `export const ${camelize(this.getTitle())} = defineFeature(function(context is Context, id is Id, definition is map)`,
+            `annotation { "${escapeFsString(this.annotation.type)}" : "${escapeFsString(this.annotation.value || this.title)}" }`,
+            `export const ${toFsIdentifier(camelize(this.getTitle()), 'myFeature')} = defineFeature(function(context is Context, id is Id, definition is map)`,
             preconditionString,
             `{`
         ].join('\n');
     }
 
     public getDependencies(): Array<{ path: string, version: string }> {
+        // Single umbrella std import (see stdlib.ts): covers feature/units/
+        // valueBounds/query/math/vector/transform/containers/primitives/
+        // chamfer at the header version. The previous piecemeal
+        // feature.fs+units.fs deps left NONNEGATIVE_LENGTH_BOUNDS, the
+        // 2-arg isLength predicate, and the vector/containers helpers
+        // out of scope.
         return [
-            { path: 'onshape/std/feature.fs', version: STD.VERSION },
-            { path: 'onshape/std/units.fs', version: STD.VERSION }
+            { path: STD.GEOMETRY_PATH, version: STD.VERSION }
         ]
     }
 

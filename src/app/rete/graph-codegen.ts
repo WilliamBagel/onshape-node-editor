@@ -498,6 +498,11 @@ export async function generateFeatureStudioSource(
         return localVariableAllocator.lookup(pointer.name, pointer.id) ?? pointer.name;
     };
     const operationIdExprCache = new Map<string, string>();
+    // Manual mode (autoIds off): an unwired operation falls back to the
+    // root id expression. Two such operations would silently share one id
+    // (wrong qCreatedBy targeting / regen collisions) — refuse at the
+    // second assignment instead.
+    const manualRootIdOwners = new Map<string, string>();
     const operationIdExpr = (nodeId: string, stack: Set<string> = new Set()): string => {
         const cached = operationIdExprCache.get(nodeId);
         if (cached != null) return cached;
@@ -507,6 +512,18 @@ export async function generateFeatureStudioSource(
         let expr: string;
         if (pointer == null || pointer.id === nodeId) {
             expr = autoIds ? `${rootIdExpr()} + "${idComponentFor(nodeId)}"` : rootIdExpr();
+            if (!autoIds) {
+                const owner = manualRootIdOwners.get(expr);
+                if (owner != null && owner !== nodeId) {
+                    stack.delete(nodeId);
+                    throw new Error(
+                        `Graph validation failed: operation nodes ${owner} and ${nodeId} both use the root id "${expr}" ` +
+                        `with auto-assigned operation IDs off; duplicate operation ids corrupt qCreatedBy targeting. ` +
+                        `Enable "Auto-assign operation IDs" or wire an explicit Id into one of them.`,
+                    );
+                }
+                manualRootIdOwners.set(expr, nodeId);
+            }
         } else {
             const producer = editor.getNode(pointer.id);
             const parent = producer != null && isOperationNode(producer) && pointer.name === "id"
@@ -521,7 +538,7 @@ export async function generateFeatureStudioSource(
 
     // Build the variable mapping for a node's inputs, plus the producing
     // node id per input key (issue #10: the expression IR's dependency
-    // edges). Inputs from a value node resolve to its hoisted `let`
+    // edges). Inputs from a value node resolve to its hoisted `var`
     // binding once `expressionBindings` is known; before that (the
     // expression pre-pass) they resolve to the first-pass identifier,
     // which value-node implementers must not bake into their template —
@@ -681,7 +698,7 @@ export async function generateFeatureStudioSource(
     // Group function definitions come first: they must be declared before
     // the feature that calls them, and their own imports are collected by
     // the FeatureStudioGenerator like any other line's.
-    const featureScriptInfo = [...groupFunctionInfos, ...assembleFeatureScriptInfo(pipelineNodes)];
+    const featureScriptInfo = [...groupFunctionInfos, ...assembleFeatureScriptInfo(pipelineNodes, localVariableAllocator.takenNames())];
 
     console.log('Final featureScriptInfo array:', featureScriptInfo);
 

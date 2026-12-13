@@ -21,6 +21,16 @@ const UNITS_ABBREVIATE = {
  */
 const UNIT_ALIASES: Record<string, string> = {
     'milimeter': 'millimeter',
+    // Common abbreviations typed in math expressions; FeatureScript only
+    // defines the long-form constants (units.fs), so `1 * mm` must emit
+    // as `1 * millimeter`.
+    'mm': 'millimeter',
+    'cm': 'centimeter',
+    'm': 'meter',
+    'in': 'inch',
+    'ft': 'foot',
+    'yd': 'yard',
+    'deg': 'degree',
 };
 
 const ABBREVIATE_UNITS = Object.keys(UNITS_ABBREVIATE).reduce((ret, key) => {

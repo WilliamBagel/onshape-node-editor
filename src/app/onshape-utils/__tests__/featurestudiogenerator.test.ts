@@ -31,14 +31,14 @@ describe('FeatureStudioGenerator', () => {
             {
                 line: 'one();',
                 dependencies: [
-                    { path: 'onshape/std/units.fs', version: '2770.0' },
-                    { path: 'onshape/std/feature.fs', version: '2770.0' },
+                    { path: 'onshape/std/units.fs', version: '2960.0' },
+                    { path: 'onshape/std/feature.fs', version: '2960.0' },
                 ],
             },
             {
                 line: 'two();',
-                // duplicate path: the last declaration wins, exactly once
-                dependencies: [{ path: 'onshape/std/units.fs', version: '9999.0' }],
+                // identical path+version: emitted exactly once
+                dependencies: [{ path: 'onshape/std/units.fs', version: '2960.0' }],
             },
         ];
 
@@ -48,9 +48,41 @@ describe('FeatureStudioGenerator', () => {
             .filter((line) => line.startsWith('import('));
 
         expect(imports).toEqual([
-            'import(path : "onshape/std/feature.fs", version : "2770.0");',
-            'import(path : "onshape/std/units.fs", version : "9999.0");',
+            'import(path : "onshape/std/feature.fs", version : "2960.0");',
+            'import(path : "onshape/std/units.fs", version : "2960.0");',
         ]);
+    });
+
+    it('refuses the same path at two versions loudly instead of last-wins', () => {
+        const info: NodeFeaturescriptInfo[] = [
+            { line: 'one();', dependencies: [{ path: 'onshape/std/units.fs', version: '2770.0' }] },
+            { line: 'two();', dependencies: [{ path: 'onshape/std/units.fs', version: '9999.0' }] },
+        ];
+        expect(() => new FeatureStudioGenerator().generateFeatureStudioCode(info))
+            .toThrow(/two versions/);
+    });
+
+    it('refuses a bare element-id import path (cross-document unresolvable)', () => {
+        const info: NodeFeaturescriptInfo[] = [
+            { line: 'one();', dependencies: [{ path: '131be772abef8bcbb2fc6c9e', version: '1c9152a287e931645aadb489' }] },
+        ];
+        expect(() => new FeatureStudioGenerator().generateFeatureStudioCode(info))
+            .toThrow(/bare element id/);
+    });
+
+    it('emits a namespaced import when a dependency carries a namespace', () => {
+        const info: NodeFeaturescriptInfo[] = [
+            {
+                line: 'f_userfeat(context, id, {});',
+                dependencies: [{
+                    path: 'abcdef0123456789abcdef01/1234567890abcdef12345678/abcdef0123456789abcdef02',
+                    version: 'abc123',
+                    namespace: 'f_abcdef01',
+                }],
+            },
+        ];
+        const code = new FeatureStudioGenerator().generateFeatureStudioCode(info);
+        expect(code).toContain('f_abcdef01::import(path : "abcdef0123456789abcdef01/1234567890abcdef12345678/abcdef0123456789abcdef02", version : "abc123");');
     });
 
     it('does not add the default import when dependencies are declared', () => {

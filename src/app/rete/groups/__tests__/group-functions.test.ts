@@ -107,6 +107,10 @@ async function buildFixture(): Promise<Fixture> {
     vectorB.setLiteral("z", "0 * mm");
     const op1 = createUtilityNode("opTransform") as unknown as FunctionNode;
     const op2 = createUtilityNode("opTransform") as unknown as FunctionNode;
+    // Consumer literals: when an instance is muted, its consumers fall
+    // back to their own literals (#76); without one the build refuses.
+    (op1 as unknown as { setLiteral: (k: string, v: string) => void }).setLiteral("transform", "identityTransform()");
+    (op2 as unknown as { setLiteral: (k: string, v: string) => void }).setLiteral("transform", "identityTransform()");
     const cross = utility("cross");
     cross.setLiteral("vector2", "vector(0 * mm, 1 * mm, 0 * mm)");
     const transform = utility("transform");
@@ -197,12 +201,13 @@ describe("group -> reusable FeatureScript function (#14)", () => {
         fixture.instance2.muted = true;
         const source = await generateFeatureStudioSource(fixture.editor, fixture.engine);
         expect(source).toBeDefined();
-        // Definition + the single non-muted call.
+        // Definition + the single non-muted call. The muted instance's
+        // consumer (op2) falls back to its own transform literal (#76).
         expect(source?.match(/groupCrossToTransform\(/g)).toHaveLength(2);
         expect(source?.match(/cross\(/g)).toHaveLength(1);
     });
 
-    it("a definition used only by a muted instance emits no function", async () => {
+    it("a definition used only by muted instances emits no function", async () => {
         const fixture = await buildFixture();
         fixture.instance1.muted = true;
         fixture.instance2.muted = true;

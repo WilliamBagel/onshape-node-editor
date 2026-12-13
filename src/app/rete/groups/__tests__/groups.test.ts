@@ -86,7 +86,9 @@ async function buildFixture(): Promise<Fixture> {
     vectorB.setLiteral("y", "1 * mm");
     vectorB.setLiteral("z", "0 * mm");
     const op1Node = createUtilityNode("opTransform");
+    (op1Node as unknown as { setLiteral: (k: string, v: string) => void }).setLiteral("transform", "identityTransform()");
     const op2Node = createUtilityNode("opTransform");
+    (op2Node as unknown as { setLiteral: (k: string, v: string) => void }).setLiteral("transform", "identityTransform()");
     if (op1Node == null || op2Node == null) {
         throw new Error("expected opTransform utility nodes");
     }

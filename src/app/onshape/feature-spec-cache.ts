@@ -60,10 +60,10 @@ export interface SpecProvenance {
 
 /**
  * Provenance for a cached spec element id: the document/workspace the
- * committed cache was fetched from. A FeatureSpec namespace carries only
- * eid + microversion, so this is the only place the defining document of a
- * cached (e.g. Standard Library) element is known — generated imports need
- * the full `did/wvmid/eid` triple or Onshape reports the tab missing.
+ * committed cache was fetched from. The cache is the Onshape Standard
+ * Library (copied document), so a provenance hit identifies a STD element:
+ * generated studios call those features through the `geometry.fs`
+ * umbrella import and emit no cross-document dependency for them.
  */
 export function cachedProvenanceForEid(eid: string | null | undefined): SpecProvenance | undefined {
     if (eid == null || eid === '') return undefined;
@@ -93,4 +93,15 @@ export function withCachedProvenance(ref: FeatureSpecReference): FeatureSpecRefe
 /** Feature types present in the committed cache. */
 export function cachedFeatureTypes(): string[] {
   return Object.keys(featureSpecCache.specs ?? {});
+}
+
+/**
+ * True when `eid` is an element of the committed Standard Library spec
+ * cache. Such features (cube, chamfer, …) are called through the
+ * `onshape/std/geometry.fs` umbrella import; emitting a cross-document
+ * `did/wvmid/eid` triple for them would import the same symbols twice
+ * under two module instances (duplicate-symbol collisions, M6).
+ */
+export function isStdCacheEid(eid: string | null | undefined): boolean {
+  return cachedProvenanceForEid(eid) !== undefined;
 }

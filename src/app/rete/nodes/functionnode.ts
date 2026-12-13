@@ -201,7 +201,23 @@ export class FunctionNode extends OnshapeNode {
 
   private argumentFor(key: string, variableMapping: Record<string, string>): string {
     // A wired producer (in `variableMapping`) wins over the literal control.
-    return variableMapping[key] ?? this.getLiteral(key) ?? key;
+    // With neither, refuse loudly instead of emitting the bare port name as
+    // an (undeclared) FeatureScript identifier.
+    const value = variableMapping[key] ?? this.getLiteral(key);
+    if (value == null) {
+      // Load-time producibility probes call getFeaturescript with an empty
+      // mapping; a WIRED input is supplied by the real build mapping, so
+      // only a genuinely unconnected, unliteralled input refuses.
+      const wired = (this.inputs[key]?.connections?.length ?? 0) > 0;
+      if (!wired) {
+        throw new Error(
+          `${this.getTitle()}: input "${key}" of ${this.functionName} is not connected and has no literal value. ` +
+          `Wire it or set its literal on the node.`,
+        );
+      }
+      return key;
+    }
+    return value;
   }
 
   public getFeaturescript(variableMapping: Record<string, string>): string {
@@ -229,7 +245,19 @@ export class FunctionNode extends OnshapeNode {
         // External identifier (parameter, context) — verbatim.
         inputs[key] = context.variableMapping[key];
       } else {
-        inputs[key] = this.getLiteral(key) ?? key;
+        const literal = this.getLiteral(key);
+        if (literal == null) {
+          const wired = (this.inputs[key]?.connections?.length ?? 0) > 0;
+          if (!wired) {
+            throw new Error(
+              `${this.getTitle()}: input "${key}" of ${this.functionName} is not connected and has no literal value. ` +
+              `Wire it or set its literal on the node.`,
+            );
+          }
+          inputs[key] = key;
+        } else {
+          inputs[key] = literal;
+        }
       }
     }
     return {

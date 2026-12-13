@@ -10,7 +10,7 @@ import { OnshapeInputControl } from '../controls/onshapeinputcontrol';
 import { ParameterArrayType } from '../../onshape-utils/featurescripttypes';
 import { stripTransientSelections } from '../../onshape-utils/parameterarray';
 import { parseFeatureNamespace } from '../../onshape-utils/partstudiofeature';
-import { cachedProvenanceForEid } from '../../onshape/feature-spec-cache';
+import { isStdCacheEid } from '../../onshape/feature-spec-cache';
 import type {
   SerializedCustomFeatureNode,
   SerializedNodeBase,
@@ -229,18 +229,18 @@ export class CustomFeatureNode extends OnshapeNode {
       // document path (the old code fabricated std's did/version).
       return [];
     }
-    // The namespace carries only eid + microversion. When the element is in
-    // the committed spec cache, its defining document/workspace are known
-    // from the cache's fetch provenance, and the import path must be the
-    // full `did/wvmid/eid` triple: a bare eid does not resolve in another
-    // document (Onshape reports "Missing tab" and the FS defines nothing).
-    // FeatureStudioGenerator emits `import(path : "<path>", version :
-    // "<version>");` verbatim.
-    const provenance = cachedProvenanceForEid(parsed.eid);
-    const path = provenance !== undefined
-      ? `${provenance.did}/${provenance.wvmid}/${parsed.eid}`
-      : parsed.eid;
-    return [{ path, version: parsed.microversion }];
+    // The namespace carries only eid + microversion. Standard-library
+    // elements (committed spec cache) are covered by DefineFeatureNode's
+    // `onshape/std/geometry.fs` umbrella import — no dependency here, and
+    // emitting a copy-doc triple would import the same symbols twice.
+    // A non-std element whose defining document is unknown yields a bare
+    // eid path, which FeatureStudioGenerator now refuses loudly (a bare
+    // eid only resolves inside its own document; cross-document it fails
+    // "Module not found" in the Feature Studio).
+    if (isStdCacheEid(parsed.eid)) {
+      return [];
+    }
+    return [{ path: parsed.eid, version: parsed.microversion }];
   }
 
   public getFeaturescript(variableMapping: Record<string, string>): string {

@@ -53,9 +53,10 @@ describe("testcubechamfer fixture graph (owner's live graph)", () => {
         expect(editor.getConnections()).toHaveLength(6);
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
-        // Quantity parameters declare as `Quantity` in preconditions
-        // (ValueWithUnits is a value alias; parameter creation rejects it).
-        expect(source).toContain("definition.length is Quantity");
+        // Quantity parameters use the std predicate form in preconditions
+        // (primitives.fs cube: isLength(definition.sideLength, ...));
+        // neither `is ValueWithUnits` nor `is Quantity` creates a parameter.
+        expect(source).toContain("isLength(definition.length, NONNEGATIVE_LENGTH_BOUNDS)");
         expect(source).toContain('"sideLength": definition.length');
         expect(source).toContain('qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE)');
         // FeatureScript has no `let` keyword (skill: declarations are `var`);
@@ -64,10 +65,14 @@ describe("testcubechamfer fixture graph (owner's live graph)", () => {
         expect(source).not.toMatch(/\blet\s+v\d+\s*=/);
         expect(source).toContain("chamfer(context,");
         expect(source).not.toContain(", entityType)");
-        // Cross-document imports must be full did/wvmid/eid triples: a bare
-        // eid does not resolve in the defining document ("Missing tab").
-        expect(source).toContain('import(path : "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/131be772abef8bcbb2fc6c9e", version : "1c9152a287e931645aadb489");');
-        expect(source).toContain('import(path : "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/a5d3db4d00b3d181337da883", version : "fecbf32da6e09f3cb8af975f");');
+        // Std features (cube/chamfer) come from the single geometry.fs
+        // umbrella import at the header version — no copy-doc triples
+        // (which would duplicate the exported symbols from a second
+        // module instance) and no bare-eid paths.
+        expect(source).toContain('import(path : "onshape/std/geometry.fs", version : "2960.0");');
+        expect(source).not.toContain("5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e");
+        expect(source).not.toContain('import(path : "131be772abef8bcbb2fc6c9e"');
+        expect(source).not.toContain('import(path : "a5d3db4d00b3d181337da883"');
         // The fixture's legacy `milimeter` unit spelling generates the
         // canonical FeatureScript identifier.
         expect(source).toContain("1 * millimeter");

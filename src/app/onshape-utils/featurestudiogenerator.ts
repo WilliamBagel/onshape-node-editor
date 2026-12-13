@@ -1,6 +1,6 @@
 export type NodeFeaturescriptInfo = {
     line: string;
-    dependencies?: Array<{path: string, version: string}>;
+    dependencies?: Array<{path: string, version: string, namespace?: string}>;
     preindent?: number;
     postindent?: number;
 }
@@ -19,12 +19,35 @@ export class FeatureStudioGenerator {
      * @returns featurestudio code for a custom feature or custom function or both? (TODO)
      */
     public generateFeatureStudioCode(info: NodeFeaturescriptInfo[]) {
-        // Collect all dependencies, avoiding duplicates by path
-        const dependencyMap = new Map<string, {path: string, version: string}>();
+        // Collect all dependencies, avoiding duplicates by path+version.
+        // The same path at two versions is a loud error (silently picking
+        // the last writer hid std-version splits); a bare 24-hex element
+        // id as path is also refused — it only resolves inside its own
+        // document, so cross-document it produces a Feature Studio that
+        // defines nothing ("Missing tab" / "Module not found").
+        const dependencyMap = new Map<string, {path: string, version: string, namespace?: string}>();
+        const versionByPath = new Map<string, string>();
         for (const item of info) {
             if (item.dependencies) {
                 item.dependencies.forEach(dep => {
-                    dependencyMap.set(dep.path, dep);
+                    if (/^[0-9a-f]{24}$/.test(dep.path)) {
+                        throw new Error(
+                            `Cannot generate FeatureScript: import path "${dep.path}" is a bare element id. ` +
+                            `A bare element id only resolves inside its own document; the defining document/workspace ` +
+                            `of that feature is unknown (not a Standard Library element). ` +
+                            `Load it from its own document or use a Standard Library feature.`
+                        );
+                    }
+                    const seenVersion = versionByPath.get(dep.path);
+                    if (seenVersion !== undefined && seenVersion !== dep.version) {
+                        throw new Error(
+                            `Cannot generate FeatureScript: import path "${dep.path}" is requested at two versions ` +
+                            `("${seenVersion}" and "${dep.version}"). Align the emitting nodes on one version.`
+                        );
+                    }
+                    versionByPath.set(dep.path, dep.version);
+                    const key = `${dep.path} ${dep.version}`;
+                    if (!dependencyMap.has(key)) dependencyMap.set(key, dep);
                 });
             }
         }
@@ -37,7 +60,8 @@ export class FeatureStudioGenerator {
         if (dependencyMap.size > 0) {
             const sortedDeps = Array.from(dependencyMap.values()).sort((a, b) => a.path.localeCompare(b.path));
             for (const dep of sortedDeps) {
-                code += `import(path : "${dep.path}", version : "${dep.version}");\n`;
+                const prefix = dep.namespace != null && dep.namespace !== '' ? `${dep.namespace}::` : '';
+                code += `${prefix}import(path : "${dep.path}", version : "${dep.version}");\n`;
             }
         } else {
             // Default import if no dependencies specified

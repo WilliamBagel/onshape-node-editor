@@ -51,6 +51,9 @@ function outSocket(nodeId: string, key: string): GroupSocketDefinition {
 }
 
 function crossDefinition(id: string, def: GroupDefinition, cross: FunctionNode, vector1Default?: string) {
+    // A complete cross call needs vector2; without a literal/wire the
+    // emitter now refuses (bare port names are undeclared identifiers).
+    cross.setLiteral("vector2", "vector(0 * mm, 1 * mm, 0 * mm)");
     def.nodes = [cross];
     def.inputs = [inSocket(cross.id, "vector1", vector1Default)];
     def.outputs = [outSocket(cross.id, "return")];

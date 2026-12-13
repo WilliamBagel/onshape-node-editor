@@ -78,7 +78,7 @@ const built = await page.evaluate(async () => {
 });
 check('studioEvents.build() succeeds', built.ok === true, built.ok ? `${built.source.length} bytes` : built.error);
 if (built.ok) {
-    check('precondition declares definition.length', built.source.includes('definition.length is Quantity'));
+    check('precondition declares definition.length', built.source.includes('isLength(definition.length, NONNEGATIVE_LENGTH_BOUNDS)'));
     check('cube sideLength wired from definition.length', built.source.includes('"sideLength": definition.length'));
     check('qCreatedBy called with EntityType.EDGE', built.source.includes('qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE)'));
     check('chamfer emitted', built.source.includes('chamfer(context,'));
