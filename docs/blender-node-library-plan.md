@@ -170,6 +170,19 @@ generate the expected calls and the stubbed upload accepts the contents.
 - Wave 3 — curve/mesh sketch ops: Resample/Subdivide/Reverse/Trim on sketch
   splines; Curve-to-Mesh via opSweep with profile+path queries and caps.
   sketch.fs signatures must be read from the mirror before estimating.
+  Scoping (2026-12-13, std sources fetched live: sketch.fs, editCurve.fs,
+  splineUtils.fs): NO std resample/subdivide/reverse/trim curve ops exist.
+  sketch.fs is a mutating Sketch builder API (skPoint/skLineSegment/
+  skSpline/... on a Sketch value from newSketch/newSketchOnPlane).
+  editCurve is a monolithic point-editing feature (approximate/elevate are
+  its only curve ops; subdivide is an internal helper). splineUtils has
+  elevateBezierDegree/approximateSpline/evaluateSpline (array-level).
+  Verdicts: Curve-to-Mesh = already covered by the library sweep node
+  (probe: sweep profile+path graph, no new code). Resample/Subdivide/
+  Reverse/Trim = D (deferred): a Phase-0 helper would need bspline surgery
+  via evCurveDefinition + curve reconstruction, research-grade scope.
+  Possible Wave 3b instead: bnSketch builders as value helpers wrapping
+  newSketch + sk* calls and returning the Sketch value.
 - Wave 4 — publish + polish: promote inline helpers to the published
   blender.fs studio (Phase 1 import line present in generated source), grey
   out C/D palette entries with their reasons.
