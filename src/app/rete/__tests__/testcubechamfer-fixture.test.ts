@@ -53,7 +53,9 @@ describe("testcubechamfer fixture graph (owner's live graph)", () => {
         expect(editor.getConnections()).toHaveLength(6);
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
-        expect(source).toContain("definition.length is ValueWithUnits");
+        // Quantity parameters declare as `Quantity` in preconditions
+        // (ValueWithUnits is a value alias; parameter creation rejects it).
+        expect(source).toContain("definition.length is Quantity");
         expect(source).toContain('"sideLength": definition.length');
         expect(source).toContain('qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE)');
         // FeatureScript has no `let` keyword (skill: declarations are `var`);
