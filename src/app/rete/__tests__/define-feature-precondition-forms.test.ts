@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DefineFeatureNode } from "../nodes/definefeaturenode";
+import { OnshapeSocket } from "../onshapesockets";
 
 function node(preconditions: ConstructorParameters<typeof DefineFeatureNode>[0]["preconditions"]): DefineFeatureNode {
   return new DefineFeatureNode({
@@ -14,6 +15,35 @@ function node(preconditions: ConstructorParameters<typeof DefineFeatureNode>[0][
     preconditions,
   });
 }
+
+describe("DefineFeatureNode parameter output sockets are typed", () => {
+  // Owner graph 2026-12-12: a String parameter (`t`) wired straight into
+  // opTransform's Transform input, because define outputs were created
+  // from the parameter NAME (parses as `unknown`, wildcard-compatible).
+  function typedNode() {
+    return node([
+      { annotation: { type: "Name", value: "length" }, btType: "BTParameterSpecQuantity-173" },
+      { annotation: { type: "Name", value: "t" }, btType: "BTParameterSpecString-175" },
+    ]);
+  }
+
+  it("quantity parameter socket carries ValueWithUnits and connects to quantity inputs", () => {
+    const n = typedNode();
+    const socket = n.outputs["definition.length"].socket as OnshapeSocket;
+    expect(socket.valueType.name).toBe("ValueWithUnits");
+    expect(socket.isCompatibleWith(new OnshapeSocket("ValueWithUnits"))).toBe(true);
+  });
+
+  it("string parameter socket refuses Transform inputs with a readable reason", () => {
+    const n = typedNode();
+    const socket = n.outputs["definition.t"].socket as OnshapeSocket;
+    expect(socket.valueType.name).toBe("string");
+    const transform = new OnshapeSocket("Transform");
+    expect(socket.isCompatibleWith(transform)).toBe(false);
+    expect(socket.incompatibilityReason(transform)).toMatch(/string/);
+    expect(socket.incompatibilityReason(transform)).toMatch(/Transform/);
+  });
+});
 
 describe("DefineFeatureNode precondition compliance forms", () => {
   it("emits the std Name label and migrates legacy Property Function Name", () => {

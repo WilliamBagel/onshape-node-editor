@@ -12,6 +12,122 @@ import { parseValueType, ValueType } from "../../onshape-utils/valuetypes";
 import type { CatalogEntry, CatalogPort } from "../../onshape/catalog/types";
 import { UTILITY_BY_ID } from "../../onshape/catalog/utility-overrides";
 import { formatDisplayName } from "../display-name";
+import { QuantityUtil } from "../../onshape-types-utils/quantityutil";
+import { UnitUtil } from "../../onshape-types-utils/unitutil";
+import { escapeFsString } from "../../utils/stringutils";
+
+/** Parse a quantity literal (`2 * mm`, `1.5 inch`) into a typed value. */
+function parseQuantityLiteral(text: string): { value: number; units: string } | undefined {
+  const quantity = QuantityUtil.getValue(text);
+  if (quantity == null) return undefined;
+  return { value: quantity.value, units: UnitUtil.normalize(quantity.units ?? "millimeter") };
+}
+
+/** Format a typed quantity value as a FeatureScript literal. */
+function formatQuantityLiteral(value: unknown): string | undefined {
+  const record = value as { value?: unknown; units?: unknown } | null;
+  if (record == null || typeof record.value !== "number" || !Number.isFinite(record.value)) {
+    return undefined;
+  }
+  const units = typeof record.units === "string" && record.units !== "" ? record.units : "millimeter";
+  return `${record.value} * ${UnitUtil.normalize(units)}`;
+}
+
+/** Parse a `vector(a, b, c)` literal into typed components (unitless = millimeter). */
+function parseVectorLiteral(text: string): Record<"x" | "y" | "z", { value: number; units: string }> | undefined {
+  const match = /^vector\((.*)\)$/s.exec(text.trim());
+  if (match == null) return undefined;
+  const parts = match[1].split(",").map((part) => part.trim()).filter((part) => part !== "");
+  if (parts.length !== 3) return undefined;
+  const axes = ["x", "y", "z"] as const;
+  const result = {} as Record<"x" | "y" | "z", { value: number; units: string }>;
+  for (const [index, axis] of axes.entries()) {
+    const quantity = parseQuantityLiteral(parts[index]);
+    if (quantity != null) {
+      result[axis] = quantity;
+      continue;
+    }
+    const numeric = Number(parts[index]);
+    if (!Number.isFinite(numeric)) return undefined;
+    result[axis] = { value: numeric, units: "millimeter" };
+  }
+  return result;
+}
+
+/** Format typed vector components as a `vector(...)` literal. */
+function formatVectorLiteral(value: unknown): string | undefined {
+  const record = value as Record<"x" | "y" | "z", unknown> | null;
+  if (record == null) return undefined;
+  const parts = ["x", "y", "z"].map((axis) => formatQuantityLiteral(record[axis]));
+  if (parts.some((part) => part == null)) return undefined;
+  return `vector(${parts.join(", ")})`;
+}
+
+/** Unquote a FeatureScript string literal (`"a\n"` -> a<newline>); unquoted text passes through. */
+function unquoteFsString(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (typeof parsed === "string") return parsed;
+    } catch {
+      // fall through to the raw inner text
+    }
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+/**
+ * The literal-editor control for a port, when its type has a "magic number"
+ * editor (quantity / number / boolean / string / vector3) and the port
+ * carries a parseable default literal to seed it. Ports without one stay
+ * plain inputs (Matrix/Transform have no sensible typed editor).
+ */
+/** Parse a FeatureScript literal string back into a literal control's typed value (for setLiteral sync). */
+function parseLiteralForControl(controlType: string, literal: string): unknown {
+  switch (controlType) {
+    case "ValueWithUnits":
+      return parseQuantityLiteral(literal);
+    case "Vector":
+      return parseVectorLiteral(literal);
+    case "number": {
+      const numeric = Number(literal.trim());
+      return Number.isFinite(numeric) ? numeric : undefined;
+    }
+    case "Boolean":
+      return literal.trim() === "true";
+    case "String":
+      return unquoteFsString(literal);
+    default:
+      return undefined;
+  }
+}
+
+function literalControlSpecForPort(port: CatalogPort): { controlType: string; spec: any } | undefined {
+  const literal = port.defaultLiteral;
+  if (literal == null) return undefined;
+  switch (port.valueType) {
+    case "ValueWithUnits": {
+      const quantity = parseQuantityLiteral(literal);
+      return quantity == null ? undefined : { controlType: "ValueWithUnits", spec: { type: "ValueWithUnits", value: quantity } };
+    }
+    case "number": {
+      const numeric = Number(literal.trim());
+      return Number.isFinite(numeric) ? { controlType: "number", spec: { type: "number", value: numeric } } : undefined;
+    }
+    case "Boolean":
+      return { controlType: "Boolean", spec: { type: "Boolean", value: literal.trim() === "true" } };
+    case "String":
+      return { controlType: "String", spec: { type: "String", value: unquoteFsString(literal) } };
+    case "Vector": {
+      const vector = parseVectorLiteral(literal);
+      return vector == null ? undefined : { controlType: "Vector", spec: { type: "Vector", value: vector } };
+    }
+    default:
+      return undefined;
+  }
+}
 import type { SerializedFunctionNode, SerializedNodeBase } from "../serialization/graph-schema-types";
 
 export interface FunctionNodeMeta {
@@ -72,6 +188,17 @@ export class FunctionNode extends OnshapeNode {
         this.literals[key] = initial;
         continue;
       }
+      // "Magic number" literal editors: quantity/number/boolean/string/
+      // vector3 ports with a default literal get a typed control so the
+      // value can be written directly on the node instead of requiring a
+      // producer node. The control value formats back to the same literal
+      // shape the port default used (see controlLiteral).
+      const literalControl = literalControlSpecForPort(port);
+      if (literalControl != null) {
+        this.addInput(key, new OnshapeInput<any>(new OnshapeSocket(port.valueType), port.name || port.valueType, literalControl.controlType, literalControl.spec));
+        this.literals[key] = port.defaultLiteral ?? "";
+        continue;
+      }
       this.addInput(key, new ClassicPreset.Input(new OnshapeSocket(port.valueType), port.name || port.valueType));
       if (port.defaultLiteral != null) {
         this.literals[port.name] = port.defaultLiteral;
@@ -90,10 +217,15 @@ export class FunctionNode extends OnshapeNode {
     } else {
       this.literals[key] = literal;
     }
-    const control = this.enumControlForKey(key);
+    const control = this.literalControlForKey(key);
     if (control != null) {
-      const port = this.portForKey(key);
-      control.setValue(literal == null ? undefined : (port != null ? normalizeEnumLiteral(port, literal) : literal));
+      if (control.type === "Enum") {
+        const port = this.portForKey(key);
+        control.setValue(literal == null ? undefined : (port != null ? normalizeEnumLiteral(port, literal) : literal));
+      } else if (literal != null) {
+        const parsed = parseLiteralForControl(control.type, literal);
+        if (parsed !== undefined) control.setValue(parsed);
+      }
     }
   }
 
@@ -117,41 +249,61 @@ export class FunctionNode extends OnshapeNode {
     return this.ports.find((p) => p.name === key);
   }
 
+  /** Any literal-editor control on an input (enum or magic-number editors). */
+  private literalControlForKey(key: string): OnshapeInputControl<any> | undefined {
+    const control = this.inputs?.[key]?.control;
+    return control ?? undefined;
+  }
+
   private enumControlForKey(key: string): OnshapeInputControl<any> | undefined {
     const control = this.inputs?.[key]?.control;
     return control != null && control.type === "Enum" ? control : undefined;
   }
 
-  /** The enum control's current literal for an input, normalized to its qualified form (`EDGE` -> `EntityType.EDGE`); `undefined` when the input has no enum control or no value. */
+  /** The literal control's current FeatureScript literal for an input; `undefined` when the input has no literal control or no valid value (emission then falls back to the stored default literal). Enum values are normalized to qualified form (`EDGE` -> `EntityType.EDGE`). */
   private controlLiteral(key: string): string | undefined {
-    const control = this.enumControlForKey(key);
+    const control = this.literalControlForKey(key);
     if (control == null) {
       return undefined;
     }
     const raw = control.getCurrentValue();
-    if (typeof raw !== "string" || raw === "") {
-      return undefined;
+    switch (control.type) {
+      case "Enum": {
+        if (typeof raw !== "string" || raw === "") return undefined;
+        const port = this.portForKey(key);
+        return port != null ? normalizeEnumLiteral(port, raw) : raw;
+      }
+      case "ValueWithUnits":
+        return formatQuantityLiteral(raw);
+      case "Vector":
+        return formatVectorLiteral(raw);
+      case "number":
+        return typeof raw === "number" && Number.isFinite(raw) ? String(raw) : undefined;
+      case "Boolean":
+        return raw === true ? "true" : raw === false ? "false" : undefined;
+      case "String":
+        return typeof raw === "string" ? `"${escapeFsString(raw)}"` : undefined;
+      default:
+        return undefined;
     }
-    const port = this.portForKey(key);
-    return port != null ? normalizeEnumLiteral(port, raw) : raw;
   }
 
   public addConnection(thisIO: OnshapeOutput | OnshapeInput<any>, connectedIO: OnshapeOutput | OnshapeInput<any>): void {
     super.addConnection(thisIO, connectedIO);
-    this.syncEnumControlVisibility(thisIO);
+    this.syncLiteralControlVisibility(thisIO);
   }
 
   public removeConnection(thisIO: OnshapeOutput | OnshapeInput<any>, connectedIO: OnshapeOutput | OnshapeInput<any>): void {
     super.removeConnection(thisIO, connectedIO);
-    this.syncEnumControlVisibility(thisIO);
+    this.syncLiteralControlVisibility(thisIO);
   }
 
-  /** A wired enum input hides its control (the producer wins in codegen); unwiring brings the literal pick back — the same rule definition-map parameters follow. */
-  private syncEnumControlVisibility(io: OnshapeOutput | OnshapeInput<any>): void {
+  /** A wired input hides its literal control (the producer wins in codegen); unwiring brings the typed editor back — the same rule definition-map parameters follow. */
+  private syncLiteralControlVisibility(io: OnshapeOutput | OnshapeInput<any>): void {
     if (!(io instanceof OnshapeInput)) {
       return;
     }
-    if (!Object.values(this.inputs ?? {}).includes(io) || io.control?.type !== "Enum") {
+    if (!Object.values(this.inputs ?? {}).includes(io) || io.control == null) {
       return;
     }
     const showControl = !io.isConnected();

@@ -10,6 +10,24 @@
  * with `numberValueWithUnits` inserted so the longest label exercises the
  * picker's width handling.
  */
+/**
+ * Value types that are legal FeatureScript *feature parameters*
+ * (precondition parameter specs): quantity (with a bounds predicate),
+ * boolean, string, query/selection, and concrete enums. Vector, Matrix,
+ * Transform, CoordSystem, map, Id, and Context are VALUE types only —
+ * they cannot be parameters (offering them made clicks silently do
+ * nothing; owner report 2026-12-12). Build those values inside the
+ * feature from parameters instead. Group boundary sockets are not FS
+ * parameters, so GroupConfigPanel keeps the full VALUE_TYPE_OPTIONS.
+ */
+export const FEATURE_PARAMETER_VALUE_TYPES: readonly string[] = [
+  'numberValueWithUnits',
+  'boolean',
+  'string',
+  'Query',
+  'Enum',
+];
+
 export const VALUE_TYPE_OPTIONS: readonly string[] = [
   'unknown',
   'numberValueWithUnits',

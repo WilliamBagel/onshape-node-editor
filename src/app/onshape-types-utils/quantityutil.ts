@@ -37,7 +37,9 @@ export class QuantityUtil {
         if (text === '') {
             return undefined;
         }
-        const re = /([0-9]+\.?[0-9]*)\s*(\w+)/gi;
+        // Accepts typed forms (`1.5 mm`, `-2 inch`) and FeatureScript
+        // literal forms (`1.5 * millimeter`, `-2 * mm`).
+        const re = /(-?[0-9]+\.?[0-9]*(?:e[+-]?[0-9]+)?)\s*(?:\*\s*)?(\w+)/i;
         const match = re.exec(text);
         if (match == null || match?.length !== 3) {
             return undefined;

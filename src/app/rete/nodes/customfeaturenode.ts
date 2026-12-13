@@ -225,7 +225,7 @@ export class CustomFeatureNode extends OnshapeNode {
     return this.definitionInput.getTopLevelVariables();
   }
 
-  public getDependencies(): Array<{ path: string, version: string }> {
+  public getDependencies(): Array<{ path: string, version: string, namespace?: string }> {
     const namespace = this.featureSpec.namespace;
     // #94 F3: parse `e<eid>::m<microversion>` with the tested parser instead
     // of hand-splitting and assuming the defining document is std.

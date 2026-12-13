@@ -56,6 +56,11 @@ function sourceLabel(socket: GroupSocketDefinition): string {
 }
 
 /** Debounce-free path: rename emits on blur, retype emits on change. */
+/** Enter commits a label field exactly like clicking away: blur runs the existing blur handler. */
+function commitOnEnter(event: KeyboardEvent): void {
+  (event.currentTarget as HTMLInputElement | null)?.blur()
+}
+
 function onLabelBlur(socket: GroupSocketDefinition): void {
   const next = labelDrafts.value[rowKey(socket)] ?? ''
   if (next !== socket.label) {
@@ -146,6 +151,7 @@ function removeSocket(socket: GroupSocketDefinition): void {
           type="text"
           :aria-label="`Input name for ${socket.label}`"
           @blur="onLabelBlur(socket)"
+          @keydown.enter.prevent="commitOnEnter"
         />
         <TypePicker
           :model-value="socket.valueType ?? 'unknown'"
@@ -172,6 +178,7 @@ function removeSocket(socket: GroupSocketDefinition): void {
           type="text"
           placeholder="New input name…"
           aria-label="Label for a new group input"
+          @keydown.enter.prevent="addAny('input')"
         />
         <TypePicker
           v-model="anyInputType"
@@ -208,6 +215,7 @@ function removeSocket(socket: GroupSocketDefinition): void {
           type="text"
           :aria-label="`Output name for ${socket.label}`"
           @blur="onLabelBlur(socket)"
+          @keydown.enter.prevent="commitOnEnter"
         />
         <TypePicker
           :model-value="socket.valueType ?? 'unknown'"
@@ -234,6 +242,7 @@ function removeSocket(socket: GroupSocketDefinition): void {
           type="text"
           placeholder="New output name…"
           aria-label="Label for a new group output"
+          @keydown.enter.prevent="addAny('output')"
         />
         <TypePicker
           v-model="anyOutputType"
