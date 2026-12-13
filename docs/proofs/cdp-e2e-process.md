@@ -103,3 +103,32 @@ it and it seemed fine" is not evidence; the log assertion is.
   earlier duplicates): act by element id/URL segment, not label text,
   and treat duplicate claimants as drift findings (#103), not as tabs
   to guess between.
+
+## Run-insert verification (proven live 2026-12-12, deploy 2505b34)
+
+The full Run path (Build -> Upload -> Run -> insert into the open Part
+Studio) was driven end-to-end and verified three ways:
+
+1. **Fetch-hook capture beats log scraping.** Wrap `window.fetch` in the
+   editor iframe before clicking Run and record every non-GET request
+   whose URL contains `/partstudios/` (request body + cloned response
+   text). Run failures (HTTP 400 with the server's message, e.g.
+   "Parameter length ... does not match its feature spec") do NOT reliably
+   surface as leaf text in the log panel polls; the captured response is
+   ground truth. Success = status 200 + `BTFeatureDefinitionResponse-1617`
+   with a `featureId`.
+2. **Verify server-side, not from the panel.** Specs:
+   `GET /api/v10/featurestudios/d/<did>/w/<wvmid>/e/<eid>/featurespecs`
+   (contents: same path without suffix). Part Studio feature list:
+   `GET /api/v10/partstudios/d/<did>/w/<wvmid>/e/<eid>/features` and
+   search the body for the featureType. Never trust the Ace buffer in the
+   Feature Studio tab (persisted local draft; auto-commits on tab switch).
+3. **Reload after every deploy.** An already-open editor iframe keeps
+   running the previous bundle in memory; a Run against it silently uses
+   old code. `Page.reload` on the TOP-LEVEL target only (iframe reload
+   errors -32000), reopen the panel via the bottom strip icon
+   (`div.split-toggle-button` with `img`, last one; JS `.click()` works
+   in a Part Studio tab), then `wait_for_editor` + confirm the asset
+   filename in the iframe matches the live site's current asset.
+4. **Do not touch the Feature Studio tab between Upload and Run** (Ace
+   draft auto-commit race); wait ~90s for the server build, then Run.
