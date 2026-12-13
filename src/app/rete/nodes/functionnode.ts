@@ -9,6 +9,7 @@ import { enumLiteralOptions, enumTypeNameForPort, normalizeEnumLiteral } from ".
 import { NodeFeaturescriptInfo } from "../../onshape-utils/featurestudiogenerator";
 import { ValueExpression } from "../../onshape-utils/expressioncodegen";
 import { parseValueType, ValueType } from "../../onshape-utils/valuetypes";
+import type { BnHelper } from "../../onshape/catalog/utility-overrides";
 import type { CatalogEntry, CatalogPort } from "../../onshape/catalog/types";
 import { UTILITY_BY_ID } from "../../onshape/catalog/utility-overrides";
 import { formatDisplayName } from "../display-name";
@@ -139,6 +140,9 @@ export interface FunctionNodeMeta {
     tooltip?: string;
     /** Expression template with `{inputKey}` placeholders; default `fsName(args)`. */
     template?: string;
+    /** Inline `bn*` helper this node calls (Phase-0 library); emitted once
+     *  per graph by the studio generator via `inlineHelpers`. */
+    helper?: BnHelper;
 }
 
 /** #8: a pure (value) FeatureScript function from the catalog, e.g. `cross`. */
@@ -153,6 +157,8 @@ export class FunctionNode extends OnshapeNode {
   public readonly tooltip?: string;
   /** Expression template override (e.g. an array literal). */
   private readonly template?: string;
+  /** Inline bn* helper this node calls, when any (Phase-0 library). */
+  private readonly helper?: BnHelper;
   /** Per-input FeatureScript literals for unconnected inputs. */
   private literals: Record<string, string> = {};
 
@@ -166,6 +172,7 @@ export class FunctionNode extends OnshapeNode {
     this.utilityId = meta.utilityId ?? entry.utilityId;
     this.tooltip = meta.tooltip ?? entry.description;
     this.template = meta.template;
+    this.helper = meta.helper;
     for (const port of entry.inputs) {
       const key = port.name || `${port.valueType}${this.inputs ? Object.keys(this.inputs).length : 0}`;
       // #102: Enum-typed inputs get an editable literal control (the same
@@ -422,6 +429,28 @@ export class FunctionNode extends OnshapeNode {
   }
 
   public getFeatureScriptInfo(variableMapping: Record<string, string>): NodeFeaturescriptInfo {
-    return { line: this.getFeaturescript(variableMapping), postindent: 0, dependencies: [] };
+    return { line: this.getFeaturescript(variableMapping), postindent: 0, dependencies: [], inlineHelpers: this.getInlineHelpers() };
+  }
+
+  /** This node's bn helper plus transitive `dependsOn` helpers (deduped;
+   *  the generator dedupes/conflict-checks across nodes). */
+  public getInlineHelpers(): Array<{ name: string; source: string }> {
+    if (this.helper == null) return [];
+    const out: Array<{ name: string; source: string }> = [];
+    const seen = new Set<string>();
+    const visit = (helper: BnHelper): void => {
+      if (seen.has(helper.name)) return;
+      seen.add(helper.name);
+      out.push({ name: helper.name, source: helper.source });
+      for (const dep of helper.dependsOn ?? []) {
+        const depHelper = UTILITY_BY_ID[dep]?.helper;
+        if (depHelper == null) {
+          throw new Error(`Function node "${this.getTitle()}" depends on inline helper "${dep}", which is not in the catalog.`);
+        }
+        visit(depHelper);
+      }
+    };
+    visit(this.helper);
+    return out;
   }
 }

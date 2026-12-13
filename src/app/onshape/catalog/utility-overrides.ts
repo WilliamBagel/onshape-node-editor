@@ -25,6 +25,12 @@
  */
 import type { CatalogEntry, CatalogKind, CatalogPort } from './types';
 
+export interface BnHelper {
+    name: string;
+    source: string;
+    dependsOn?: string[];
+}
+
 export interface UtilityOverride {
     utilityId: string;
     /** Display title (overloads make the bare FS name ambiguous). */
@@ -34,6 +40,8 @@ export interface UtilityOverride {
     outputs: CatalogPort[];
     /** Expression template for value nodes; omitted means `fsName(args)`. */
     template?: string;
+    /** Inline helper definition emitted into the generated studio (bn*). */
+    helper?: BnHelper;
     /** One-line tooltip; always names the FeatureScript function mapped to. */
     tooltip: string;
 }
@@ -46,7 +54,202 @@ const port = (
     scrapedType?: string,
 ): CatalogPort => ({ name, valueType, scrapedType: scrapedType ?? valueType, description, defaultLiteral });
 
+
+// ---------------------------------------------------------------------------
+// Blender-parity scalar helpers (Wave 1, Phase 0 inline): pure-FS `bn*`
+// functions emitted into the generated studio once per graph. All values
+// are unitless `number` (Blender Math-node semantics; quantity overloads
+// are a documented follow-up, see docs/blender-node-library-plan.md).
+// ---------------------------------------------------------------------------
+
+const bnFn = (
+    name: string,
+    params: string,
+    body: string,
+): string => `function ${name}(${params}) returns number
+{
+${body.split("\n").map((l) => "\t" + l).join("\n")}
+}`;
+
+const num = (name: string, description: string, defaultLiteral = "0"): CatalogPort =>
+    port(name, "number", description, defaultLiteral);
+
+const bnOut: CatalogPort[] = [port("return", "number", "Result.")];
+
+interface BnScalarSpec {
+    id: string;
+    displayName: string;
+    tooltip: string;
+    inputs: CatalogPort[];
+    template: string;
+    source: string;
+    dependsOn?: string[];
+}
+
+const BN_SCALARS: BnScalarSpec[] = [
+    {
+        id: "bnPow", displayName: "bnPow",
+        tooltip: "Blender Math > Power. Generated helper bnPow (base must be > 0).",
+        inputs: [num("base", "Base value.", "2"), num("exponent", "Exponent.", "2")],
+        template: "bnPow({base}, {exponent})",
+        source: bnFn("bnPow", "base is number, exponent is number", "return exp(exponent * log(base));"),
+    },
+    {
+        id: "bnLerp", displayName: "bnLerp",
+        tooltip: "Blender Mix (float) > Lerp. Generated helper bnLerp.",
+        inputs: [num("a", "Start value."), num("b", "End value.", "1"), num("t", "Factor 0..1.", "0.5")],
+        template: "bnLerp({a}, {b}, {t})",
+        source: bnFn("bnLerp", "a is number, b is number, t is number", "return a + (b - a) * t;"),
+    },
+    {
+        id: "bnFract", displayName: "bnFract",
+        tooltip: "Blender Math > Fraction. Generated helper bnFract.",
+        inputs: [num("x", "Value.")],
+        template: "bnFract({x})",
+        source: bnFn("bnFract", "x is number", "return x - floor(x);"),
+    },
+    {
+        id: "bnSign", displayName: "bnSign",
+        tooltip: "Blender Math > Sign. Generated helper bnSign.",
+        inputs: [num("x", "Value.")],
+        template: "bnSign({x})",
+        source: bnFn("bnSign", "x is number", "return x < 0 ? -1 : (x > 0 ? 1 : 0);"),
+    },
+    {
+        id: "bnModFloor", displayName: "bnModFloor",
+        tooltip: "Blender Math > Modulo (floor). Generated helper bnModFloor.",
+        inputs: [num("a", "Dividend.", "5"), num("b", "Divisor.", "2")],
+        template: "bnModFloor({a}, {b})",
+        source: bnFn("bnModFloor", "a is number, b is number", "return a - b * floor(a / b);"),
+    },
+    {
+        id: "bnModTrunc", displayName: "bnModTrunc",
+        tooltip: "Blender Math > Modulo (truncated, sign of dividend). Generated helper bnModTrunc.",
+        inputs: [num("a", "Dividend.", "5"), num("b", "Divisor.", "2")],
+        template: "bnModTrunc({a}, {b})",
+        source: bnFn("bnModTrunc", "a is number, b is number",
+            "var q = floor(abs(a) / abs(b));\nif (a * b < 0)\n{\n\tq = -q;\n}\nreturn a - b * q;"),
+    },
+    {
+        id: "bnWrap", displayName: "bnWrap",
+        tooltip: "Blender Math > Wrap (modulo into [min, max)). Generated helper bnWrap.",
+        inputs: [num("x", "Value."), num("min", "Range minimum."), num("max", "Range maximum.", "1")],
+        template: "bnWrap({x}, {min}, {max})",
+        source: bnFn("bnWrap", "x is number, min is number, max is number",
+            "var range = max - min;\nreturn min + (x - min) - range * floor((x - min) / range);"),
+    },
+    {
+        id: "bnPingPong", displayName: "bnPingPong",
+        tooltip: "Blender Math > Ping-Pong. Generated helper bnPingPong.",
+        inputs: [num("x", "Value."), num("scale", "Scale.", "1")],
+        template: "bnPingPong({x}, {scale})",
+        source: bnFn("bnPingPong", "x is number, scale is number",
+            "var t = bnFract(x * scale);\nreturn t < 0.5 ? t * 2 : 2 - t * 2;"),
+        dependsOn: ["bnFract"],
+    },
+    {
+        id: "bnSnap", displayName: "bnSnap",
+        tooltip: "Blender Math > Snap (round to increment). Generated helper bnSnap.",
+        inputs: [num("x", "Value."), num("increment", "Snap increment.", "1")],
+        template: "bnSnap({x}, {increment})",
+        source: bnFn("bnSnap", "x is number, increment is number",
+            "return floor(x / increment + 0.5) * increment;"),
+    },
+    {
+        id: "bnSmoothStep", displayName: "bnSmoothStep",
+        tooltip: "Blender Math > Smoothstep (smoothstep interpolation). Generated helper bnSmoothStep.",
+        inputs: [num("edge0", "Lower edge."), num("edge1", "Upper edge.", "1"), num("x", "Value.")],
+        template: "bnSmoothStep({edge0}, {edge1}, {x})",
+        source: bnFn("bnSmoothStep", "edge0 is number, edge1 is number, x is number",
+            "var t = clamp((x - edge0) / (edge1 - edge0), 0, 1);\nreturn t * t * (3 - 2 * t);"),
+    },
+    {
+        id: "bnSmootherStep", displayName: "bnSmootherStep",
+        tooltip: "Blender Math > Smootherstep. Generated helper bnSmootherStep.",
+        inputs: [num("edge0", "Lower edge."), num("edge1", "Upper edge.", "1"), num("x", "Value.")],
+        template: "bnSmootherStep({edge0}, {edge1}, {x})",
+        source: bnFn("bnSmootherStep", "edge0 is number, edge1 is number, x is number",
+            "var t = clamp((x - edge0) / (edge1 - edge0), 0, 1);\nreturn t * t * t * (t * (t * 6 - 15) + 10);"),
+    },
+    {
+        id: "bnSmoothMin", displayName: "bnSmoothMin",
+        tooltip: "Polynomial smooth-min (k = smoothing radius, > 0). Generated helper bnSmoothMin.",
+        inputs: [num("a", "First value."), num("b", "Second value.", "1"), num("k", "Smoothing radius.", "0.5")],
+        template: "bnSmoothMin({a}, {b}, {k})",
+        source: bnFn("bnSmoothMin", "a is number, b is number, k is number",
+            "var h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1);\nreturn b * (1 - h) + a * h - k * h * (1 - h);"),
+    },
+    {
+        id: "bnSmoothMax", displayName: "bnSmoothMax",
+        tooltip: "Polynomial smooth-max (k = smoothing radius, > 0). Generated helper bnSmoothMax.",
+        inputs: [num("a", "First value."), num("b", "Second value.", "1"), num("k", "Smoothing radius.", "0.5")],
+        template: "bnSmoothMax({a}, {b}, {k})",
+        source: bnFn("bnSmoothMax", "a is number, b is number, k is number",
+            "return -bnSmoothMin(-a, -b, k);"),
+        dependsOn: ["bnSmoothMin"],
+    },
+    {
+        id: "bnMapRange", displayName: "bnMapRange",
+        tooltip: "Blender Map Range (Linear/Stepped/Smoothstep/Smootherstep). Generated helper bnMapRange.",
+        inputs: [
+            num("x", "Input value."),
+            num("fromMin", "Source minimum."),
+            num("fromMax", "Source maximum.", "1"),
+            num("toMin", "Target minimum."),
+            num("toMax", "Target maximum.", "1"),
+            port("interp", "String", "Interpolation mode.", '"Linear"'),
+            num("steps", "Steps (Stepped mode).", "1"),
+            port("clampIt", "Boolean", "Clamp input to source range.", "false"),
+        ],
+        template: "bnMapRange({x}, {fromMin}, {fromMax}, {toMin}, {toMax}, {interp}, {steps}, {clampIt})",
+        source: bnFn("bnMapRange",
+            "x is number, fromMin is number, fromMax is number, toMin is number, toMax is number, interp is string, steps is number, clampIt is boolean",
+            "var t = (x - fromMin) / (fromMax - fromMin);\nif (clampIt)\n{\n\tt = clamp(t, 0, 1);\n}\nif (interp == \"Stepped\")\n{\n\tt = floor(t * steps) / steps;\n}\nelse if (interp == \"Smoothstep\")\n{\n\tt = clamp(t, 0, 1);\n\tt = t * t * (3 - 2 * t);\n}\nelse if (interp == \"Smootherstep\")\n{\n\tt = clamp(t, 0, 1);\n\tt = t * t * t * (t * (t * 6 - 15) + 10);\n}\nreturn toMin + (toMax - toMin) * t;"),
+    },
+    {
+        id: "bnHashValue", displayName: "bnHashValue",
+        tooltip: "Deterministic pseudo-random 0..1 from value+seed (not Blender-identical). Generated helper bnHashValue.",
+        inputs: [num("value", "Hash input."), num("seed", "Seed.")],
+        template: "bnHashValue({value}, {seed})",
+        source: bnFn("bnHashValue", "value is number, seed is number",
+            "return bnFract(sin(value * 127.1 + seed * 311.7) * 43758.5453);"),
+        dependsOn: ["bnFract"],
+    },
+];
+
+const BN_SCALAR_OVERRIDES: Record<string, UtilityOverride> = Object.fromEntries(
+    BN_SCALARS.map((s) => [`${s.id}::bn`, {
+        utilityId: s.id,
+        displayName: s.displayName,
+        kind: "value" as const,
+        inputs: s.inputs,
+        outputs: bnOut,
+        template: s.template,
+        tooltip: s.tooltip,
+        helper: { name: s.id, source: s.source, ...(s.dependsOn != null ? { dependsOn: s.dependsOn } : {}) },
+    } satisfies UtilityOverride]),
+);
+
+/** Synthetic palette entries for the bn scalar helpers (no scraped entries exist). */
+export function bnScalarEntries(): CatalogEntry[] {
+    return BN_SCALARS.map((s) => ({
+        key: `${s.id}::bn`,
+        name: s.id,
+        category: "Math",
+        file: s.id,
+        descriptor: "bn",
+        signature: s.template,
+        description: s.tooltip,
+        kind: "value" as const,
+        nodeable: true,
+        utilityId: s.id,
+        inputs: s.inputs,
+        outputs: bnOut,
+    }));
+}
+
 export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
+    ...BN_SCALAR_OVERRIDES,
     'vector::': {
         utilityId: 'vector',
         displayName: 'vector',

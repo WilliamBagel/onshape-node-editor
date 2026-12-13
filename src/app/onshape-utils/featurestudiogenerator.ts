@@ -1,6 +1,10 @@
 export type NodeFeaturescriptInfo = {
     line: string;
     dependencies?: Array<{path: string, version: string, namespace?: string}>;
+    /** Inline helper-function definitions this node needs in the studio
+     *  (Blender-parity `bn*` Phase-0 helpers). Emitted once per name after
+     *  the imports; the same name with different source is a loud error. */
+    inlineHelpers?: Array<{name: string, source: string}>;
     preindent?: number;
     postindent?: number;
 }
@@ -69,6 +73,29 @@ export class FeatureStudioGenerator {
         }
 
         code += "\n";
+
+        // Inline helpers (Phase-0 bn* library): collected from every node,
+        // deduplicated by name, emitted once between imports and features.
+        const helperByName = new Map<string, string>();
+        for (const item of info) {
+            for (const helper of item.inlineHelpers ?? []) {
+                const seen = helperByName.get(helper.name);
+                if (seen !== undefined && seen !== helper.source) {
+                    throw new Error(
+                        `Cannot generate FeatureScript: inline helper "${helper.name}" is requested with two different bodies. ` +
+                        `Align the emitting nodes on one definition.`,
+                    );
+                }
+                helperByName.set(helper.name, helper.source);
+            }
+        }
+        if (helperByName.size > 0) {
+            code += "// Blender parity helpers (generated inline, Phase 0)\n";
+            for (const name of [...helperByName.keys()].sort()) {
+                code += helperByName.get(name) + "\n";
+            }
+            code += "\n";
+        }
 
         let indents = 0;
         // Add feature studio lines with indentation

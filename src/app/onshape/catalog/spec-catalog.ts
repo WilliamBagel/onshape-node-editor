@@ -15,7 +15,7 @@
 import libraryJson from '../featurescript-library.json';
 import classificationJson from './classification.json';
 import { mapScrapedType } from './typemap';
-import { UTILITY_OVERRIDES, autoInputEntry, instanceOnPointsEntry } from './utility-overrides';
+import { UTILITY_OVERRIDES, autoInputEntry, bnScalarEntries, instanceOnPointsEntry } from './utility-overrides';
 import type { CatalogEntry, CatalogKind, CatalogPort } from './types';
 
 interface RawParameter {
@@ -211,6 +211,10 @@ export function buildCatalog(library: RawLibrary, classification: RawClassificat
         const autoInput = autoInputEntry();
         entries.push(autoInput);
         categorySet.add(autoInput.category);
+        for (const bn of bnScalarEntries()) {
+            entries.push(bn);
+            categorySet.add(bn.category);
+        }
     }
 
     const byCategory = new Map<string, CatalogEntry[]>();

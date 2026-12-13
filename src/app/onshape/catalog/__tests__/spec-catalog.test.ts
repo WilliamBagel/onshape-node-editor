@@ -56,10 +56,10 @@ describe('spec catalog (#7)', () => {
     });
 
     it('dedupes the library to the 1189 unique name+descriptor entries plus the synthetic utilities', () => {
-        // 1189 scraped name+descriptor entries + 2 synthetic utility entries
-        // (#11: instanceOnPoints has no scraped entry; autoInput is the grey
-        // Auto Input stand-in node, 2026-12-13).
-        expect(defaultCatalog.entries.length).toBe(1191);
+        // 1189 scraped name+descriptor entries + synthetic utility entries
+        // (#11: instanceOnPoints; autoInput grey stand-in; 15 bn* Blender
+        // parity scalar helpers, Wave 1 2026-12-13).
+        expect(defaultCatalog.entries.length).toBe(1206);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });

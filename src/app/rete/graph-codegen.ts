@@ -683,7 +683,9 @@ export async function generateFeatureStudioSource(
             pipelineNodes.push({
                 id: nodeId,
                 type: node.type,
-                info: { line: '' },
+                // Value-node info lines are ignored by the assembler, but
+                // inline bn* helpers ride along for collection (pipelineinfo).
+                info: { line: '', inlineHelpers: (node as { getInlineHelpers?: () => NodeFeaturescriptInfo["inlineHelpers"] }).getInlineHelpers?.() },
                 expression,
                 valueDependencies,
                 topLevelVariables: topLevelVariablesMap[nodeId],
