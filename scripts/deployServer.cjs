@@ -50,6 +50,19 @@ if (install.status !== 0) {
   process.exit(1);
 }
 
+// #96: the zip step re-asserts the build allowlist — never ship dotfiles
+// (.env and friends) even if a stray file lands in dist/server.
+function assertNoDotfiles(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) {
+      console.error(`Refusing to deploy: dotfile ${path.join(dir, entry.name)} is staged in ${serverDir}.`);
+      process.exit(1);
+    }
+    if (entry.isDirectory()) assertNoDotfiles(path.join(dir, entry.name));
+  }
+}
+assertNoDotfiles(serverDir);
+
 const zip = new AdmZip();
 zip.addLocalFolder(serverDir);
 const buffer = zip.toBuffer();
