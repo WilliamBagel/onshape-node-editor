@@ -40,6 +40,60 @@ describe("CustomFeatureNode.getDependencies (#94 F3)", () => {
         expect(deps).toEqual([{ path: "abcdef0123456789abcdef02", version: "abc123" }]);
     });
 
+    it("retained reference yields a namespaced triple import and namespaced call", () => {
+        const node = new CustomFeatureNode(
+            {
+                btType: "BTFeatureSpec-129",
+                featureType: "userfeat",
+                featureTypeName: "Userfeat",
+                namespace: "eabcdef0123456789abcdef02::mabc123",
+                languageVersion: 2960,
+                parameters: [],
+            } as unknown as BTFeatureSpec129,
+            {
+                did: "111111111111111111111111",
+                wvm: "w",
+                wvmid: "222222222222222222222222",
+                eid: "abcdef0123456789abcdef02",
+                featureType: "userfeat",
+                microversion: "abc123",
+            },
+        );
+        expect(node.getDependencies()).toEqual([{
+            path: "111111111111111111111111/222222222222222222222222/abcdef0123456789abcdef02",
+            version: "abc123",
+            namespace: "f_abcdef01",
+        }]);
+        expect(node.getFeaturescript({})).toContain("f_abcdef01::userfeat(context, id,");
+        // Serialization keeps the defining document (preferred reference).
+        expect(node.toJSON().spec.did).toBe("111111111111111111111111");
+        expect(node.toJSON().spec.wvmid).toBe("222222222222222222222222");
+    });
+
+    it("fromJSON retains the serialized reference for later imports", () => {
+        const node = new CustomFeatureNode(
+            {
+                btType: "BTFeatureSpec-129",
+                featureType: "userfeat",
+                featureTypeName: "Userfeat",
+                namespace: "eabcdef0123456789abcdef02::mabc123",
+                languageVersion: 2960,
+                parameters: [],
+            } as unknown as BTFeatureSpec129,
+            {
+                did: "111111111111111111111111",
+                wvm: "w",
+                wvmid: "222222222222222222222222",
+                eid: "abcdef0123456789abcdef02",
+                featureType: "userfeat",
+                microversion: "abc123",
+            },
+        );
+        const restored = CustomFeatureNode.fromJSON(node.toJSON(), () => node.getFeatureSpec());
+        expect(restored.getSpecReference()?.did).toBe("111111111111111111111111");
+        expect(restored.getDependencies()[0]?.namespace).toBe("f_abcdef01");
+    });
+
     it("unparseable namespace yields no dependency (no invented path)", () => {
         expect(nodeWithNamespace("garbage").getDependencies()).toEqual([]);
         expect(nodeWithNamespace("eABC123").getDependencies()).toEqual([]);
