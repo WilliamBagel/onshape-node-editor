@@ -106,7 +106,7 @@ function cloneMember(node: OnshapeNode, newId: string): OnshapeNode {
     } else if (node instanceof CustomFeatureNode) {
         // Custom features keep their (possibly live) spec, so the clone can
         // rebuild the same parameter sockets inside the group definition.
-        clone = new CustomFeatureNode(node.getFeatureSpec());
+        clone = new CustomFeatureNode(node.getFeatureSpec(), node.getSpecReference());
     } else if (node instanceof ArrayLiteralNode) {
         clone = ArrayLiteralNode.fromJSON(node.toJSON());
     } else if (node instanceof ArrayConcatNode) {

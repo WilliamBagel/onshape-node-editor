@@ -341,9 +341,28 @@ export interface SerializedGraph {
  * (`e<elementId>::m<microversion>`), the same encoding
  * `CustomFeatureNode.getDependencies` uses for import paths.
  */
-export function toFeatureSpecReference(spec: BTFeatureSpec129): FeatureSpecReference {
+export function toFeatureSpecReference(
+    spec: BTFeatureSpec129,
+    preferred?: FeatureSpecReference,
+): FeatureSpecReference {
     const namespace = spec.namespace ?? "";
     const match = /^e([^:]+)::m([^:]+)$/.exec(namespace);
+    // A retained reference (the document/workspace the spec was fetched
+    // from) beats cache provenance: it is the only source of `did` for
+    // live user-document features, whose namespaces carry just eid+mv.
+    if (
+        preferred != null &&
+        preferred.did != null && preferred.did !== '' &&
+        preferred.wvmid != null && preferred.wvmid !== '' &&
+        (preferred.eid == null || match == null || preferred.eid === match[1])
+    ) {
+        return {
+            ...preferred,
+            featureType: spec.featureType ?? preferred.featureType,
+            microversion: preferred.microversion ?? match?.[2] ?? null,
+            eid: preferred.eid ?? match?.[1] ?? null,
+        };
+    }
     // The namespace carries only eid + microversion. When the element is in
     // the committed spec cache, fill document/workspace from the cache's
     // fetch provenance so serialized refs (and generated imports) name the

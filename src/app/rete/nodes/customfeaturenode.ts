@@ -12,6 +12,7 @@ import { stripTransientSelections } from '../../onshape-utils/parameterarray';
 import { parseFeatureNamespace } from '../../onshape-utils/partstudiofeature';
 import { isStdCacheEid } from '../../onshape/feature-spec-cache';
 import type {
+  FeatureSpecReference,
   SerializedCustomFeatureNode,
   SerializedNodeBase,
   SerializedParameterValue,
@@ -23,6 +24,13 @@ import { formatDisplayName } from '../display-name';
 
 export class CustomFeatureNode extends OnshapeNode {
   private featureSpec: BTFeatureSpec129;
+  /**
+   * The document/workspace this spec was fetched from, when known (live
+   * specs carry only `e<eid>::m<microversion>` in their namespace). With
+   * it, cross-document imports can be emitted as full namespaced triples;
+   * without it, non-std features degrade to the loud bare-eid refusal.
+   */
+  private readonly specReference?: FeatureSpecReference;
   private definitionInput!: OnshapeFeatureSpecInput;
   /**
    * True when this node was synthesized from a standard-library statement
@@ -32,14 +40,20 @@ export class CustomFeatureNode extends OnshapeNode {
    */
   public readonly genericDefinition: boolean;
 
-  constructor(featureSpec: BTFeatureSpec129) {
+  constructor(featureSpec: BTFeatureSpec129, specReference?: FeatureSpecReference) {
     super("CustomFeature");
     this.featureSpec = featureSpec;
+    this.specReference = specReference;
     this.genericDefinition = (featureSpec as unknown as { genericDefinition?: boolean }).genericDefinition === true;
 
     this.addDefaultArguments();
     this.addDefinition();
     this.addDefaultOutputs();
+  }
+
+  /** The retained spec reference (defining document/workspace), if any. */
+  public getSpecReference(): FeatureSpecReference | undefined {
+    return this.specReference;
   }
 
   public getTitle(): string {
@@ -138,7 +152,7 @@ export class CustomFeatureNode extends OnshapeNode {
     return {
       ...(super.toJSON() as SerializedNodeBase),
       kind: "CustomFeature",
-      spec: toFeatureSpecReference(this.featureSpec),
+      spec: toFeatureSpecReference(this.featureSpec, this.specReference),
       parameters: this.serializeParameters(),
     };
   }
@@ -181,7 +195,7 @@ export class CustomFeatureNode extends OnshapeNode {
       );
     }
 
-    const node = new CustomFeatureNode(featureSpec);
+    const node = new CustomFeatureNode(featureSpec, data.spec);
     node.applySerializedBase(data);
 
     for (const [paramId, parameter] of Object.entries(data.parameters ?? {})) {
@@ -240,13 +254,49 @@ export class CustomFeatureNode extends OnshapeNode {
     if (isStdCacheEid(parsed.eid)) {
       return [];
     }
+    const reference = this.specReference;
+    if (
+      reference != null &&
+      typeof reference.did === 'string' && reference.did !== '' &&
+      typeof reference.wvmid === 'string' && reference.wvmid !== ''
+    ) {
+      // Live user-document feature with known provenance: emit the full
+      // did/wvmid/eid triple under a namespace so same-named features from
+      // different documents cannot collide in the generated studio.
+      return [{
+        path: `${reference.did}/${reference.wvmid}/${parsed.eid}`,
+        version: parsed.microversion,
+        namespace: this.importNamespace(),
+      }];
+    }
     return [{ path: parsed.eid, version: parsed.microversion }];
+  }
+
+  /**
+   * Import namespace for a cross-document triple import (`f_<eid8>`), or
+   * '' when the feature needs no import (std umbrella) or cannot be
+   * imported (bare-eid refusal downstream). Mirrors getDependencies.
+   */
+  private importNamespace(): string {
+    const parsed = parseFeatureNamespace(this.featureSpec.namespace ?? '');
+    if (parsed === undefined || isStdCacheEid(parsed.eid)) return '';
+    const reference = this.specReference;
+    if (
+      reference == null ||
+      typeof reference.did !== 'string' || reference.did === '' ||
+      typeof reference.wvmid !== 'string' || reference.wvmid === ''
+    ) {
+      return '';
+    }
+    return `f_${parsed.eid.slice(0, 8)}`;
   }
 
   public getFeaturescript(variableMapping: Record<string, string>): string {
     const context = variableMapping['context'] || 'context';
     const id = variableMapping['id'] || 'id';
-    return `${this.featureSpec.featureType}(${context}, ${id}, ${this.definitionInput.getFeaturescript(variableMapping)});`;
+    const namespace = this.importNamespace();
+    const callee = namespace === '' ? `${this.featureSpec.featureType}` : `${namespace}::${this.featureSpec.featureType}`;
+    return `${callee}(${context}, ${id}, ${this.definitionInput.getFeaturescript(variableMapping)});`;
   }
 
   public getFeatureScriptInfo(variableMapping: Record<string, string>): NodeFeaturescriptInfo {
