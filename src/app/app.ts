@@ -246,6 +246,20 @@ export class App extends BaseApp {
         return outcome;
     }
 
+    /**
+     * Adopt-only first step (#103): bind an existing sole-claimant graph by
+     * name without prompting. Returns true when a graph is now active.
+     * Used by the UI before the name prompt so known graphs never prompt.
+     */
+    public async tryAdoptExistingGraph(graphName: string): Promise<boolean> {
+        const service = this.graphIdentityService();
+        if (service == null) return false;
+        const adopted = await service.adoptByName(graphName);
+        if (adopted === undefined) return false;
+        this.registerGraph(adopted);
+        return true;
+    }
+
     /** `+`: an additional graph with its own studio and element. */
     public async createAdditionalGraph(graphName: string): Promise<EnsureOutcome | undefined> {
         const service = this.graphIdentityService();
