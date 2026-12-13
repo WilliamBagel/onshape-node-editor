@@ -918,6 +918,7 @@ export class App extends BaseApp {
         const inserter = new PartStudioFeatureInserter({
             partStudioApi: this.onshape?.partStudioApi,
             featureStudioApi: this.onshape?.featureStudioApi,
+            documentApi: this.onshape?.documentApi,
             getDefiningTarget: () => this.getFeatureStudioTarget(),
             getConsumerTarget: () => this.getPartStudioTarget(),
             insertedFeatures: this.insertedFeatures,

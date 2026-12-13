@@ -63,6 +63,7 @@ import {
     FeatureStudioTargetSettings,
 } from './featurestudiotarget';
 import type { EnumType, OnshapeType, QueryList, ValueWithUnits } from './featurescripttypes';
+import type { PartStudioDocumentApi } from './partstudiotarget';
 import { describeUpstreamFailure } from './featurestudioupload';
 
 /* ------------------------------------------------------------------ *
@@ -692,6 +693,17 @@ export interface PartStudioInserterOptions {
     partStudioApi: PartStudioApiLike | undefined;
     /** `OnshapeAPI.featureStudioApi`; only needed to read the namespace. */
     featureStudioApi: FeatureStudioSpecsApiLike | undefined;
+    /**
+     * `OnshapeAPI.documentApi` slice; only needed for the namespace
+     * fallback. The featurespecs endpoint returns an empty list for
+     * user-document studios (live-proven: owner-doc FS elements return
+     * `featureSpecs: []` while library-doc elements return specs), so
+     * when specs name no match the namespace is synthesized from the
+     * element's own microversion (`e<eid>::m<microversionId>`, the same
+     * local form the `wvm === 'm'` fast path builds) and the insert POST
+     * arbitrates. Absent/failing => the pre-fallback refusal stands.
+     */
+    documentApi?: PartStudioDocumentApi;
     /** #1's Feature Studio target: the *defining* element. */
     getDefiningTarget: () => FeatureStudioTarget | undefined;
     /** The Part Studio to insert into: the *consumer*. */
@@ -1021,6 +1033,14 @@ export class PartStudioFeatureInserter {
 
         const match = this.findSpec(specs?.featureSpecs, insertion.featureType);
         if (match == null) {
+            // Namespace fallback: user-document studios can return an
+            // empty specs list even when the feature exists and compiles
+            // (live-proven), so synthesize the local namespace from the
+            // element's microversion and let the insert POST arbitrate.
+            const synthesized = await this.synthesizeLocalNamespace(defining);
+            if (synthesized != null) {
+                return { status: 'resolved', namespace: synthesized };
+            }
             const available = (specs?.featureSpecs ?? [])
                 .map((spec) => spec?.featureType)
                 .filter((featureType): featureType is string => typeof featureType === 'string' && featureType !== '');
@@ -1053,6 +1073,32 @@ export class PartStudioFeatureInserter {
     private findSpec(specs: BTFeatureSpec129[] | undefined, featureType: string): BTFeatureSpec129 | undefined {
         if (!Array.isArray(specs)) return undefined;
         return specs.find((spec) => spec?.featureType === featureType);
+    }
+
+    /**
+     * Fallback namespace synthesis for when featurespecs names no match:
+     * list the defining document's elements and build the local namespace
+     * from the defining element's own `microversionId`. Returns undefined
+     * when no documentApi is wired, the element is absent, or it carries
+     * no microversion — every failure keeps the caller's loud refusal.
+     */
+    private async synthesizeLocalNamespace(defining: FeatureStudioTarget): Promise<string | undefined> {
+        const documentApi = this.options.documentApi;
+        if (documentApi == null) return undefined;
+        try {
+            const elements = await documentApi.getElementsInDocument({
+                did: defining.did,
+                wvm: defining.wvm,
+                wvmid: defining.wvmid,
+            });
+            const element = (elements ?? []).find((el) => el?.id === defining.eid);
+            const microversionId =
+                element != null && typeof element.microversionId === 'string' ? element.microversionId.trim() : '';
+            if (microversionId === '') return undefined;
+            return localFeatureNamespace(defining, microversionId);
+        } catch {
+            return undefined;
+        }
     }
 
     /** Best-effort removal of a feature Onshape created but rejected. */
