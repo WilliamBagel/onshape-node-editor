@@ -104,14 +104,29 @@ async function measureTypePicker(page, pickerTestId) {
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
     const optCs = cs(optLabel);
-    // The option itself is transparent; the effective background is the
-    // first opaque ancestor (the listbox / surface, i.e. white).
+    // Effective background = alpha-composite of every background layer from
+    // the option up to the first opaque ancestor (the active option carries
+    // a translucent ink highlight over the white listbox; treating that
+    // layer alone as opaque measured ink-on-ink, ratio 1).
+    const layers = [];
     let bgEl = opt;
-    let optBg = 'rgba(0, 0, 0, 0)';
     while (bgEl != null) {
       const c = cs(bgEl)?.backgroundColor ?? '';
-      if (c !== '' && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { optBg = c; break; }
+      if (c !== '' && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') {
+        layers.push(c);
+        if (!c.startsWith('rgba(') || /, 1\)$/.test(c)) break;
+      }
       bgEl = bgEl.parentElement;
+    }
+    let optBg = 'rgb(255, 255, 255)';
+    if (layers.length > 0) {
+      let acc = [255, 255, 255];
+      for (const layer of [...layers].reverse()) {
+        const parts = layer.match(/[0-9.]+/g).map(Number);
+        const a = parts.length > 3 ? parts[3] : 1;
+        acc = parts.slice(0, 3).map((v, i) => Math.round(v * a + acc[i] * (1 - a)));
+      }
+      optBg = `rgb(${acc.join(', ')})`;
     }
     const ratio = optCs ? (lum(optBg) + 0.05) / (lum(optCs.color) + 0.05) : 0;
     return {
