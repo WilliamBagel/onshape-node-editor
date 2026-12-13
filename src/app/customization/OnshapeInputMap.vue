@@ -139,14 +139,15 @@ export default OnshapeInputMap
 }
 
 .map-header-empty {
+    /* #95: small text at reduced opacity fell below WCAG 4.5:1 (same rule
+       as OnshapeNode labels) — hierarchy comes from size, not fading. */
     font-size: 11px;
-    opacity: 0.6;
     user-select: none;
 }
 
 .map-empty-state {
+    /* #95: no opacity fading on small text (see .map-header-empty). */
     font-size: 12px;
-    opacity: 0.6;
     padding: 4px 8px;
     user-select: none;
     text-align: left;
