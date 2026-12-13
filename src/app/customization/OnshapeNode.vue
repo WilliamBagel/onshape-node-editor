@@ -480,6 +480,14 @@ export default defineComponent({
   }
 }
 
+// Drag-over drop-target ring (editorbase toggles while a wire drag is
+// pending over a node a drop would act on). The class is added
+// imperatively, so it is asserted on every pointermove (Vue patches
+// can wipe it between moves).
+.node.drag-drop-valid {
+  box-shadow: 0 0 0 2px var(--node-ink);
+}
+
 .output {
   text-align: right;
   font-size: 0px;

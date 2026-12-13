@@ -1610,6 +1610,71 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         );
     };
 
+    /** Resolve the painted node under a point (hit chain first, rect fallback). */
+    const resolveNodeIdAtPoint = (clientX: number, clientY: number): string | undefined => {
+        const probe = elementsFromPoint(clientX, clientY);
+        const nodeEl = probe.find((el) => el instanceof HTMLElement && el.closest(".node") != null)
+            ?.closest(".node") as HTMLElement | undefined;
+        if (nodeEl != null) {
+            for (const [id, view] of area.nodeViews.entries()) {
+                const el = (view as unknown as { element?: HTMLElement }).element;
+                if (el != null && (el === nodeEl || el.contains(nodeEl))) {
+                    return id;
+                }
+            }
+        }
+        // Rect fallback: empty node-body areas are pointer-events:none
+        // (only sockets/controls opt back in), so elementsFromPoint can
+        // miss a node the user clearly dropped onto. Use the painted
+        // node-view rects instead — later views paint on top. The view
+        // wrapper is 0x0; the rendered node is its .node child.
+        const entries = [...area.nodeViews.entries()].reverse();
+        for (const [id, view] of entries) {
+            const el = (view as unknown as { element?: HTMLElement }).element;
+            if (el == null) continue;
+            const rendered = el.querySelector?.(".node") ?? el;
+            const r = rendered.getBoundingClientRect();
+            if (clientX >= r.x && clientX <= r.x + r.width && clientY >= r.y && clientY <= r.y + r.height) {
+                return id;
+            }
+        }
+        return undefined;
+    };
+
+    // Drag-over highlighting (usability plan P0 #3): while a wire drag is
+    // pending, ring the nodes a drop would act on (Define Feature for
+    // parameterize, Auto Input for bind, group boundaries for placeholder
+    // creation) so the gestures are discoverable instead of invisible.
+    let dragHighlightedEl: HTMLElement | null = null;
+    const clearDragHighlight = (): void => {
+        dragHighlightedEl?.classList.remove("drag-drop-valid");
+        dragHighlightedEl = null;
+    };
+    const updateDragHighlight = (clientX: number, clientY: number): void => {
+        const pending = wireDragCandidate;
+        if (pending == null) {
+            clearDragHighlight();
+            return;
+        }
+        const id = resolveNodeIdAtPoint(clientX, clientY);
+        const node = id != null ? editor.getNode(id) : undefined;
+        const valid = node != null && id !== pending.nodeId && (
+            node instanceof AutoInputNode
+            || (node instanceof DefineFeatureNode && pending.side === "output")
+            || isGroupBoundaryNode(id)
+        );
+        if (!valid || id == null) {
+            clearDragHighlight();
+            return;
+        }
+        const view = area.nodeViews.get(id) as unknown as { element?: HTMLElement } | undefined;
+        const el = (view?.element?.querySelector?.(".node") as HTMLElement | null | undefined) ?? view?.element ?? null;
+        if (el === dragHighlightedEl) return;
+        clearDragHighlight();
+        el?.classList.add("drag-drop-valid");
+        dragHighlightedEl = el;
+    };
+
     const handleWireDrop = async (
         pending: PendingWireDrag,
         clientX: number,
@@ -1620,37 +1685,7 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         const unchanged = connSnapshot != null && currentIds.size === connSnapshot.size
             && [...currentIds].every((id) => connSnapshot.has(id));
         if (!unchanged) return; // plugin completed (or cancelled-by-rewire) a real wire
-        const probe = elementsFromPoint(clientX, clientY);
-        const nodeEl = probe.find((el) => el instanceof HTMLElement && el.closest(".node") != null)
-            ?.closest(".node") as HTMLElement | undefined;
-        let targetNodeId: string | undefined;
-        if (nodeEl != null) {
-            for (const [id, view] of area.nodeViews.entries()) {
-                const el = (view as unknown as { element?: HTMLElement }).element;
-                if (el != null && (el === nodeEl || el.contains(nodeEl))) {
-                    targetNodeId = id;
-                    break;
-                }
-            }
-        }
-        if (targetNodeId == null) {
-            // Rect fallback: empty node-body areas are pointer-events:none
-            // (only sockets/controls opt back in), so elementsFromPoint can
-            // miss a node the user clearly dropped onto. Use the painted
-            // node-view rects instead — later views paint on top.
-            const entries = [...area.nodeViews.entries()].reverse();
-            for (const [id, view] of entries) {
-                const el = (view as unknown as { element?: HTMLElement }).element;
-                if (el == null) continue;
-                // The view wrapper is 0x0; the rendered node is its .node child.
-                const rendered = el.querySelector?.(".node") ?? el;
-                const r = rendered.getBoundingClientRect();
-                if (clientX >= r.x && clientX <= r.x + r.width && clientY >= r.y && clientY <= r.y + r.height) {
-                    targetNodeId = id;
-                    break;
-                }
-            }
-        }
+        const targetNodeId = resolveNodeIdAtPoint(clientX, clientY);
         if (targetNodeId != null && targetNodeId !== pending.nodeId) {
             const target = editor.getNode(targetNodeId);
             if (target instanceof AutoInputNode) {
@@ -1673,6 +1708,11 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         });
     };
 
+    container.addEventListener("pointermove", (e: PointerEvent) => {
+        if (wireDragCandidate != null) {
+            updateDragHighlight(e.clientX, e.clientY);
+        }
+    }, true);
     container.addEventListener("pointerdown", (e: PointerEvent) => {
         if (e.button !== 0) return;
         const socket = resolveSocketAtPoint(e.clientX, e.clientY);
@@ -1685,9 +1725,11 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         if (wireDragCandidate != null && !container.contains(e.target as Node)) {
             wireDragCandidate = null;
             wireDragConnSnapshot = null;
+            clearDragHighlight();
         }
     }, true);
     container.addEventListener("pointerup", (e: PointerEvent) => {
+        clearDragHighlight();
         if (e.button !== 0 || wireDragCandidate == null) return;
         const pending = wireDragCandidate;
         const snapshot = wireDragConnSnapshot;
