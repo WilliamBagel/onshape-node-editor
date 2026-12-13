@@ -235,7 +235,10 @@ async function addPaletteNodeOfCategory(category) {
             index,
             name: (row.querySelector('.palette-item-name')?.textContent ?? '').trim(),
             category: row.querySelector('[data-testid="node-palette-item-type"]')?.dataset.category ?? null,
-        })).find((row) => row.category === cat) ?? null;
+        // Auto Input is a Utility palette entry whose canvas category is
+        // 'Auto Input' (grey by design) — it would shadow the real Utility
+        // pick below. Skip it for category picks.
+        })).find((row) => row.category === cat && row.name !== 'Auto Input') ?? null;
     }, category);
     if (!picked) {
         await page.keyboard.press('Escape');
