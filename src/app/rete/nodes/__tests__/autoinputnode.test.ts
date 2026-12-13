@@ -38,6 +38,17 @@ describe("AutoInputNode", () => {
         expect(out.isCompatibleWith(new OnshapeSocket("Transform"))).toBe(false);
     });
 
+    it("serializeGraph accepts an auto-input node (schema kind registered)", async () => {
+        const { NodeEditor } = await import("rete");
+        const { serializeGraph } = await import("../../serialization/graph-serializer");
+        const editor = new NodeEditor();
+        const node = new AutoInputNode();
+        node.bind("definition.length", new OnshapeSocket("ValueWithUnits").valueType);
+        await editor.addNode(node);
+        const graph = serializeGraph(editor);
+        expect(graph.nodes.some((n) => n.kind === "auto-input")).toBe(true);
+    });
+
     it("serialization round-trips bound state and value type", () => {
         const node = new AutoInputNode();
         node.bind("definition.mode", new OnshapeSocket("Query").valueType);

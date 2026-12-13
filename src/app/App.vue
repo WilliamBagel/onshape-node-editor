@@ -525,6 +525,13 @@ export default defineComponent({
         }
         return;
       }
+      // Ctrl+Y is the traditional redo alias; the registry binds one
+      // combo per command (Ctrl+Shift+Z), so catch Y here.
+      if (!typing && event.ctrlKey && !event.shiftKey && (event.key === 'y' || event.key === 'Y')) {
+        event.preventDefault();
+        await this.runCommand('redo');
+        return;
+      }
       const command = matchCommand(event, event.target, editorSettings.getBindings());
       if (command == null) return;
       event.preventDefault();
@@ -593,6 +600,16 @@ export default defineComponent({
           break;
         }
         case 'createGroup': await this.runCreateGroup(); break;
+        case 'undo': {
+          const done = (await this.controls?.undo()) ?? false;
+          if (!done) this.featureStudioHost()?.reportMessage('Nothing to undo.', 'warning', 'undo');
+          break;
+        }
+        case 'redo': {
+          const done = (await this.controls?.redo()) ?? false;
+          if (!done) this.featureStudioHost()?.reportMessage('Nothing to redo.', 'warning', 'undo');
+          break;
+        }
         // #73: F3 / the bottom Search button opens the action palette.
         case 'actionPalette': this.actionsOpen = true; break;
       }

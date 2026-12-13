@@ -84,7 +84,7 @@ export function validateSnapGridSize(value: unknown): number | null {
 }
 
 /** A command the app actually honours, with its default binding. */
-export type CommandId = 'build' | 'run' | 'upload' | 'save' | 'open' | 'settings' | 'fitView' | 'deleteSelected' | 'createFrame' | 'createGroup' | 'addNode' | 'debugGrid' | 'actionPalette' | 'copy' | 'paste';
+export type CommandId = 'build' | 'run' | 'upload' | 'save' | 'open' | 'settings' | 'fitView' | 'deleteSelected' | 'createFrame' | 'createGroup' | 'addNode' | 'debugGrid' | 'actionPalette' | 'copy' | 'paste' | 'undo' | 'redo';
 
 export interface CommandDefinition {
     id: CommandId;
@@ -109,6 +109,8 @@ export const COMMANDS: readonly CommandDefinition[] = [
     { id: 'addNode', label: 'Add node', description: 'Open the catalog palette to add a node (#8).', defaultCombo: 'Shift+A' },
     { id: 'debugGrid', label: 'Debug grid', description: 'Toggle the debug grid (node-wrangler view of live values).', defaultCombo: 'Ctrl+D' },
     { id: 'actionPalette', label: 'Search actions', description: 'Open the action palette (Blender-style search menu).', defaultCombo: 'F3' },
+    { id: 'undo', label: 'Undo', description: 'Revert the last graph change (create/delete/wire/parameter edits).', defaultCombo: 'Ctrl+Z' },
+    { id: 'redo', label: 'Redo', description: 'Reapply the last undone graph change. Ctrl+Y works too.', defaultCombo: 'Ctrl+Shift+Z' },
 ];
 
 /** Commands with no implementation yet — listed in the dialog so the omission is explicit, never bound. */
@@ -132,6 +134,8 @@ export const DEFAULT_BINDINGS: ShortcutBindings = {
     save: 'Ctrl+S',
     open: 'Ctrl+O',
     actionPalette: 'F3',
+    undo: 'Ctrl+Z',
+    redo: 'Ctrl+Shift+Z',
 };
 
 const MODIFIER_ORDER = ['Ctrl', 'Meta', 'Alt', 'Shift'] as const;
