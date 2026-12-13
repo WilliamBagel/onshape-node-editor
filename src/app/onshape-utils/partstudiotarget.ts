@@ -147,14 +147,17 @@ export type ResolvedRunTarget =
 
 /**
  * Resolve the run target with a single element-list fetch (issue #74): a
- * persisted target that still validates wins; a stale one is discarded and
- * the unique Part Studio in the active document/workspace is used; zero or
- * multiple Part Studios fall back to the picker (`prompt`).
+ * persisted target that still validates wins; otherwise the Part Studio the
+ * panel was opened from (`preferredEid`, the iframe's element) wins when it
+ * is a Part Studio in this document — Run targets the Part Studio on screen;
+ * otherwise the unique Part Studio in the active document/workspace is used;
+ * zero or multiple Part Studios fall back to the picker (`prompt`).
  */
 export async function resolveRunTarget(
     documentApi: PartStudioDocumentApi,
     context: DocumentContext,
     existing: PartStudioTarget | undefined,
+    preferredEid?: string,
 ): Promise<ResolvedRunTarget> {
     const elements = await documentApi.getElementsInDocument({
         did: context.did,
@@ -167,6 +170,19 @@ export async function resolveRunTarget(
     const action = decideRunTargetAction(existing, auto, list, context);
     if (action === 'use-existing') {
         return { status: 'use-existing', target: existing as PartStudioTarget };
+    }
+    if (preferredEid != null && preferredEid !== '') {
+        const preferred = list.find(
+            (el) => el.elementType === PART_STUDIO_ELEMENT_TYPE && el.id === preferredEid,
+        );
+        if (preferred !== undefined && preferred.id != null) {
+            return {
+                status: 'use-auto',
+                target: { did: context.did, wvm: 'w', wvmid: context.workspaceId, eid: preferred.id },
+                element: preferred,
+                staleExisting,
+            };
+        }
     }
     if (action === 'use-auto' && auto.status === 'unique') {
         return { status: 'use-auto', target: auto.target, element: auto.element, staleExisting };

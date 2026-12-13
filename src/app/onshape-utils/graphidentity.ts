@@ -181,6 +181,34 @@ export function resolveGraphTarget(
     };
 }
 
+/**
+ * Adopt-by-name (#103): when no recorded identity exists (fresh panel open,
+ * or after the identity record was lost to a failed write), bind the graph
+ * by its conventional element names — but only when exactly one Feature
+ * Studio and exactly one graph element claim the name. Ambiguity (two
+ * claimants) stays drift territory and must be resolved by hand (rename),
+ * never guessed. Matching here is by name because that is all a fresh
+ * session knows; once adopted, the recorded ids take over.
+ */
+export function adoptSoleClaimant(
+    elements: readonly BTDocumentElementInfo[],
+    graphName: string,
+): GraphIdentity | undefined {
+    const name = graphName.trim();
+    if (name === '') return undefined;
+    const studios = elements.filter(
+        (el) => el.elementType === 'FEATURESTUDIO' && el.name === name,
+    );
+    const graphElements = elements.filter(
+        (el) => el.elementType === 'APPLICATION' && el.name === graphElementNameFor(name),
+    );
+    if (studios.length !== 1 || graphElements.length !== 1) return undefined;
+    const studioId = studios[0].id;
+    const graphElementId = graphElements[0].id;
+    if (studioId == null || graphElementId == null) return undefined;
+    return createGraphIdentity(name, studioId, graphElementId);
+}
+
 /* ------------------------------------------------------------------ */
 /* Injected API surface                                                */
 /* ------------------------------------------------------------------ */
@@ -276,7 +304,31 @@ export class GraphIdentityService {
             if (resolved.status === 'drift') {
                 return { status: 'drift', issues: resolved.issues };
             }
-            // 'none': fall through to create-on-first-open.
+            // 'none': fall through to adopt-by-name / create-on-first-open.
+        }
+        // Adopt-by-name (#103): bind an existing sole-claimant pair instead
+        // of minting a duplicate Feature Studio + graph element per save.
+        const adoptName = (identity?.graphName ?? graphName).trim();
+        if (adoptName !== '') {
+            let elements: BTDocumentElementInfo[] = [];
+            try {
+                elements = await this.listElements();
+            } catch {
+                elements = [];
+            }
+            const adopted = adoptSoleClaimant(elements, adoptName);
+            if (adopted !== undefined) {
+                const resolved = resolveGraphTarget(elements, adopted, this.options.context);
+                if (resolved.status === 'ok') {
+                    this.options.report(
+                        'info',
+                        `Bound existing node graph "${adoptName}": Feature Studio ${adopted.featureStudioElementId} ` +
+                            `and graph element ${adopted.graphElementId} (adopted by name).`,
+                        'editor',
+                    );
+                    return { status: 'resolved', identity: adopted, target: resolved.target };
+                }
+            }
         }
         return this.createGraph(graphName);
     }

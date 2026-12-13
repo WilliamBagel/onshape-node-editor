@@ -243,6 +243,41 @@ describe('resolveRunTarget (mocked API, issue #74)', () => {
         expect(result.auto.status).toBe('ambiguous');
     });
 
+    it('multiple Part Studios with a preferred (open) Part Studio: uses the preferred one', async () => {
+        const result = await resolveRunTarget(
+            { getElementsInDocument: vi.fn(async () => [element('ps-1', 'PARTSTUDIO'), element('ps-2', 'PARTSTUDIO')]) },
+            CONTEXT,
+            undefined,
+            'ps-2',
+        );
+        expect(result.status).toBe('use-auto');
+        if (result.status !== 'use-auto') return;
+        expect(result.target.eid).toBe('ps-2');
+    });
+
+    it('preferred element that is not a Part Studio falls through to the picker', async () => {
+        const result = await resolveRunTarget(
+            { getElementsInDocument: vi.fn(async () => [element('ps-1', 'PARTSTUDIO'), element('ps-2', 'PARTSTUDIO'), element('fs-1', 'FEATURESTUDIO')]) },
+            CONTEXT,
+            undefined,
+            'fs-1',
+        );
+        expect(result.status).toBe('prompt');
+    });
+
+    it('a valid persisted target still wins over the preferred element', async () => {
+        const existing = { did: CONTEXT.did, wvm: 'w' as const, wvmid: CONTEXT.workspaceId, eid: 'ps-1' };
+        const result = await resolveRunTarget(
+            { getElementsInDocument: vi.fn(async () => [element('ps-1', 'PARTSTUDIO'), element('ps-2', 'PARTSTUDIO')]) },
+            CONTEXT,
+            existing,
+            'ps-2',
+        );
+        expect(result.status).toBe('use-existing');
+        if (result.status !== 'use-existing') return;
+        expect(result.target.eid).toBe('ps-1');
+    });
+
     it('decideRunTargetAction with validation: stale existing falls through to auto', () => {
         const live = [element('ps-1', 'PARTSTUDIO')];
         const auto = selectSinglePartStudio(live, CONTEXT);

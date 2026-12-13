@@ -58,6 +58,14 @@ describe("testcubechamfer fixture graph (owner's live graph)", () => {
         expect(source).toContain('qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE)');
         expect(source).toContain("chamfer(context,");
         expect(source).not.toContain(", entityType)");
+        // Cross-document imports must be full did/wvmid/eid triples: a bare
+        // eid does not resolve in the defining document ("Missing tab").
+        expect(source).toContain('import(path : "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/131be772abef8bcbb2fc6c9e", version : "1c9152a287e931645aadb489");');
+        expect(source).toContain('import(path : "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/a5d3db4d00b3d181337da883", version : "fecbf32da6e09f3cb8af975f");');
+        // The fixture's legacy `milimeter` unit spelling generates the
+        // canonical FeatureScript identifier.
+        expect(source).toContain("1 * millimeter");
+        expect(source).not.toContain("* milimeter");
 
         const roundTripped = serializeGraph(editor);
         expect(roundTripped.nodes).toHaveLength(expected.nodes.length);

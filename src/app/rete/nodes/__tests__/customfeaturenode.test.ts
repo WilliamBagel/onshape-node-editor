@@ -26,6 +26,16 @@ describe("CustomFeatureNode.getDependencies (#94 F3)", () => {
         expect(deps[0].path).not.toContain("fe6ffc0ddd95b29b5a9dd532");
     });
 
+    it("cached element yields the full did/wvmid/eid triple import path", () => {
+        // Real cube element/microversion from the committed spec cache: the
+        // bare-eid path does not resolve cross-document ("Missing tab").
+        const deps = nodeWithNamespace("e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489").getDependencies();
+        expect(deps).toEqual([{
+            path: "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/131be772abef8bcbb2fc6c9e",
+            version: "1c9152a287e931645aadb489",
+        }]);
+    });
+
     it("unparseable namespace yields no dependency (no invented path)", () => {
         expect(nodeWithNamespace("garbage").getDependencies()).toEqual([]);
         expect(nodeWithNamespace("eABC123").getDependencies()).toEqual([]);

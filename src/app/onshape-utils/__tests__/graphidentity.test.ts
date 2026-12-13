@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BTDocumentElementInfo } from 'onshape-typescript-fetch';
 import {
     GraphIdentityService,
+    adoptSoleClaimant,
     createGraphIdentity,
     graphElementNameFor,
     resolveGraphTarget,
@@ -92,6 +93,42 @@ describe('resolveGraphTarget', () => {
     });
 });
 
+describe('adoptSoleClaimant (#103)', () => {
+    it('adopts the sole studio + graph element pair by conventional names', () => {
+        const adopted = adoptSoleClaimant(
+            [studio('studio-9'), graphElement('graph-el-9'), { id: 'ps-1', name: 'Part', elementType: 'PARTSTUDIO' }],
+            'My Graph',
+        );
+        expect(adopted).toEqual({
+            graphName: 'My Graph',
+            featureStudioElementId: 'studio-9',
+            graphElementId: 'graph-el-9',
+            graphElementName: 'My Graph graph',
+        });
+    });
+
+    it('refuses when two studios claim the name (drift stays manual)', () => {
+        expect(adoptSoleClaimant(
+            [studio('studio-9'), studio('studio-10'), graphElement('graph-el-9')],
+            'My Graph',
+        )).toBeUndefined();
+    });
+
+    it('refuses when two graph elements claim the name', () => {
+        expect(adoptSoleClaimant(
+            [studio('studio-9'), graphElement('graph-el-9'), graphElement('graph-el-10')],
+            'My Graph',
+        )).toBeUndefined();
+    });
+
+    it('refuses when either half of the pair is missing', () => {
+        expect(adoptSoleClaimant([studio('studio-9')], 'My Graph')).toBeUndefined();
+        expect(adoptSoleClaimant([graphElement('graph-el-9')], 'My Graph')).toBeUndefined();
+        expect(adoptSoleClaimant([], 'My Graph')).toBeUndefined();
+        expect(adoptSoleClaimant([studio('studio-9'), graphElement('graph-el-9')], '  ')).toBeUndefined();
+    });
+});
+
 describe('GraphIdentityService create flow', () => {
     function service(overrides: {
         elements?: BTDocumentElementInfo[];
@@ -142,6 +179,23 @@ describe('GraphIdentityService create flow', () => {
         expect(createFeatureStudio.mock.calls[0][0].bTModelElementParams.name).toBe('My Graph');
         expect(createGraphElement).toHaveBeenCalledWith('My Graph graph');
         expect(persistGraph).toHaveBeenCalledWith('graph-el-new', '{"nodes":[]}');
+    });
+
+    it('adopts a sole-claimant pair on first save instead of minting duplicates (#103)', async () => {
+        const { svc, createFeatureStudio, createGraphElement, persistGraph, report } = service({
+            elements: [studio('studio-9'), graphElement('graph-el-9')],
+            confirm: () => { throw new Error('confirm must not be called when adopting'); },
+        });
+        const outcome = await svc.ensureGraph(undefined, 'My Graph');
+        expect(outcome.status).toBe('resolved');
+        if (outcome.status !== 'resolved') return;
+        expect(outcome.identity.featureStudioElementId).toBe('studio-9');
+        expect(outcome.identity.graphElementId).toBe('graph-el-9');
+        expect(outcome.target.eid).toBe('studio-9');
+        expect(createFeatureStudio).not.toHaveBeenCalled();
+        expect(createGraphElement).not.toHaveBeenCalled();
+        expect(persistGraph).not.toHaveBeenCalled();
+        expect(report).toHaveBeenCalledWith('info', expect.stringContaining('Bound existing node graph'), 'editor');
     });
 
     it('refused confirmation creates nothing', async () => {

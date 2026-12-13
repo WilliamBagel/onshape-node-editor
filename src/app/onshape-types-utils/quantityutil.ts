@@ -8,7 +8,7 @@ const TYPE_UNITS: { [quantityType: string]: Array<string> } = {
         'foot',
         'inch',
         'meter',
-        'milimeter',
+        'millimeter',
         'yard',
     ],
     'ANGLE': [

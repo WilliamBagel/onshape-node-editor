@@ -56,6 +56,7 @@ import {
     PartStudioTargetSettings,
 } from "./onshape-utils/partstudiofeature";
 import { resolveRunTarget } from "./onshape-utils/partstudiotarget";
+import { cachedSpecResolver } from "./onshape/feature-spec-cache";
 import { saveGraphVerified, openGraph, type SaveOutcome, type OpenOutcome, type GraphListing } from "./onshape-utils/graphsaveopen";
 import { dialogService } from "./ui/dialog";
 import type { SpecResolver, FeatureSpecReference } from "./rete/serialization/graph-schema-types";
@@ -416,30 +417,59 @@ export class App extends BaseApp {
         }
         const api = this.onshape;
         const target = this.getFeatureStudioTarget();
-        if (api == null || target == null) {
-            return () => undefined;
-        }
         let specs: BTFeatureSpec129[] = [];
-        try {
-            const response = await api.featureStudioApi.getFeatureStudioSpecs({
-                did: target.did,
-                wvm: target.wvm,
-                wvmid: target.wvmid,
-                eid: target.eid,
-            });
-            specs = response?.featureSpecs ?? [];
-        } catch {
-            // The resolver below refuses, and the load names the node.
-            return () => undefined;
+        let liveSpecs: BTFeatureSpec129[] = [];
+        if (api != null) {
+            if (target != null) {
+                try {
+                    const response = await api.featureStudioApi.getFeatureStudioSpecs({
+                        did: target.did,
+                        wvm: target.wvm,
+                        wvmid: target.wvmid,
+                        eid: target.eid,
+                    });
+                    specs = response?.featureSpecs ?? [];
+                } catch {
+                    // Fall through: the chained resolver below still serves
+                    // cached specs, and refuses the rest by name.
+                }
+            }
+            // Cross-document refs (did present): read specs from their own
+            // defining element instead of assuming the active graph's studio.
+            const liveKeys = new Map<string, FeatureSpecReference>();
+            for (const ref of refs) {
+                if (ref.did != null && ref.eid != null && ref.wvmid != null) {
+                    liveKeys.set(`${ref.did}/${ref.wvmid}/${ref.eid}`, ref);
+                }
+            }
+            for (const ref of liveKeys.values()) {
+                try {
+                    const response = await api.featureStudioApi.getFeatureStudioSpecs({
+                        did: ref.did as string,
+                        wvm: ref.wvm ?? 'w',
+                        wvmid: ref.wvmid as string,
+                        eid: ref.eid as string,
+                    });
+                    liveSpecs.push(...(response?.featureSpecs ?? []));
+                } catch {
+                    // Per-element miss: the chained resolver refuses by name.
+                }
+            }
         }
         const eidOf = (spec: BTFeatureSpec129): string | null => {
             const namespace = typeof spec.namespace === 'string' ? spec.namespace : '';
             const match = /^e([0-9a-f]+)::m/.exec(namespace);
             return match?.[1] ?? null;
         };
-        return (ref: FeatureSpecReference) => specs.find(
+        const findIn = (pool: BTFeatureSpec129[]) => (ref: FeatureSpecReference) => pool.find(
             (spec) => spec.featureType === ref.featureType && (ref.eid == null || eidOf(spec) === ref.eid),
         );
+        // Chain: committed-cache specs first (they resolve cross-document
+        // Standard Library elements by eid — the defining-studio fetch below
+        // can never see those), then live per-element fetches for refs that
+        // carry a document, then the active graph's defining studio.
+        return (ref: FeatureSpecReference) =>
+            cachedSpecResolver(ref) ?? findIn(liveSpecs)(ref) ?? findIn(specs)(ref);
     }
 
     /**
@@ -748,6 +778,7 @@ export class App extends BaseApp {
                     workspaceId: this.workspaceId,
                 },
                 existing,
+                this.elementId || undefined,
             );
         } catch (error) {
             this.reportMessage(

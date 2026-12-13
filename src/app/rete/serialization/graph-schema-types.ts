@@ -43,6 +43,7 @@
 import type { BTFeatureSpec129 } from "onshape-typescript-fetch";
 import type { Annotation } from "../../onshape-utils/featurescripttypes";
 import type { CatalogPort } from "../../onshape/catalog/types";
+import { withCachedProvenance } from "../../onshape/feature-spec-cache";
 import type { Precondition } from "../nodes/definefeaturenode";
 
 /** Version written by this build. Version 1 is still accepted on load. */
@@ -343,12 +344,16 @@ export interface SerializedGraph {
 export function toFeatureSpecReference(spec: BTFeatureSpec129): FeatureSpecReference {
     const namespace = spec.namespace ?? "";
     const match = /^e([^:]+)::m([^:]+)$/.exec(namespace);
-    return {
+    // The namespace carries only eid + microversion. When the element is in
+    // the committed spec cache, fill document/workspace from the cache's
+    // fetch provenance so serialized refs (and generated imports) name the
+    // defining document instead of a bare element id Onshape cannot resolve.
+    return withCachedProvenance({
         did: null,
         wvm: null,
         wvmid: null,
         eid: match?.[1] ?? null,
         featureType: spec.featureType,
         microversion: match?.[2] ?? null,
-    };
+    });
 }
