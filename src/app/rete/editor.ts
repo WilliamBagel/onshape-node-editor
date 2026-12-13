@@ -7,13 +7,13 @@ import { DefineFeatureNode } from './nodes/definefeaturenode';
 
 const socket = new ClassicPreset.Socket('socket');
 
-export async function createEditor(container: HTMLElement) {
-  const app = inject('app');
+export async function createEditor(container: HTMLElement, appOverride?: any) {
+  const app = appOverride ?? inject('app');
   if (app == null) {
     console.error('app could not be found');
   }
 
-  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, undo, redo, reportBuildError, clearNodeErrors, sanitizeGraph, debugSources } = await editorBase(container);
+  const { editor, area, studioEvents, nodeOrder, fitView, deleteSelectedNodes, copySelection, pasteClipboard, createFrameFromSelection, toggleFrameCollapsed, toggleGroupEdit, exitGroupTo, canToggleGroupEdit, toggleMuteSelected, listGroupDefinitions, addGroupInstance, createGroupFromSelection, getGroupBoundaryState, isGroupBoundaryNode, addGroupBoundarySocket, addGroupBoundarySocketAny, updateGroupBoundarySocket, removeGroupBoundarySocket, setGroupBoundaryChangedCallback, isDefineFeatureNode, getDefineFeatureState, setDefineFeatureName, addDefineFeatureParameter, updateDefineFeatureParameter, removeDefineFeatureParameter, applyPreferences, addNodeFromCatalog, addArrayNode, addMathExpressionNode, addUtilityNode, serializeGraph, loadGraph, undo, redo, reportBuildError, clearNodeErrors, sanitizeGraph, debugSources } = await editorBase(container, app);
 
   // #8: default graph nodes come from the catalog (#7) via the factory —
   // no inline spec literals. A value function and a statement feature.

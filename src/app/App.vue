@@ -233,10 +233,13 @@ export default defineComponent({
     let editorControls: EditorControls;
     const dev = inject('developerMode');
 
+    // Capture synchronously: createEditorDev lazy-loads its chunk, and by
+    // the time it runs Vue's inject() context is gone (#98 dynamic import).
+    const app = this.featureStudioHost();
     if (dev === true) {
-      editorControls = await createEditorDev(this.$refs.rete as HTMLElement);
+      editorControls = await createEditorDev(this.$refs.rete as HTMLElement, app);
     } else {
-      editorControls = await createEditor(this.$refs.rete as HTMLElement);
+      editorControls = await createEditor(this.$refs.rete as HTMLElement, app);
     }
     this.controls = editorControls;
     // QA harness hook: the browser checks (qa/harness/*) assert live editor

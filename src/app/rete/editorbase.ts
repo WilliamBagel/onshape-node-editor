@@ -288,8 +288,11 @@ type EditorBaseInfo = {
     debugSources: () => { nodes: DebugNodeSource[]; selections: DebugSelection[] }
 }
 
-export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo> {
-    const app = inject('app');
+export async function editorBase(container: HTMLElement, appOverride?: any): Promise<EditorBaseInfo> {
+    // #98: callers that await (dynamic devEditor import) must capture the
+    // app handle synchronously in mounted() and pass it in — Vue inject()
+    // only resolves during synchronous setup/mounted execution.
+    const app = appOverride ?? inject('app');
     if (app == null) {
         console.error('app could not be found');
     }
