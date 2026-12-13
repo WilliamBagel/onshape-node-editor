@@ -443,6 +443,40 @@ export class InvalidBaseUrlError extends Error {
  *   InvalidBaseUrlError so misconfiguration fails fast instead of minting
  *   redirects from spoofable Host/X-Forwarded-* headers (#80).
  */
+export class InvalidClientUrlError extends Error {
+  constructor() {
+    super("invalid CLIENT_URL");
+    this.name = "InvalidClientUrlError";
+  }
+}
+
+/**
+ * Token-endpoint URL that CLIENT_SECRET is POSTed to (#96).
+ *
+ * - Unset → null (callers answer 500 'server configuration error').
+ * - Set but invalid (unparseable, userinfo, non-https off-loopback) →
+ *   throws InvalidClientUrlError; callers map that to the same 500, so a
+ *   misconfigured or hostile CLIENT_URL can never receive the secret.
+ * Returns the full href (path preserved: this is an endpoint, not an origin).
+ */
+export function getValidatedClientUrl(): string | null {
+  const raw = (process.env.CLIENT_URL || "").trim();
+  if (raw === "") return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new InvalidClientUrlError();
+  }
+  if (parsed.username || parsed.password) throw new InvalidClientUrlError();
+  const loopback = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(
+    parsed.hostname.toLowerCase(),
+  );
+  if (parsed.protocol === "https:") return parsed.href;
+  if (parsed.protocol === "http:" && loopback) return parsed.href;
+  throw new InvalidClientUrlError();
+}
+
 export function getCanonicalBaseUrl(): string | null {
   const raw =
     process.env.SERVER_BASE_URL || process.env.CANONICAL_BASE_URL || "";

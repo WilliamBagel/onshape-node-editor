@@ -30,8 +30,8 @@
 
 import fetch from "node-fetch";
 import { HttpRequest, HttpResponseInit } from "./httpTypes";
-import { CLIENT_URL, CLIENT_ID, CLIENT_SECRET } from "./config";
-import { fetchWithTimeout, readBoundedJson, UpstreamBodyError } from "./security";
+import { CLIENT_ID, CLIENT_SECRET } from "./config";
+import { fetchWithTimeout, getValidatedClientUrl, InvalidClientUrlError, readBoundedJson, UpstreamBodyError } from "./security";
 
 export default async function (request: HttpRequest, _context?: any): Promise<HttpResponseInit> {
   // #49: the refresh token is accepted only from the POST body (form or
@@ -48,6 +48,14 @@ export default async function (request: HttpRequest, _context?: any): Promise<Ht
     return { status: 400, body: 'missing refresh token' };
   }
 
+  // #96: never POST CLIENT_SECRET to an unvalidated CLIENT_URL.
+  let CLIENT_URL: string | null = null;
+  try {
+    CLIENT_URL = getValidatedClientUrl();
+  } catch (err) {
+    if (err instanceof InvalidClientUrlError) console.error('invalid CLIENT_URL configuration');
+    else throw err;
+  }
   if (!CLIENT_URL) {
     return { status: 500, body: 'server configuration error' };
   }

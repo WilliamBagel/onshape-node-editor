@@ -30,10 +30,17 @@
 
 import fetch from "node-fetch";
 import { HttpRequest, HttpResponseInit } from "./httpTypes";
-import { fetchWithTimeout, readBoundedJson, UpstreamBodyError } from "./security";
+import { fetchWithTimeout, getValidatedClientUrl, InvalidClientUrlError, readBoundedJson, UpstreamBodyError } from "./security";
 require('dotenv').config()
 
-const CLIENT_URL = process.env.CLIENT_URL;
+// #96: never POST CLIENT_SECRET to an unvalidated CLIENT_URL.
+let CLIENT_URL: string | null = null;
+try {
+  CLIENT_URL = getValidatedClientUrl();
+} catch (err) {
+  if (!(err instanceof InvalidClientUrlError)) throw err;
+  console.error('invalid CLIENT_URL configuration');
+}
 const CLIENT_ID = process.env.CLIENT_ID;
 const CLIENT_SECRET = process.env.CLIENT_SECRET;
 

@@ -4,6 +4,8 @@ import {
   corsHeadersFor,
   fetchWithTimeout,
   getCanonicalBaseUrl,
+  getValidatedClientUrl,
+  InvalidClientUrlError,
   getMaxBodyBytes,
   getUpstreamTimeoutMs,
   isAllowedOrigin,
@@ -95,6 +97,24 @@ describe("oauth redirect validation (#51)", () => {
     process.env.SERVER_BASE_URL = "https://myapp.azurewebsites.net/";
     expect(getCanonicalBaseUrl()).toBe("https://myapp.azurewebsites.net");
     delete process.env.SERVER_BASE_URL;
+  });
+  it("validated CLIENT_URL (#96): https endpoint passes with path preserved", () => {
+    delete process.env.CLIENT_URL;
+    expect(getValidatedClientUrl()).toBeNull();
+    process.env.CLIENT_URL = "https://cad.onshape.com/api/v10/oauth/token";
+    expect(getValidatedClientUrl()).toBe("https://cad.onshape.com/api/v10/oauth/token");
+    process.env.CLIENT_URL = "http://localhost:7071/api/token";
+    expect(getValidatedClientUrl()).toBe("http://localhost:7071/api/token");
+    delete process.env.CLIENT_URL;
+  });
+  it("validated CLIENT_URL (#96): http-public, userinfo, and garbage throw", () => {
+    process.env.CLIENT_URL = "http://evil.example.com/token";
+    expect(() => getValidatedClientUrl()).toThrow(InvalidClientUrlError);
+    process.env.CLIENT_URL = "https://user:pass@cad.onshape.com/token";
+    expect(() => getValidatedClientUrl()).toThrow(InvalidClientUrlError);
+    process.env.CLIENT_URL = "not a url";
+    expect(() => getValidatedClientUrl()).toThrow(InvalidClientUrlError);
+    delete process.env.CLIENT_URL;
   });
   it("encodeURIComponent keeps a break-out value inside one parameter", () => {
     const raw = "https://cad.onshape.com/workspace/xyz&client_id=evil#frag";
