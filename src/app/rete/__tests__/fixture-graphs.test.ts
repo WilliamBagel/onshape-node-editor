@@ -1,0 +1,117 @@
+/**
+ * Pinned fixture graphs (owner-requested 2026-12-13, alongside the original
+ * testcubechamfer fixture): pattern / transform / math / enum graphs built
+ * through the real catalog factory and serialized to qa/fixtures/*.json.
+ * Each is verified on every test run: deserialize through the REAL load
+ * path, build through codegen, round-trip serialize. A codegen regression
+ * in any covered feature (patterning, opTransform + vector literals, math
+ * expressions, Enum parameters) fails here by name.
+ */
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { NodeEditor } from "rete";
+import { DataflowEngine } from "rete-engine";
+import type { Schemes } from "../types";
+import { generateFeatureStudioSource } from "../graph-codegen";
+import { applyGraph, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
+import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
+
+const CASES: Array<{
+    name: string;
+    fixture: string;
+    nodes: number;
+    connections: number;
+    fragments: string[];
+}> = [
+    {
+        name: "pattern-graph (cube -> qCreatedBy(BODY) -> linearPattern)",
+        fixture: "qa/fixtures/pattern-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: [
+            "isLength(definition.length, NONNEGATIVE_LENGTH_BOUNDS)",
+            "linearPattern(",
+            '"distance": definition.length',
+            "EntityType.BODY",
+        ],
+    },
+    {
+        name: "transform-graph (cube -> opTransform(transform(vector literals)))",
+        fixture: "qa/fixtures/transform-graph.json",
+        nodes: 7,
+        connections: 8,
+        fragments: [
+            "opTransform(",
+            "vector(5 * millimeter, 10 * millimeter, -2 * millimeter)",
+            "transform(",
+        ],
+    },
+    {
+        name: "math-graph (definition.length -> math expression -> cube)",
+        fixture: "qa/fixtures/math-graph.json",
+        nodes: 4,
+        connections: 4,
+        fragments: ["definition.length", "5 * millimeter", "cube(context,"],
+    },
+    {
+        name: "enum-graph (Enum parameter -> qCreatedBy.entityType -> chamfer)",
+        fixture: "qa/fixtures/enum-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: ["definition.mode is EntityType"],
+    },
+];
+
+function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
+    return (graph.connections ?? []).map(
+        (c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`,
+    ).sort();
+}
+
+describe("pinned fixture graphs", () => {
+    beforeAll(() => {
+        vi.spyOn(console, "log").mockImplementation(() => { });
+        vi.spyOn(console, "warn").mockImplementation(() => { });
+    });
+    afterAll(() => { vi.restoreAllMocks(); });
+
+    for (const c of CASES) {
+        it(`${c.name} deserializes, builds, and round-trips`, async () => {
+            const text = readFileSync(c.fixture, "utf8");
+            const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+            if (result.ok === false) throw new Error(result.error);
+
+            const editor = new NodeEditor<Schemes>();
+            const engine = new DataflowEngine<Schemes>();
+            editor.use(engine);
+            await applyGraph(editor, result.graph);
+
+            expect(editor.getNodes()).toHaveLength(c.nodes);
+            expect(editor.getConnections()).toHaveLength(c.connections);
+
+            const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+            for (const fragment of c.fragments) {
+                expect(source).toContain(fragment);
+            }
+            expect(source).not.toMatch(/\blet\s+v\d+\s*=/);
+
+            const roundTripped = serializeGraph(editor);
+            expect(connectionTuples(roundTripped)).toEqual(
+                connectionTuples(JSON.parse(text) as ReturnType<typeof serializeGraph>),
+            );
+        });
+    }
+
+    it("enum-graph feeds definition.mode into qCreatedBy (not a literal)", async () => {
+        const text = readFileSync("qa/fixtures/enum-graph.json", "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toMatch(/qCreatedBy\(id \+ "n_[^"]+",\s*definition\.mode\)/);
+        expect(source).toContain('"Default"');
+    });
+});
