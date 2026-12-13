@@ -132,8 +132,9 @@ def main() -> int:
             backup = ed.evaluate("JSON.stringify(window.controls.serializeGraph())")
             if backup:
                 (ARTIFACTS / "graph-backup-before-load.json").write_text(str(backup))
-            # Fire-and-poll: loadGraph can outlive one evaluate round-trip.
-            fire = f"window.controls.loadGraph({graph_text})"
+            # Fire-and-poll: loadGraph takes a JSON *string* (not an object)
+            # and can outlive one evaluate round-trip.
+            fire = f"window.controls.loadGraph({json.dumps(graph_text)})"
             try:
                 ed.evaluate(fire, timeout_s=35.0)
             except Exception:

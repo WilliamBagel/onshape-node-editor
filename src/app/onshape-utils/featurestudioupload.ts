@@ -346,6 +346,58 @@ export interface FeatureStudioUploaderOptions {
     confirm: (diffText: string, diff: LineDiff) => boolean | Promise<boolean>;
     /** Name used when a missing studio is created. */
     createStudioName?: string;
+    /**
+     * Resolve the CURRENT microversion for a cross-document import element
+     * (`did/wvmid/eid`). Generated imports pin the microversion known at
+     * graph-build time (e.g. from the committed spec cache); if the element
+     * has been edited since, that pin no longer resolves and the studio
+     * build fails ("Missing tab"). When provided, upload refreshes each
+     * triple-path import pin to the live microversion before comparing and
+     * writing. A resolver returning null/throwing keeps the original pin.
+     */
+    resolveImportVersion?: (did: string, wvmid: string, eid: string) => Promise<string | null>;
+}
+
+export interface RefreshedImport {
+    eid: string;
+    from: string;
+    to: string;
+}
+
+/**
+ * Rewrite the `version : "<microversion>"` pin of every cross-document
+ * triple-path import (`import(path : "<did>/<wvmid>/<eid>", ...)`) to the
+ * resolver's current microversion. Standard-library path imports and pins
+ * the resolver cannot resolve are left byte-identical.
+ */
+export async function refreshImportVersions(
+    source: string,
+    resolve: (did: string, wvmid: string, eid: string) => Promise<string | null>,
+): Promise<{ source: string; refreshed: RefreshedImport[] }> {
+    const pattern = /import\(path : "([0-9a-f]{24})\/([0-9a-f]{24})\/([0-9a-f]{24})", version : "([0-9a-f]+)"\)/g;
+    const matches = [...source.matchAll(pattern)];
+    if (matches.length === 0) return { source, refreshed: [] };
+    const currentByEid = new Map<string, string | null>();
+    for (const m of matches) {
+        const key = `${m[1]}/${m[2]}/${m[3]}`;
+        if (!currentByEid.has(key)) {
+            let current: string | null = null;
+            try {
+                current = await resolve(m[1], m[2], m[3]);
+            } catch {
+                current = null;
+            }
+            currentByEid.set(key, current);
+        }
+    }
+    const refreshed: RefreshedImport[] = [];
+    const out = source.replace(pattern, (whole, did: string, wvmid: string, eid: string, pinned: string) => {
+        const current = currentByEid.get(`${did}/${wvmid}/${eid}`);
+        if (current == null || current === '' || current === pinned) return whole;
+        refreshed.push({ eid, from: pinned, to: current });
+        return `import(path : "${did}/${wvmid}/${eid}", version : "${current}")`;
+    });
+    return { source: out, refreshed };
 }
 
 const DEFAULT_CREATE_NAME = 'Onshape Node Editor';
@@ -381,6 +433,25 @@ export class FeatureStudioUploader {
         const api = this.options.api;
         if (api == null) {
             return this.fail('api', 'Onshape API is not initialized; upload needs a signed-in session.');
+        }
+
+        // 0. Refresh cross-document import microversion pins to the live
+        //    values: a pin captured earlier (spec cache) may no longer
+        //    resolve after the defining element was edited, which fails
+        //    the studio build. Best-effort per import (see options).
+        let effectiveSource = source;
+        if (this.options.resolveImportVersion) {
+            try {
+                const refreshed = await refreshImportVersions(source, this.options.resolveImportVersion);
+                effectiveSource = refreshed.source;
+                if (refreshed.refreshed.length > 0) {
+                    this.options.notify(
+                        `Refreshed ${refreshed.refreshed.length} import version pin(s) to current microversions.`,
+                    );
+                }
+            } catch {
+                effectiveSource = source;
+            }
         }
 
         // 1. Read what is there now. A 404 means "no studio at this eid": create one.
@@ -439,15 +510,15 @@ export class FeatureStudioUploader {
         }
 
         // 2. Nothing to do if the studio already holds exactly this.
-        if (current === source) {
+        if (current === effectiveSource) {
             const message = `Feature Studio ${target.eid} is already up to date; nothing was written.`;
             this.options.notify(message);
-            return { status: 'unchanged', target, contents: source };
+            return { status: 'unchanged', target, contents: effectiveSource };
         }
 
         // 3. A non-empty studio is diffed and confirmed before being overwritten.
         if (current !== '') {
-            const diff = diffLines(current, source);
+            const diff = diffLines(current, effectiveSource);
             const accepted = await this.options.confirm(formatLineDiff(diff), diff);
             if (accepted !== true) {
                 this.options.notify('Upload cancelled; the Feature Studio was not modified.');
@@ -455,9 +526,10 @@ export class FeatureStudioUploader {
             }
         }
 
-        // 4. Write. `contents` is the generator's string, unmodified.
+        // 4. Write. `contents` is the generator's string (with any refreshed
+        //    import pins), unmodified otherwise.
         try {
-            await api.updateFeatureStudioContents(buildUpdateContentsRequest(target, source));
+            await api.updateFeatureStudioContents(buildUpdateContentsRequest(target, effectiveSource));
         } catch (error) {
             const description = await describeUpstreamFailure(error);
             this.options.notify(description.message);
@@ -471,9 +543,9 @@ export class FeatureStudioUploader {
 
         const verb = created ? 'Created and wrote' : 'Wrote';
         this.options.notify(
-            `${verb} ${source.length} bytes to Feature Studio ${target.eid} (d/${target.did}/${target.wvm}/${target.wvmid}/e/${target.eid}).`,
+            `${verb} ${effectiveSource.length} bytes to Feature Studio ${target.eid} (d/${target.did}/${target.wvm}/${target.wvmid}/e/${target.eid}).`,
         );
-        return { status: 'uploaded', target, contents: source, created };
+        return { status: 'uploaded', target, contents: effectiveSource, created };
     }
 
     private fail(stage: UploadStage, message: string): UploadOutcome {
