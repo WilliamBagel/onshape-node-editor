@@ -106,6 +106,8 @@ export default defineComponent({
       controls: null as EditorControls | null,
       /** #31: name of the graph the deploy target is resolved for. */
       graphName: 'My Graph',
+      /** Usability P1 #4: formatted time of the last verified save; '' until a save succeeds this session. */
+      lastSavedAt: '',
       /** #8: catalog palette visibility. */
       paletteOpen: false,
       /** #73: action palette (Search button / F3) visibility. */
@@ -461,7 +463,11 @@ export default defineComponent({
     async runSave() {
       const host = this.featureStudioHost();
       if (host == null) return;
-      await host.saveGraph(this.graphName);
+      const outcome = (await host.saveGraph(this.graphName)) as { status?: string } | null;
+      // Usability P1 #4: only a verified save earns the "Saved HH:MM" indicator; failures leave it untouched.
+      if (outcome?.status === 'saved') {
+        this.lastSavedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
     },
     /** #6: pick, confirm, and load a saved graph; adopt its name on success. */
     async runOpen() {
@@ -470,6 +476,8 @@ export default defineComponent({
       const outcome = (await host.openGraph()) as { status?: string; graphName?: string } | null;
       if (outcome?.status === 'opened' && typeof outcome.graphName === 'string') {
         this.graphName = outcome.graphName;
+        // A different graph is now open; the previous save time no longer describes it.
+        this.lastSavedAt = '';
       }
     },
     /** #36: open the settings dialog via the shared #34 dialog service. */
@@ -782,7 +790,7 @@ export default defineComponent({
 </script>
 
 <template>
-  <TopBar :project-name="graphName" :group-breadcrumb="groupBreadcrumb" :group-editing="groupEditing" :feature-selected="selectedDefineFeatureId != null" :log="logStore" @build="runBuild" @run="runRun" @save="runSave" @open="runOpen"
+  <TopBar :project-name="graphName" :group-breadcrumb="groupBreadcrumb" :group-editing="groupEditing" :feature-selected="selectedDefineFeatureId != null" :last-saved-at="lastSavedAt" :log="logStore" @build="runBuild" @run="runRun" @save="runSave" @open="runOpen"
     @settings="runSettings" @upload="runUpload" @target="runSelectTarget" @new-graph="runNewGraph"
     @run-target="runSelectPartStudioTarget" @locate-node="runLocateNode" @create-group="runCreateGroup" @toggle-group-config="toggleGroupConfigPanel" @toggle-feature-config="toggleFeatureConfigPanel"
     @help="openDocs()" @exit-group="runToggleGroupEdit" @exit-group-to="runExitGroupTo" />

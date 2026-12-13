@@ -38,6 +38,8 @@ defineProps<{
   featureSelected?: boolean
   /** #30: the build/upload/run log; present when the design-check tab is shown. */
   log?: BuildLogStore
+  /** Usability P1 #4: formatted time of the last verified save ("09:41"); empty = never saved this session. */
+  lastSavedAt?: string
 }>()
 
 /* ── Emits ─────────────────────────────────────────────────────── */
@@ -202,21 +204,26 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
       <DesignCheckTab v-if="log" :store="log" @locate-node="emit('locateNode', $event)" />
       <div v-if="log" class="toolbar-divider" aria-hidden="true" />
 
+      <!-- Last-verified-save indicator (usability P1 #4): shown only after a save App reports as verified. -->
+      <span v-if="lastSavedAt" class="last-saved" data-testid="last-saved" :title="`Last saved at ${lastSavedAt}`">Saved {{ lastSavedAt }}</span>
+
       <!-- Save file button -->
       <div class="toolbar-btn-wrap">
-        <button class="toolbar-btn" aria-label="Save file"
+        <button class="toolbar-btn" aria-label="Save file" data-testid="save-button"
           v-tooltip="{ label: 'Save File', description: 'Save the current graph' }"
           @click="emit('save')">
           <SvgIcon href="#svg-icon-export-button" :size="16" aria-label="Save file" />
+          <span class="toolbar-btn-label">Save</span>
         </button>
       </div>
 
       <!-- Open file button -->
       <div class="toolbar-btn-wrap">
-        <button class="toolbar-btn" aria-label="Open file"
+        <button class="toolbar-btn" aria-label="Open file" data-testid="open-button"
           v-tooltip="{ label: 'Open File', description: 'Load a saved graph from this document' }"
           @click="emit('open')">
           <SvgIcon href="#svg-icon-folder" :size="16" aria-label="Open file" />
+          <span class="toolbar-btn-label">Open</span>
         </button>
       </div>
 
@@ -430,5 +437,14 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
   font-weight: var(--font-weight-section);
   line-height: var(--line-height-title);
   white-space: nowrap;
+}
+
+/* Usability P1 #4: last-verified-save time; muted meta text, present only after a verified save. */
+.last-saved {
+  font-size: var(--font-size-meta);
+  line-height: var(--line-height-title);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  margin-right: 2px;
 }
 </style>

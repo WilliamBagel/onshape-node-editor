@@ -50,3 +50,34 @@ describe("TopBar create group", () => {
     wrapper.unmount();
   });
 });
+
+describe("TopBar save/open affordances (usability P1 #4)", () => {
+  it("Save and Open buttons carry visible text labels and still emit", async () => {
+    const wrapper = mountTopBar();
+    const save = wrapper.find('[data-testid="save-button"]');
+    const open = wrapper.find('[data-testid="open-button"]');
+    expect(save.exists()).toBe(true);
+    expect(save.text()).toContain("Save");
+    expect(open.exists()).toBe(true);
+    expect(open.text()).toContain("Open");
+    await save.trigger("click");
+    await open.trigger("click");
+    expect(wrapper.emitted("save")).toHaveLength(1);
+    expect(wrapper.emitted("open")).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it("shows no last-saved indicator until a save is reported", () => {
+    const wrapper = mountTopBar();
+    expect(wrapper.find('[data-testid="last-saved"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("renders the last-saved time when App passes it", () => {
+    const wrapper = mountTopBar({ lastSavedAt: "09:41" });
+    const indicator = wrapper.find('[data-testid="last-saved"]');
+    expect(indicator.exists()).toBe(true);
+    expect(indicator.text()).toContain("Saved 09:41");
+    wrapper.unmount();
+  });
+});
