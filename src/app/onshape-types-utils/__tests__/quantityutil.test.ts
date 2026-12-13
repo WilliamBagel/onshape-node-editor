@@ -16,4 +16,15 @@ describe('QuantityUtil.getText', () => {
     it('returns an empty value for a missing quantity object', () => {
         expect(QuantityUtil.getText(undefined as never)).toBe('');
     });
+
+    it('millimeter is the canonical identifier (not the milimeter typo)', () => {
+        expect(QuantityUtil.getText({ value: 1, units: 'millimeter' })).toBe('1 mm');
+        expect(QuantityUtil.getValue('1 mm')).toEqual({ value: 1, units: 'millimeter' });
+        expect(QuantityUtil.getValue('2.5 millimeter')).toEqual({ value: 2.5, units: 'millimeter' });
+    });
+
+    it('legacy milimeter values from saved graphs still read and normalize', () => {
+        expect(QuantityUtil.getText({ value: 1, units: 'milimeter' })).toBe('1 mm');
+        expect(QuantityUtil.getValue('1 milimeter')).toEqual({ value: 1, units: 'millimeter' });
+    });
 });

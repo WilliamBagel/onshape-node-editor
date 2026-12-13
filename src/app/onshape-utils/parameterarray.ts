@@ -20,6 +20,7 @@ import {
     ValueWithUnits,
 } from "./featurescripttypes";
 import { getSpecFromFeatureSpec } from "./bttypetools";
+import { UnitUtil } from "../onshape-types-utils/unitutil";
 
 /** Member specs of an array spec (the spec's own `parameters` array). */
 export function getArrayMemberSpecs(spec: BTParameterSpec6 | undefined | null): BTParameterSpec6[] {
@@ -161,7 +162,7 @@ export function arrayMemberValueToFeaturescript(element: OnshapeType<any>, value
     switch (element.type) {
         case "ValueWithUnits": {
             const v = value as ValueWithUnits;
-            return v != null && typeof v === "object" ? `${v.value} * ${v.units}` : "0 * meter";
+            return v != null && typeof v === "object" ? `${v.value} * ${UnitUtil.normalize(v.units)}` : "0 * meter";
         }
         case "Enum": {
             const enumSpec = element as EnumType;

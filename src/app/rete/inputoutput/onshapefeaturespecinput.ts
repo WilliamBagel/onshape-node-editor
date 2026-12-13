@@ -6,6 +6,7 @@ import { BooleanType, EnumType, TransientSelection, TransientSelectionType, Onsh
 import { evaluateVisibilityCondition, getSpecFromFeatureSpec } from '../../onshape-utils/bttypetools';
 import { arrayValueToFeaturescriptWithSpecs, getArrayMemberSpecs } from '../../onshape-utils/parameterarray';
 import { valueTypeFromBTParameterSpec } from '../../onshape-utils/valuetypes';
+import { UnitUtil } from '../../onshape-types-utils/unitutil';
 import { OnshapeInputControl } from '../controls/onshapeinputcontrol';
 
 export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
@@ -147,7 +148,7 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
     private getSpecFeaturescript(spec: OnshapeType<any>, memberSpecs: BTParameterSpec6[] = []): string {
         if (spec.type === "ValueWithUnits") {
             const value = spec.value as ValueWithUnits;
-            return `${value.value} * ${value.units}`;
+            return `${value.value} * ${UnitUtil.normalize(value.units)}`;
         } else if (spec.type === "Enum") {
             const enumSpec = spec as EnumType;
             return `${enumSpec.enumName}.${enumSpec.value}`;

@@ -51,6 +51,45 @@ export function makeSpecResolver(cacheDoc: FeatureSpecCache): (ref: FeatureSpecR
 /** Resolver over the committed cache, used by the node factory by default. */
 export const cachedSpecResolver = makeSpecResolver(featureSpecCache);
 
+/** Document/workspace provenance of the committed cache (where specs were fetched from). */
+export interface SpecProvenance {
+    did: string;
+    wvm: 'w' | 'v' | 'm';
+    wvmid: string;
+}
+
+/**
+ * Provenance for a cached spec element id: the document/workspace the
+ * committed cache was fetched from. A FeatureSpec namespace carries only
+ * eid + microversion, so this is the only place the defining document of a
+ * cached (e.g. Standard Library) element is known — generated imports need
+ * the full `did/wvmid/eid` triple or Onshape reports the tab missing.
+ */
+export function cachedProvenanceForEid(eid: string | null | undefined): SpecProvenance | undefined {
+    if (eid == null || eid === '') return undefined;
+    const { sourceDid, wvm, wvmid, specs } = featureSpecCache;
+    if (sourceDid == null || wvmid == null) return undefined;
+    for (const cached of Object.values(specs ?? {})) {
+        if (cached.eid === eid) {
+            return { did: sourceDid, wvm: wvm === 'v' || wvm === 'm' ? wvm : 'w', wvmid };
+        }
+    }
+    return undefined;
+}
+
+/** Fill null document fields of a spec reference from cache provenance (eid match). */
+export function withCachedProvenance(ref: FeatureSpecReference): FeatureSpecReference {
+    if (ref.did != null && ref.wvmid != null) return ref;
+    const provenance = cachedProvenanceForEid(ref.eid);
+    if (provenance === undefined) return ref;
+    return {
+        ...ref,
+        did: ref.did ?? provenance.did,
+        wvm: ref.wvm ?? provenance.wvm,
+        wvmid: ref.wvmid ?? provenance.wvmid,
+    };
+}
+
 /** Feature types present in the committed cache. */
 export function cachedFeatureTypes(): string[] {
   return Object.keys(featureSpecCache.specs ?? {});
