@@ -294,33 +294,66 @@ function visitCall(node: CallNode, env: TypeEnvironment, diagnostics: MathDiagno
         return UNKNOWN;
     }
 
-    if (argTypes.length !== signature.params.length) {
-        diagnostics.push({
-            message: `Function '${node.name}' expects ${signature.params.length} argument(s) (${signature.label}), but got ${argTypes.length}: expected ${signature.label}.`,
-            span: node.span,
-        });
-        return UNKNOWN;
+    // Overload-aware matching: std splits several functions across
+    // modules (math.fs 1-arg number floor vs units.fs 2-arg quantity
+    // floor, sqrt number/quantity, norm Matrix/Vector). A call is valid
+    // when ANY candidate matches arity and argument kinds; diagnostics
+    // fall back to the first arity-matching candidate so single-signature
+    // errors read exactly as before.
+    const candidates = [signature, ...(signature.alt != null ? [signature.alt] : [])];
+    const mismatchesFor = (
+        cand: (typeof candidates)[number],
+    ): Array<{ message: string; span: CallNode["span"] }> => {
+        const out: Array<{ message: string; span: CallNode["span"] }> = [];
+        for (let i = 0; i < argTypes.length; i++) {
+            const expected = cand.params[i];
+            const actual = argTypes[i];
+            if (expected == null || actual == null) continue;
+            if (expected.name === 'unknown' || actual.name === 'unknown') continue;
+            if (expected.name === 'array' && isArrayValueType(actual)) continue;
+            if (expected.name !== actual.name) {
+                out.push({
+                    message: wrongKindMessage(node.name, i, expected, actual, node.args[i].span),
+                    span: node.args[i].span,
+                });
+            } else if (
+                expected.name === 'ValueWithUnits' &&
+                expected.units != null && actual.units != null && !sameDimension(expected.units, actual.units)
+            ) {
+                out.push({
+                    message: `Argument ${i + 1} of '${node.name}' must be an angle quantity in '${expected.units}', but got '${actual.units}': expected an angle quantity such as '30 deg' or '30 rad'.`,
+                    span: node.args[i].span,
+                });
+            }
+        }
+        return out;
+    };
+    let chosen: (typeof candidates)[number] | undefined;
+    for (const cand of candidates) {
+        if (argTypes.length !== cand.params.length) continue;
+        if (mismatchesFor(cand).length === 0) {
+            chosen = cand;
+            break;
+        }
     }
-
-    for (let i = 0; i < argTypes.length; i++) {
-        const expected = signature.params[i];
-        const actual = argTypes[i];
-        if (expected.name === 'unknown' || actual.name === 'unknown') continue;
-        if (expected.name === 'array' && isArrayValueType(actual)) continue;
-        if (expected.name !== actual.name) {
+    if (chosen == null) {
+        const arityMatch = candidates.find((cand) => argTypes.length === cand.params.length);
+        if (arityMatch != null) {
+            for (const mismatch of mismatchesFor(arityMatch)) diagnostics.push(mismatch);
+        } else if (candidates.length === 1) {
+            const only = candidates[0];
             diagnostics.push({
-                message: wrongKindMessage(node.name, i, expected, actual, node.args[i].span),
-                span: node.args[i].span,
+                message: `Function '${node.name}' expects ${only.params.length} argument(s) (${only.label}), but got ${argTypes.length}: expected ${only.label}.`,
+                span: node.span,
             });
-        } else if (
-            expected.name === 'ValueWithUnits' &&
-            expected.units != null && actual.units != null && !sameDimension(expected.units, actual.units)
-        ) {
+        } else {
+            const labels = candidates.map((cand) => cand.label).join(' or ');
             diagnostics.push({
-                message: `Argument ${i + 1} of '${node.name}' must be an angle quantity in '${expected.units}', but got '${actual.units}': expected an angle quantity such as '30 deg' or '30 rad'.`,
-                span: node.args[i].span,
+                message: `Function '${node.name}' got ${argTypes.length} argument(s): expected ${labels}.`,
+                span: node.span,
             });
         }
+        return UNKNOWN;
     }
 
     const extra = checkFunctionArgs(node.name, argTypes);
@@ -328,9 +361,9 @@ function visitCall(node: CallNode, env: TypeEnvironment, diagnostics: MathDiagno
         diagnostics.push({ message: `In '${node.name}(...)': ${extra}.`, span: node.span });
     }
 
-    return typeof signature.returns === 'function'
-        ? signature.returns(argTypes)
-        : signature.returns;
+    return typeof chosen.returns === 'function'
+        ? chosen.returns(argTypes)
+        : chosen.returns;
 }
 
 function wrongKindMessage(

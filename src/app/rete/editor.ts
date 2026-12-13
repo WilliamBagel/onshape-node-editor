@@ -30,21 +30,21 @@ export async function createEditor(container: HTMLElement) {
     preconditions: [
       {
         annotation: {
-          type: 'Property Function Name',
+          type: 'Name',
           value: 'my parameter'
         },
         btType: 'BTParameterSpecString-175'
       },
       {
         annotation: {
-          type: 'Property Function Name',
+          type: 'Name',
           value: 'do the thing'
         },
         btType: 'BTParameterSpecBoolean-170'
       },
       // {
       //   annotation: {
-      //     type: 'Property Function Name',
+      //     type: 'Name',
       //     value: 'a thing'
       //   },
       //   btType: "BTParameterSpecQuantity-173"

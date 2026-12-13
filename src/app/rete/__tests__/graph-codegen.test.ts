@@ -33,7 +33,7 @@ const FIXTURE_SPEC = {
     btType: "BTFeatureSpec-129",
     featureType: "chamfer",
     featureTypeName: "Chamfer",
-    namespace: "e6e648f0784c53a069512657b::mb47f14f24a7f43d8495cb724",
+    namespace: "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
     languageVersion: 2770,
     parameters: [
         {
@@ -110,7 +110,7 @@ describe("generateFeatureStudioSource", () => {
             .filter((line) => line.trim().startsWith("var entities ="));
 
         expect(variableLines).toHaveLength(1);
-        expect(variableLines[0]).toContain("qTransient('sel1')");
+        expect(variableLines[0]).toContain('qTransient("sel1")');
     });
 
     /**

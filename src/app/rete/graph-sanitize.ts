@@ -50,6 +50,20 @@ function isBoundaryCard(node: OnshapeNode): boolean {
     );
 }
 
+/**
+ * Mapping for producibility probes: every input key maps to itself, so a
+ * node whose inputs are wired in the graph (but not yet connected at load
+ * time) is not mistaken for one that can never produce a line. Genuinely
+ * broken nodes (unresolved specs, unsupported parameter kinds) still throw.
+ */
+function probeMapping(node: OnshapeNode): Record<string, string> {
+    const mapping: Record<string, string> = {};
+    for (const key of Object.keys(node.inputs ?? {})) {
+        mapping[key] = key;
+    }
+    return mapping;
+}
+
 /** Classify one node; returns a prune reason or null when it stays. */
 function pruneReason(node: OnshapeNode, seenIds: Set<string>, options: SanitizeOptions): string | null {
     if (seenIds.has(node.id)) {
@@ -70,7 +84,7 @@ function pruneReason(node: OnshapeNode, seenIds: Set<string>, options: SanitizeO
 
     if (!(node instanceof FrameNode) && node.muted !== true) {
         try {
-            node.getFeatureScriptInfo({});
+            node.getFeatureScriptInfo(probeMapping(node));
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             return `cannot produce a FeatureScript line (threw: ${message})`;
@@ -102,7 +116,7 @@ export function sanitizeGraphNodes(
         // (hoisted bindings) and for muted nodes; surface them, never prune.
         if (!(node instanceof FrameNode) && node.muted !== true && !isBoundaryCard(node)) {
             try {
-                const line = node.getFeatureScriptInfo({})?.line ?? "";
+                const line = node.getFeatureScriptInfo(probeMapping(node))?.line ?? "";
                 if (line.trim() === "") {
                     warnings.push(
                         `Node "${node.type}" (id "${node.id}") produces no FeatureScript line; kept (may contribute a hoisted binding).`,

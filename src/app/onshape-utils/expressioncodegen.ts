@@ -107,6 +107,9 @@ export interface StableNameAllocator {
     allocate(desired: string, nodeId: string): string;
     /** The name already allocated for `(desired, nodeId)`, if any. */
     lookup(desired: string, nodeId: string): string | undefined;
+    /** Every name allocated so far (plus reserved) — thread into a second
+     *  allocator that must not collide with these (expression hoisting). */
+    takenNames(): string[];
 }
 
 export function createStableNameAllocator(reserved: Iterable<string> = []): StableNameAllocator {
@@ -137,6 +140,9 @@ export function createStableNameAllocator(reserved: Iterable<string> = []): Stab
         },
         lookup(desired: string, nodeId: string): string | undefined {
             return byDesired.get(desired)?.get(nodeId);
+        },
+        takenNames(): string[] {
+            return [...taken];
         },
     };
 }
@@ -289,7 +295,10 @@ export function substituteExpression(expr: ValueExpression, plan: ExpressionPlan
     return expr.expression.replace(/\{([^{}]+)\}/g, (_match, key: string) => {
         const source = expr.inputs?.[key];
         if (source == null) {
-            return `{${key}}`;
+            throw new Error(
+                `Cannot generate FeatureScript: unresolved placeholder {${key}} in the expression from "${expr.producer}". ` +
+                `The input is not connected and has no default.`,
+            );
         }
         if (knownIds.has(source)) {
             return plan.bindings.get(source) as string;
@@ -326,7 +335,10 @@ function letLine(node: ValueExpression, plan: ExpressionPlan): NodeFeaturescript
 }
 
 function producerComment(node: ValueExpression): NodeFeaturescriptInfo {
-    return { line: `// ${node.producer}` };
+    // Producer titles are user text: collapse whitespace/newlines so a
+    // title can never inject lines into the generated source.
+    const clean = node.producer.replace(/\s+/g, " ").trim();
+    return { line: `// ${clean}` };
 }
 
 /**

@@ -103,7 +103,20 @@ export class UtilityStatementNode extends OnshapeNode {
     }
 
     private argumentFor(key: string, variableMapping: Record<string, string>): string {
-        return variableMapping[key] ?? this.literals[key] ?? key;
+        const value = variableMapping[key] ?? this.literals[key];
+        if (value == null) {
+            // Wired inputs are supplied by the real build mapping (load-time
+            // probes pass an empty one); only unconnected+unliteralled refuses.
+            const wired = (this.inputs[key]?.connections?.length ?? 0) > 0;
+            if (!wired) {
+                throw new Error(
+                    `${this.getTitle()}: input "${key}" of ${this.def.fsFunction} is not connected and has no literal value. ` +
+                    `Wire it or set its literal on the node.`,
+                );
+            }
+            return key;
+        }
+        return value;
     }
 
     public getFeaturescript(variableMapping: Record<string, string>): string {

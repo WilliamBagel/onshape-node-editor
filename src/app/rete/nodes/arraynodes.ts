@@ -146,7 +146,9 @@ export class ArrayLiteralNode extends OnshapeNode {
     }): ValueExpression {
         const parts: string[] = [];
         for (let i = 0; i < this.count; i++) {
-            parts.push(ctx.inputProducers[`e${i}`] != null ? `{e${i}}` : "null");
+            // FeatureScript has no `null` literal; the absence value is
+            // `undefined` (std: math.fs `var minVal = undefined;`).
+            parts.push(ctx.inputProducers[`e${i}`] != null ? `{e${i}}` : "undefined");
         }
         return expressionFor(
             this.id,
@@ -449,6 +451,9 @@ export class BoundedForNode extends OnshapeNode {
             const fed = fedType(this, "count", ctx);
             if (fed != null && fed.name === "Query") {
                 return `cannot use a Query as the loop bound; wire a number.`;
+            }
+            if (fed != null && fed.name === "ValueWithUnits") {
+                return `cannot use a quantity (${fed.units ?? "with units"}) as the loop bound; wire a plain integer count.`;
             }
         }
         if (this.bound != null) {

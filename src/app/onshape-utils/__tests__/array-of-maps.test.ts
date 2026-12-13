@@ -76,7 +76,7 @@ describe("arrays of maps", () => {
       } as never),
     );
 
-    expect(code).toBe('[{ "meta": { "size": 3 * mm, "edges": qUnion([]) } }]');
+    expect(code).toBe('[{ "meta": { "size": 3 * millimeter, "edges": qUnion([]) } }]');
   });
 
   it("strips transient selections nested in a map item", () => {

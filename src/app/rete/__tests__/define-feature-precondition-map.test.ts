@@ -68,13 +68,13 @@ describe("DefineFeatureNode precondition map stays in sync after edits (Fix A)",
 
     // Generated FeatureScript declares definition.length, not the stale keys.
     const fs = node.getFeaturescript({});
-    expect(fs).toContain("definition.length is");
+    expect(fs).toContain("isLength(definition.length,");
     expect(fs).not.toContain("definition.myparameter");
     expect(fs).not.toContain("definition.dothething");
 
     // getFeatureScriptInfo goes through the same path.
     const info = node.getFeatureScriptInfo({});
-    expect(info.line).toContain("definition.length is");
+    expect(info.line).toContain("isLength(definition.length,");
   });
 
   it("rename length -> width updates the generated precondition identifier everywhere", async () => {
@@ -94,8 +94,8 @@ describe("DefineFeatureNode precondition map stays in sync after edits (Fix A)",
     expect(data).not.toHaveProperty("definition.length");
 
     const fs = node.getFeaturescript({});
-    expect(fs).toContain("definition.width is");
-    expect(fs).not.toContain("definition.length is");
+    expect(fs).toContain("isLength(definition.width,");
+    expect(fs).not.toContain("isLength(definition.length,");
   });
 
   it("duplicate parameter names get deduped _2 keys that agree across outputs/symbols/state/FeatureScript", () => {
@@ -113,7 +113,7 @@ describe("DefineFeatureNode precondition map stays in sync after edits (Fix A)",
       "definition.length_2",
     ]);
     const fs = node.getFeaturescript({});
-    expect(fs).toContain("definition.length is");
-    expect(fs).toContain("definition.length_2 is");
+    expect(fs).toContain("isLength(definition.length,");
+    expect(fs).toContain("isLength(definition.length_2,");
   });
 });

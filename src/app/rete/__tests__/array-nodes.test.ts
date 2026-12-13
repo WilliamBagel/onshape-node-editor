@@ -233,7 +233,7 @@ describe("graph integration", () => {
         const source = await generateFeatureStudioSource(editor, engine);
         expect(source).toBeDefined();
         // The array was hoisted and passed to the feature by name.
-        expect(source as string).toContain("var v0 = [null, null];");
+        expect(source as string).toContain("var v0 = [undefined, undefined];");
         expect(source as string).toContain("v0");
     });
 

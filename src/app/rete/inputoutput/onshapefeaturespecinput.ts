@@ -6,6 +6,7 @@ import { BooleanType, EnumType, TransientSelection, TransientSelectionType, Onsh
 import { evaluateVisibilityCondition, getSpecFromFeatureSpec } from '../../onshape-utils/bttypetools';
 import { arrayValueToFeaturescriptWithSpecs, getArrayMemberSpecs } from '../../onshape-utils/parameterarray';
 import { valueTypeFromBTParameterSpec } from '../../onshape-utils/valuetypes';
+import { escapeFsString } from '../../utils/stringutils';
 import { UnitUtil } from '../../onshape-types-utils/unitutil';
 import { OnshapeInputControl } from '../controls/onshapeinputcontrol';
 
@@ -151,17 +152,28 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             return `${value.value} * ${UnitUtil.normalize(value.units)}`;
         } else if (spec.type === "Enum") {
             const enumSpec = spec as EnumType;
+            if (enumSpec.enumName == null || enumSpec.enumName === '') {
+                throw new Error(
+                    `Cannot generate FeatureScript: Enum parameter "${(spec as unknown as { parameterId?: string }).parameterId ?? '?'}" has no enum type name; ` +
+                    `it cannot be emitted as a definition-map value.`,
+                );
+            }
             return `${enumSpec.enumName}.${enumSpec.value}`;
+        } else if (spec.type === "String") {
+            return `"${escapeFsString(String(spec.value ?? ""))}"`;
         } else if (spec.type === "Boolean") {
             return spec.value;
         } else if (spec.type === "ParameterArray") {
             return arrayValueToFeaturescriptWithSpecs(spec as ParameterArrayType, memberSpecs);
         } else if (spec.type === "QueryList") {
-            const querySpec = spec as TransientSelectionType;
-            console.log(spec);
-            return `qUnion([])`;
+            const selections = Array.isArray(spec.value) ? (spec.value as TransientSelectionType["value"]) : [];
+            if (!Array.isArray(selections) || selections.length === 0) return `qUnion([])`;
+            return `qUnion([${selections.map((selection) => `makeRobustQuery(context, qTransient("${escapeFsString(String(selection.selectionId))}"))`).join(', ')}])`;
         }
-        return "undefined";
+        throw new Error(
+            `Cannot generate FeatureScript: unsupported parameter type "${spec.type}" for parameter "${(spec as unknown as { parameterId?: string }).parameterId ?? '?'}" ` +
+            `(supported: ValueWithUnits, Enum, Boolean, String, ParameterArray, QueryList).`,
+        );
     }
 
     public getTopLevelVariables(): { [symbol: string]: string } {
@@ -180,7 +192,7 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
                     continue;
                 }
                 const featurescript = `qUnion([${selections.map((selection) => {
-                    return `makeRobustQuery(context, qTransient('${selection.selectionId}'))`;
+                    return `makeRobustQuery(context, qTransient("${escapeFsString(String(selection.selectionId))}"))`;
                 }).join(', ')}])`;
                 tLVs[paramId] = featurescript;
             }
@@ -216,7 +228,13 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
                             (p) => p.parameterId === paramId
                         ) as BTParameterSpec6
                     );
-                    parameterValues[paramId] = value != null ? this.getSpecFeaturescript(parameterInfo, memberSpecs) : '';
+                    if (value == null) {
+                            throw new Error(
+                                `Cannot generate FeatureScript: parameter "${paramId}" is not connected and has no value. ` +
+                                `Wire it or set a literal value on the node.`,
+                            );
+                        }
+                        parameterValues[paramId] = this.getSpecFeaturescript(parameterInfo, memberSpecs);
                 }
             }
         }
@@ -225,7 +243,7 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             `{`,
             Object.entries(parameterValues)
                 .map(([key, value]) => {
-                    return `"${key}": ${value}`;
+                    return `"${escapeFsString(key)}": ${value}`;
                 })
                 .join(',\n\t'),
             '}'

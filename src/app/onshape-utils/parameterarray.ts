@@ -21,6 +21,7 @@ import {
 } from "./featurescripttypes";
 import { getSpecFromFeatureSpec } from "./bttypetools";
 import { UnitUtil } from "../onshape-types-utils/unitutil";
+import { escapeFsString } from "../utils/stringutils";
 
 /** Member specs of an array spec (the spec's own `parameters` array). */
 export function getArrayMemberSpecs(spec: BTParameterSpec6 | undefined | null): BTParameterSpec6[] {
@@ -69,7 +70,7 @@ export function mapValueToFeaturescript(element: OnshapeType<any>, value: unknow
     const record = (value ?? {}) as Record<string, unknown>;
     const entries = getMapElementSpecs(element).map((member) => {
         const id = (member as { parameterId?: string }).parameterId ?? "member";
-        return `"${id}": ${arrayMemberValueToFeaturescript(member, record[id])}`;
+        return `"${escapeFsString(id)}": ${arrayMemberValueToFeaturescript(member, record[id])}`;
     });
     return `{ ${entries.join(", ")} }`;
 }
@@ -174,7 +175,7 @@ export function arrayMemberValueToFeaturescript(element: OnshapeType<any>, value
             const selections = Array.isArray(value) ? (value as TransientSelection[]) : [];
             if (selections.length === 0) return "qUnion([])";
             return `qUnion([${selections
-                .map((selection) => `makeRobustQuery(context, qTransient('${selection.selectionId}'))`)
+                .map((selection) => `makeRobustQuery(context, qTransient("${escapeFsString(String(selection.selectionId))}"))`)
                 .join(", ")}])`;
         }
         case "ParameterArray": {
@@ -185,11 +186,18 @@ export function arrayMemberValueToFeaturescript(element: OnshapeType<any>, value
         case "map":
             return mapValueToFeaturescript(element, value);
         case "String":
-        case "Id":
+            return `"${escapeFsString(String(value ?? ""))}"`;
         case "Context":
-            return JSON.stringify(String(value ?? ""));
+            return "context";
+        case "Id":
+            throw new Error(
+                "Cannot generate FeatureScript: an Id-typed array member has no FeatureScript literal. " +
+                "Wire the member to an operation Id output instead of storing it as a literal value.",
+            );
         default:
-            return JSON.stringify(value ?? null);
+            // FeatureScript has no `null` literal; `undefined` is the
+            // absence value std uses.
+            return "undefined";
     }
 }
 
@@ -203,7 +211,7 @@ export function arrayValueToFeaturescript(spec: ParameterArrayType): string {
     const rendered = items.map((item) => {
         const entries = elements.map((element, index) => {
             const id = memberIds[index] ?? Object.keys(item)[index] ?? `member${index}`;
-            return `"${id}": ${arrayMemberValueToFeaturescript(element, item[id])}`;
+            return `"${escapeFsString(id)}": ${arrayMemberValueToFeaturescript(element, item[id])}`;
         });
         return `{ ${entries.join(", ")} }`;
     });
@@ -224,7 +232,7 @@ export function arrayValueToFeaturescriptWithSpecs(
     const rendered = items.map((item) => {
         const entries = elements.map((element, index) => {
             const id = ids[index] ?? Object.keys(item)[index] ?? `member${index}`;
-            return `"${id}": ${arrayMemberValueToFeaturescript(element, item[id])}`;
+            return `"${escapeFsString(id)}": ${arrayMemberValueToFeaturescript(element, item[id])}`;
         });
         return `{ ${entries.join(", ")} }`;
     });

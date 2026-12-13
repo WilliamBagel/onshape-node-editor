@@ -33,7 +33,7 @@ export interface PipelineNodeInfo {
 
 /** A top-level `var` may reference a query, so the import has to be there. */
 export const TOP_LEVEL_VARIABLE_DEPENDENCIES = [
-    { path: "onshape/std/query.fs", version: "2770.0" }
+    { path: "onshape/std/geometry.fs", version: "2960.0" }
 ];
 
 /**
@@ -50,9 +50,9 @@ export const TOP_LEVEL_VARIABLE_DEPENDENCIES = [
  * statements (see `assembleExpressionCode`); statement nodes — including the
  * top-level `var` insertion — keep their relative order.
  */
-export function assembleFeatureScriptInfo(nodes: PipelineNodeInfo[]): NodeFeaturescriptInfo[] {
+export function assembleFeatureScriptInfo(nodes: PipelineNodeInfo[], reservedNames: Iterable<string> = []): NodeFeaturescriptInfo[] {
     if (nodes.some((node) => node.expression != null)) {
-        return assembleWithExpressions(nodes);
+        return assembleWithExpressions(nodes, reservedNames);
     }
 
     const featureScriptInfo: NodeFeaturescriptInfo[] = [];
@@ -79,7 +79,7 @@ export function assembleFeatureScriptInfo(nodes: PipelineNodeInfo[]): NodeFeatur
     return featureScriptInfo;
 }
 
-function assembleWithExpressions(nodes: PipelineNodeInfo[]): NodeFeaturescriptInfo[] {
+function assembleWithExpressions(nodes: PipelineNodeInfo[], reservedNames: Iterable<string> = []): NodeFeaturescriptInfo[] {
     const valueNodes = nodes
         .filter((node) => node.expression != null)
         .map((node) => node.expression as ValueExpression);
@@ -117,5 +117,5 @@ function assembleWithExpressions(nodes: PipelineNodeInfo[]): NodeFeaturescriptIn
             return list;
         });
 
-    return assembleExpressionCode(valueNodes, statements);
+    return assembleExpressionCode(valueNodes, statements, reservedNames);
 }

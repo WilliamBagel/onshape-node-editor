@@ -73,9 +73,90 @@ export function findFeatureScriptStructureError(source: string): string | undefi
         problems.push("the Define Feature was opened but never closed (there is no End Feature)");
     }
 
+    // --- Defect-class gates (each shipped live once) ---
+    // Token scans run on a copy with strings and comments stripped, so
+    // user text mentioning the words cannot false-positive.
+    const stripped = stripStringsAndComments(source);
+    if (!/^FeatureScript \d+;/m.test(source)) {
+        problems.push("no `FeatureScript NNNN;` version header");
+    }
+    const letLine = firstTokenLine(stripped, /\blet\s+[A-Za-z_$]/);
+    if (letLine != null) {
+        problems.push(
+            `a \`let\` declaration at line ${letLine} (FeatureScript has no \`let\` keyword; declarations are \`var\`)`,
+        );
+    }
+    const nullLine = firstTokenLine(stripped, /\bnull\b/);
+    if (nullLine != null) {
+        problems.push(
+            `a \`null\` literal at line ${nullLine} (FeatureScript has no \`null\`; the absence value is \`undefined\`)`,
+        );
+    }
+    if (!bracesBalanced(stripped)) {
+        problems.push("unbalanced braces/parentheses/brackets");
+    }
+
     if (problems.length === 0) {
         return undefined;
     }
 
     return `Generated FeatureScript is structurally invalid: ${problems.join("; ")}. ${DEFINE_END_CHAIN_HINT}`;
+}
+
+/** Blank out string contents and line/block comments (paths kept by line). */
+function stripStringsAndComments(source: string): string {
+    let out = "";
+    let i = 0;
+    while (i < source.length) {
+        const ch = source[i] as string;
+        const next = source[i + 1] ?? "";
+        if (ch === "/" && next === "/") {
+            while (i < source.length && source[i] !== "\n") i += 1;
+            continue;
+        }
+        if (ch === "/" && next === "*") {
+            i += 2;
+            while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) {
+                if (source[i] === "\n") out += "\n";
+                i += 1;
+            }
+            i += 2;
+            continue;
+        }
+        if (ch === '"' || ch === "'") {
+            const quote = ch;
+            i += 1;
+            while (i < source.length && source[i] !== quote) {
+                if (source[i] === "\\") i += 1;
+                if (source[i] === "\n") out += "\n";
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        out += ch;
+        i += 1;
+    }
+    return out;
+}
+
+function firstTokenLine(stripped: string, pattern: RegExp): number | undefined {
+    const lines = stripped.split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+        if (pattern.test(lines[i] as string)) return i + 1;
+    }
+    return undefined;
+}
+
+function bracesBalanced(stripped: string): boolean {
+    const stack: string[] = [];
+    const closerFor: Record<string, string> = { "{": "}", "(": ")", "[": "]" };
+    for (const ch of stripped) {
+        if (ch === "{" || ch === "(" || ch === "[") {
+            stack.push(closerFor[ch] as string);
+        } else if (ch === "}" || ch === ")" || ch === "]") {
+            if (stack.pop() !== ch) return false;
+        }
+    }
+    return stack.length === 0;
 }

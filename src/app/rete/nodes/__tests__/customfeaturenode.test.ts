@@ -26,14 +26,18 @@ describe("CustomFeatureNode.getDependencies (#94 F3)", () => {
         expect(deps[0].path).not.toContain("fe6ffc0ddd95b29b5a9dd532");
     });
 
-    it("cached element yields the full did/wvmid/eid triple import path", () => {
-        // Real cube element/microversion from the committed spec cache: the
-        // bare-eid path does not resolve cross-document ("Missing tab").
+    it("cached (std) element yields no dependency — the geometry.fs umbrella covers it", () => {
+        // Real cube element/microversion from the committed spec cache.
+        // Std elements must NOT get a copy-doc triple: the umbrella import
+        // already provides cube/chamfer, and a second module instance
+        // would duplicate the exported symbols.
         const deps = nodeWithNamespace("e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489").getDependencies();
-        expect(deps).toEqual([{
-            path: "5ab0ba1a353e19a0a1bddc88/f5abca71c823e23dde08eb3e/131be772abef8bcbb2fc6c9e",
-            version: "1c9152a287e931645aadb489",
-        }]);
+        expect(deps).toEqual([]);
+    });
+
+    it("non-std element yields its bare eid (generator refuses it loudly)", () => {
+        const deps = nodeWithNamespace("eabcdef0123456789abcdef02::mabc123").getDependencies();
+        expect(deps).toEqual([{ path: "abcdef0123456789abcdef02", version: "abc123" }]);
     });
 
     it("unparseable namespace yields no dependency (no invented path)", () => {

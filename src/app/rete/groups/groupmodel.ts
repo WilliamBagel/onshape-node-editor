@@ -14,6 +14,7 @@
  * rejects a definition graph that contains a cycle (A uses B, B uses A),
  * because inlining such a group would never terminate.
  */
+import { escapeFsString as escapeFsStringImpl } from '../../utils/stringutils';
 import type { OnshapeNode } from "../nodes/onshapenode";
 import type { SerializedConnection, Vec2 } from "../serialization/graph-schema-types";
 
@@ -653,9 +654,15 @@ export function groupUsesExpressionPath(definition: GroupDefinition): boolean {
 }
 
 /** Sanitize arbitrary text (a label, a node id) into a FeatureScript identifier fragment. */
+const FS_KEYWORDS = new Set([
+    "annotation", "break", "continue", "do", "else", "export", "false", "for", "function",
+    "if", "import", "in", "is", "map", "namespace", "null", "predicate", "return", "true",
+    "undefined", "var", "while",
+]);
+
 export function sanitizeFsIdentifier(text: string, fallback: string): string {
-    const cleaned = text.replace(/[^A-Za-z0-9_$]/g, "_").replace(/^_+/, "");
-    if (cleaned === "" || /^[0-9]/.test(cleaned)) {
+    const cleaned = text.replace(/[^A-Za-z0-9_]/g, "_").replace(/^_+/, "");
+    if (cleaned === "" || /^[0-9]/.test(cleaned) || FS_KEYWORDS.has(cleaned)) {
         return fallback;
     }
     return cleaned;
@@ -673,7 +680,7 @@ export function groupResultVariable(instanceId: string): string {
 
 /** Escape a string for use as a FeatureScript string literal key. */
 export function escapeFsString(text: string): string {
-    return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    return escapeFsStringImpl(text);
 }
 
 /**

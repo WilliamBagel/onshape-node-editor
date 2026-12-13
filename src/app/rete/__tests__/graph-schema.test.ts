@@ -20,7 +20,7 @@ const FIXTURE_SPEC: BTFeatureSpec129 = {
     btType: "BTFeatureSpec-129",
     featureType: "chamfer",
     featureTypeName: "Chamfer",
-    namespace: "e6e648f0784c53a069512657b::mb47f14f24a7f43d8495cb724",
+    namespace: "e131be772abef8bcbb2fc6c9e::m1c9152a287e931645aadb489",
     languageVersion: 2770,
     parameters: [
         {
@@ -150,7 +150,7 @@ describe("graph schema v1", () => {
 
         expect(originalSource).toBeDefined();
         expect(originalSource).toContain("export const myNewFeature = defineFeature");
-        expect(originalSource).toContain('"width": 2 * mm');
+        expect(originalSource).toContain('"width": 2 * millimeter');
 
         const serialized = serializeGraph(editor, positionsFor(editor));
 
@@ -186,12 +186,12 @@ describe("graph schema v1", () => {
         }
 
         expect(customFeature.spec).toEqual({
-            did: null,
-            wvm: null,
-            wvmid: null,
-            eid: "6e648f0784c53a069512657b",
+            did: "5ab0ba1a353e19a0a1bddc88",
+            wvm: "w",
+            wvmid: "f5abca71c823e23dde08eb3e",
+            eid: "131be772abef8bcbb2fc6c9e",
             featureType: "chamfer",
-            microversion: "b47f14f24a7f43d8495cb724",
+            microversion: "1c9152a287e931645aadb489",
         });
         // No spec body anywhere in the document.
         expect(JSON.stringify(serialized)).not.toContain("BTParameterSpecQuery-174");

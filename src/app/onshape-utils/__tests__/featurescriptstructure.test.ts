@@ -50,7 +50,7 @@ describe("findFeatureScriptStructureError", () => {
         const source = `${HEADER}function groupOne(context is Context) {
     if (true)
     {
-        });
+        g(context, {});
     }
 }
 export const myNewFeature = defineFeature(function(context is Context, id is Id, definition is map)
@@ -69,5 +69,35 @@ export const myNewFeature = defineFeature(function(context is Context, id is Id,
 
         expect(error).toContain("orphan `});`");
         expect(error).toContain("Define Feature");
+    });
+});
+
+describe("findFeatureScriptStructureError defect-class gates", () => {
+    it("refuses a `let` declaration (FeatureScript uses `var`)", () => {
+        const malformed = VALID_SOURCE.replace("fCylinder(context, id, {});", "let v0 = 1;\n    fCylinder(context, id, {});");
+        expect(findFeatureScriptStructureError(malformed)).toContain("`let` declaration");
+    });
+
+    it("refuses a `null` literal (FeatureScript absence is `undefined`)", () => {
+        const malformed = VALID_SOURCE.replace("fCylinder(context, id, {});", "var v0 = [null, null];\n    fCylinder(context, id, {});");
+        expect(findFeatureScriptStructureError(malformed)).toContain("`null` literal");
+    });
+
+    it("does not flag the words let/null inside strings or comments", () => {
+        const source = VALID_SOURCE.replace(
+            "fCylinder(context, id, {});",
+            "// let v0 = null;\n    fCylinder(context, id, { \"name\" : \"let null\" });",
+        );
+        expect(findFeatureScriptStructureError(source)).toBeUndefined();
+    });
+
+    it("refuses unbalanced braces", () => {
+        const malformed = VALID_SOURCE.replace("});\n", "});\n{\n");
+        expect(findFeatureScriptStructureError(malformed)).toContain("unbalanced");
+    });
+
+    it("refuses a missing FeatureScript version header", () => {
+        const malformed = VALID_SOURCE.replace("FeatureScript 2960;\n", "");
+        expect(findFeatureScriptStructureError(malformed)).toContain("version header");
     });
 });
