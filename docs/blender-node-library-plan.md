@@ -183,6 +183,16 @@ generate the expected calls and the stubbed upload accepts the contents.
   via evCurveDefinition + curve reconstruction, research-grade scope.
   Possible Wave 3b instead: bnSketch builders as value helpers wrapping
   newSketch + sk* calls and returning the Sketch value.
+  **Wave 3b probed 2026-12-13 — NOT value builders (deferred, research):**
+  fetched sketch.fs shows newSketch/newSketchOnPlane are FEATURE functions
+  (context+id, recordParameters + startFeature, value.sketchPlane is
+  Query/Plane) returning a Sketch; skPoint/skLineSegment/skCircle/skSpline
+  mutate that Sketch and require skSolve(sketch) before entities exist;
+  consumption is via sketch-entity queries (e.g. qSketchRegion) + extrude.
+  A node version needs capture-returning statement defs (var sketch =
+  newSketchOnPlane(...)), solve ordering across nodes, and entity-query
+  wiring — a subsystem, not helpers. Do not ship a half-fit; design spike
+  first (live probe: sketch rectangle -> extrude through generated graph).
 - Wave 4 — publish + polish: promote inline helpers to the published
   blender.fs studio (Phase 1 import line present in generated source), grey
   out C/D palette entries with their reasons.
