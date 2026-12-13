@@ -150,6 +150,23 @@ generate the expected calls and the stubbed upload accepts the contents.
   bnDeleteGeometry, bnScaleElements): widen UtilityStatementDef, register
   defs. Probes: Transform/Extrude/Boolean/Delete graphs emit std op calls
   with correct definition-map keys; upload-stub round-trip byte-exact.
+  Scoping (2026-12-13, root-verified against the catalog): std geometry ops
+  are ALREADY palette-placeable as CustomFeatureNodes from scraped specs
+  (extrude, booleanBodies, deleteBodies/deleteFace, fillet, chamfer, shell,
+  bodyDraft/draft, hole, thicken, moveFace, offsetSurface), so Wave 2 is
+  Blender-name curation + statement-def widening, not new FS ops.
+  `UtilityStatementDef.fsFunction` is a closed union
+  (`"opTransform" | "opPattern"`) emitting one
+  `opFn(context, id, { mapKey: value })` line — widen to `string` plus an
+  optional Phase-0 statement `helper`. bnJoinGeometry = statement def over
+  the std boolean op (union mode; std fn name + definition keys to pin from
+  boolean.fs/featurespecs at implementation). bnDeleteGeometry = statement
+  def over the std delete op (deleteBodies spec params pin the map).
+  bnScaleElements has NO std op (specs grep: no scale op) — it is a composed
+  Phase-0 helper feature fn wrapping opTransform with a scaleUniformly
+  transform; UtilityStatementNode must surface inlineHelpers like
+  FunctionNode does. Probes unchanged: Transform/Extrude/Boolean/Delete/
+  Scale graphs emit correct definition-map keys; upload-stub byte-exact.
 - Wave 3 — curve/mesh sketch ops: Resample/Subdivide/Reverse/Trim on sketch
   splines; Curve-to-Mesh via opSweep with profile+path queries and caps.
   sketch.fs signatures must be read from the mirror before estimating.
