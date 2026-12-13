@@ -98,6 +98,9 @@ export type EditorControls = {
     loadGraph: (reteJSON: string, resolveSpec: SpecResolver) => Promise<{ nodes: number; warnings: string[] }>
     /** Snapshot history (usability P0 #1): revert/reapply the last structural graph change. */
     undo: () => Promise<boolean>
+    /** Attribute a Build error message to the node it names (badge in header). */
+    reportBuildError: (message: string) => Promise<string[]>
+    clearNodeErrors: () => Promise<void>
     redo: () => Promise<boolean>
     /**
      * Prune genuinely invalid/orphaned nodes (transient group boundary cards
@@ -264,6 +267,9 @@ type EditorBaseInfo = {
     loadGraph: (reteJSON: string, resolveSpec: SpecResolver) => Promise<{ nodes: number; warnings: string[] }>
     /** Snapshot history (usability P0 #1): revert/reapply the last structural graph change. */
     undo: () => Promise<boolean>
+    /** Attribute a Build error message to the node it names (badge in header). */
+    reportBuildError: (message: string) => Promise<string[]>
+    clearNodeErrors: () => Promise<void>
     redo: () => Promise<boolean>
     /**
      * Prune genuinely invalid/orphaned nodes (transient group boundary cards
@@ -1141,7 +1147,68 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
     let lastLoadResolver: SpecResolver = cachedSpecResolver;
     let historyRecordPending = false;
 
+
+    // Node error badges (usability plan P0 #2): attribute a Build failure
+    // message to the node it names (bare 16-hex id in quotes, else unique
+    // title at message start / in a title clause) and ring it in the
+    // header. Cleared on the next successful build, on structural edits,
+    // and on load (resetHistory path).
+    const nodeErrorIds = new Set<string>();
+    const clearNodeErrors = async (): Promise<void> => {
+        for (const id of [...nodeErrorIds]) {
+            const node = editor.getNode(id);
+            if (node != null) {
+                node.buildErrorMessage = null;
+                await area.update("node", id);
+            }
+        }
+        nodeErrorIds.clear();
+    };
+
+    const reportBuildError = async (message: string): Promise<string[]> => {
+        await clearNodeErrors();
+        const nodes = editor.getNodes();
+        const byId = new Set(nodes.map((n) => n.id));
+        const ids: string[] = [];
+        for (const m of message.matchAll(/"([0-9a-f]{16})"/g)) {
+            if (byId.has(m[1]) && !ids.includes(m[1])) ids.push(m[1]);
+        }
+        if (ids.length === 0) {
+            for (const n of nodes) {
+                const title = n.getTitle();
+                if (title === "") continue;
+                const unique = nodes.filter((x) => x.getTitle() === title).length === 1;
+                if (unique && (message.startsWith(`${title}:`) || message.includes(`(title "${title}"`))) {
+                    ids.push(n.id);
+                    break;
+                }
+            }
+        }
+        for (const id of ids) {
+            const node = editor.getNode(id);
+            if (node != null) {
+                node.buildErrorMessage = message;
+                nodeErrorIds.add(id);
+                await area.update("node", id);
+            }
+        }
+        return ids;
+    };
+
+    editor.addPipe((context) => {
+        if (context.type === "nodecreated" || context.type === "noderemoved"
+            || context.type === "connectioncreated" || context.type === "connectionremoved") {
+            if (nodeErrorIds.size > 0) {
+                void clearNodeErrors();
+            }
+        }
+        return context;
+    });
+
     const resetHistory = (): void => {
+        if (nodeErrorIds.size > 0) {
+            void clearNodeErrors();
+        }
         try {
             historySnapshots = [serializeGraph()];
             historyIndex = 0;
@@ -2084,6 +2151,8 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         loadGraph,
         undo,
         redo,
+        reportBuildError,
+        clearNodeErrors,
         sanitizeGraph,
         studioEvents: { build: buildStudio, describe: describeStudio },
         debugSources,

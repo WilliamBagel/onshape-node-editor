@@ -280,9 +280,12 @@ export default defineComponent({
       const host = this.featureStudioHost();
       try {
         const featurescript = await this.controls?.studioEvents.build();
+        await this.controls?.clearNodeErrors();
         host?.reportBuildResult(featurescript);
       } catch (error) {
-        host?.reportBuildResult(undefined, error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        await this.controls?.reportBuildError(message);
+        host?.reportBuildResult(undefined, message);
       }
     },
     /**

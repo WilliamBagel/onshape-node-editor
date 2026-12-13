@@ -178,6 +178,11 @@ export class OnshapeNode extends ClassicPreset.Node implements DataflowNode {
    * `Query` where an `array<T>` is expected — sockets alone do not cover
    * the case where a connection was built programmatically).
    */
+  /** Build/codegen error currently attributed to this node (usability
+   *  P0 #2): set by reportBuildError, rendered as a header badge, cleared
+   *  on the next successful build or structural edit. */
+  public buildErrorMessage: string | null = null;
+
   public validateGraph(_context: GraphValidationContext): string | null {
     return null;
   }
