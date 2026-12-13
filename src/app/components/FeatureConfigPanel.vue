@@ -14,6 +14,7 @@
 import { ref, watch } from 'vue'
 import SvgIcon from './SvgIcon.vue'
 import TypePicker from './TypePicker.vue'
+import { FEATURE_PARAMETER_VALUE_TYPES } from './valueTypeMeta'
 import type { DefineFeatureState } from '../rete/nodes/definefeaturenode'
 
 const props = defineProps<{
@@ -43,6 +44,11 @@ function syncDrafts(): void {
 }
 
 watch(() => props.state, syncDrafts, { immediate: true, deep: true })
+
+/** Enter commits a name field exactly like clicking away: blur runs the existing blur handlers. */
+function commitOnEnter(event: KeyboardEvent): void {
+  (event.currentTarget as HTMLInputElement | null)?.blur()
+}
 
 function onNameBlur(): void {
   if (props.state != null && nameDraft.value.trim() !== '' && nameDraft.value !== props.state.featureName) {
@@ -117,6 +123,7 @@ function removeParameter(socketKey: string): void {
       data-testid="feature-name-input"
       aria-label="Feature name"
       @blur="onNameBlur"
+      @keydown.enter.prevent="commitOnEnter"
     />
 
     <section aria-labelledby="feature-parameters-heading">
@@ -137,8 +144,10 @@ function removeParameter(socketKey: string): void {
           type="text"
           :aria-label="`Parameter name for ${param.name}`"
           @blur="onParamBlur(param.socketKey, param.name)"
+          @keydown.enter.prevent="commitOnEnter"
         />
         <TypePicker
+          :options="FEATURE_PARAMETER_VALUE_TYPES"
           :model-value="param.valueType"
           :aria-label="`Type for parameter ${param.name}`"
           :test-id="`feature-param-type-${param.socketKey}`"
@@ -163,8 +172,10 @@ function removeParameter(socketKey: string): void {
           placeholder="New parameter name…"
           aria-label="Name for a new feature parameter"
           data-testid="feature-new-param-name"
+          @keydown.enter.prevent="addParameter"
         />
         <TypePicker
+          :options="FEATURE_PARAMETER_VALUE_TYPES"
           v-model="newParamType"
           aria-label="Type for a new feature parameter"
           test-id="feature-new-param-type"
@@ -180,7 +191,7 @@ function removeParameter(socketKey: string): void {
           + Add parameter
         </button>
       </div>
-      <p class="panel-meta">Parameters become output sockets named definition.&lt;name&gt;. Rename re-keys the socket; wires on the old key are removed.</p>
+      <p class="panel-meta">Parameters become output sockets named definition.&lt;name&gt;. Rename re-keys the socket; wires on the old key are removed. Only quantity, boolean, string, query, and enum can be feature parameters — build vectors/transforms inside the feature from those. Pressing Enter in a name field commits it (same as clicking away or + Add).</p>
     </section>
   </aside>
 </template>

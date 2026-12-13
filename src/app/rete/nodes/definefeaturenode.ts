@@ -1,3 +1,4 @@
+import { valueTypeFromBTParameterSpec } from "../../onshape-utils/valuetypes";
 import { Annotation } from "../../onshape-utils/featurescripttypes";
 import { OnshapeNode, VariablePointer } from "./onshapenode";
 import { OnshapeOutput } from "../inputoutput/onshapeoutput";
@@ -205,7 +206,11 @@ export class DefineFeatureNode extends OnshapeNode {
         const keys = this.parameterKeys();
         this.syncValidPreconditionIdentifierMap(keys);
         this.preconditions.forEach((precondition, index) => {
-            this.addOutput(keys[index], new OnshapeOutput(new OnshapeSocket(precondition.annotation.value), precondition.btType));
+            // Typed socket: the value type comes from the parameter spec,
+            // not the parameter name (which parses as `unknown` and would
+            // wildcard-compatibly connect to anything, e.g. a String
+            // parameter wired into a Transform input).
+            this.addOutput(keys[index], new OnshapeOutput(new OnshapeSocket(precondition.annotation.value, valueTypeFromBTParameterSpec({ btType: precondition.btType })), precondition.btType));
         });
     }
 

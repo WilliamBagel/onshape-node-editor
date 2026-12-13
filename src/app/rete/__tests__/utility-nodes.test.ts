@@ -120,9 +120,9 @@ async function buildInstanceOnPoints(): Promise<{ editor: NodeEditor<Schemes>; e
 
     const definition = defineWithBodies();
     const t0 = utility("transform");
-    t0.setLiteral("translation", "vector(1 * mm, 0 * mm, 0 * mm)");
+    t0.setLiteral("translation", "vector(1 * millimeter, 0 * millimeter, 0 * millimeter)");
     const t1 = utility("transform");
-    t1.setLiteral("translation", "vector(2 * mm, 0 * mm, 0 * mm)");
+    t1.setLiteral("translation", "vector(2 * millimeter, 0 * millimeter, 0 * millimeter)");
     const transforms = utility("transformArray");
     const instance = statement("instanceOnPoints");
     instance.setLiteral("instanceNames", '["instance0", "instance1"]');
@@ -240,17 +240,17 @@ describe("utility nodes (#11)", () => {
         expect(source).toBeDefined();
         // Let-hoisted value bindings, in dependency order.
         const lines = source!.split("\n");
-        const vectorLine = lines.find((l) => l.includes("vector(0 * mm, 0 * mm, 0 * mm)"))!;
+        const vectorLine = lines.find((l) => l.includes("vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"))!;
         const crossLine = lines.find((l) => l.includes("cross("))!;
         const transformLine = lines.find((l) => l.includes("transform("))!;
-        expect(vectorLine).toContain("vector(0 * mm, 0 * mm, 0 * mm)");
+        expect(vectorLine).toContain("vector(0 * millimeter, 0 * millimeter, 0 * millimeter)");
         expect(crossLine).toContain("cross(");
         expect(transformLine).toContain("transform(identityMatrix(3), ");
         const crossBinding = /var (v\d+) = cross\(/.exec(crossLine)?.[1];
         expect(crossBinding).toBeDefined();
         expect(transformLine).toContain(`${crossBinding!}`);
         // The statement binding uses the hoisted transform name.
-        const vectorBinding = /var (v\d+) = vector\(0 \* mm, 0 \* mm, 0 \* mm\)/.exec(vectorLine)?.[1];
+        const vectorBinding = /var (v\d+) = vector\(0 \* millimeter, 0 \* millimeter, 0 \* millimeter\)/.exec(vectorLine)?.[1];
         expect(vectorBinding).toBeDefined();
         expect(source).toContain("opTransform(context, id, { \"bodies\" : definition.bodies, \"transform\" : ");
     });
@@ -259,8 +259,8 @@ describe("utility nodes (#11)", () => {
         const { editor, engine } = await buildInstanceOnPoints();
         const source = await generateFeatureStudioSource(editor, engine);
         expect(source).toBeDefined();
-        expect(source).toContain("transform(identityMatrix(3), vector(1 * mm, 0 * mm, 0 * mm))");
-        expect(source).toContain("transform(identityMatrix(3), vector(2 * mm, 0 * mm, 0 * mm))");
+        expect(source).toContain("transform(identityMatrix(3), vector(1 * millimeter, 0 * millimeter, 0 * millimeter))");
+        expect(source).toContain("transform(identityMatrix(3), vector(2 * millimeter, 0 * millimeter, 0 * millimeter))");
         // opPattern copies the body query at both transforms.
         expect(source).toContain(
             'opPattern(context, id, { "entities" : definition.bodies, "transforms" : ',
@@ -286,10 +286,10 @@ describe("utility nodes (#11)", () => {
 
     it("literal defaults make a bare vector node self-contained", () => {
         const vector = utility("vector");
-        expect(vector.getFeaturescript({})).toBe("vector(0 * mm, 0 * mm, 0 * mm)");
+        expect(vector.getFeaturescript({})).toBe("vector(0 * millimeter, 0 * millimeter, 0 * millimeter)");
         const expr = vector.getExpressionInfo({ variableMapping: {}, inputProducers: {} });
         expect(expr?.expression).toBe("vector({x}, {y}, {z})");
-        expect(expr?.inputs).toEqual({ x: "0 * mm", y: "0 * mm", z: "0 * mm" });
+        expect(expr?.inputs).toEqual({ x: "0 * millimeter", y: "0 * millimeter", z: "0 * millimeter" });
         expect(expr?.valueType.name).toBe("Vector");
     });
 
