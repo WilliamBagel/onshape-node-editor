@@ -48,6 +48,7 @@ import {
     parameterTypeForSpec,
 } from '../partstudiofeature';
 import { FeatureStudioTarget, MemoryStorage, FeatureStudioTargetSettings } from '../featurestudiotarget';
+import type { PartStudioDocumentApi } from '../partstudiotarget';
 import { describeGeneratedFeature } from '../../rete/graph-codegen';
 import { DefineFeatureNode } from '../../rete/nodes/definefeaturenode';
 import type { OnshapeNode } from '../../rete/nodes/onshapenode';
@@ -178,6 +179,7 @@ function makeSpecsApi(overrides: Partial<SpecsMocks> = {}): SpecsMocks & Feature
 function makeInserter(options: {
     partStudioApi?: PartStudioApiLike;
     featureStudioApi?: FeatureStudioSpecsApiLike;
+    documentApi?: PartStudioDocumentApi;
     defining?: FeatureStudioTarget;
     consumer?: PartStudioTarget;
     insertedFeatures?: InsertedFeatureStore;
@@ -186,6 +188,7 @@ function makeInserter(options: {
     const inserter = new PartStudioFeatureInserter({
         partStudioApi: 'partStudioApi' in options ? options.partStudioApi : makePartStudioApi(),
         featureStudioApi: 'featureStudioApi' in options ? options.featureStudioApi : makeSpecsApi(),
+        documentApi: options.documentApi,
         getDefiningTarget: () => ('defining' in options ? options.defining : DEFINING),
         getConsumerTarget: () => ('consumer' in options ? options.consumer : CONSUMER),
         notify: (message) => messages.push(message),
@@ -648,6 +651,52 @@ describe('PartStudioFeatureInserter', () => {
         expect(outcome.message).toContain('myNewFeature');
         expect(outcome.message).toContain('somethingElse');
         expect(messages.join('\n')).toContain('Run Upload first');
+        expect(api.addPartStudioFeature).not.toHaveBeenCalled();
+    });
+
+    it('synthesizes the namespace from the element microversion when specs list no match', async () => {
+        const api = makePartStudioApi();
+        const specs = makeSpecsApi({
+            getFeatureStudioSpecs: vi.fn(async () => ({
+                btType: 'BTFeatureSpecsResponse-664',
+                featureSpecs: [],
+            })),
+        });
+        const documentApi: PartStudioDocumentApi = {
+            getElementsInDocument: vi.fn(async () => [
+                { id: DEFINING.eid, microversionId: STUDIO_MICROVERSION } as never,
+            ]),
+        };
+        const { inserter } = makeInserter({ partStudioApi: api, featureStudioApi: specs, documentApi });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(outcome.status).toBe('inserted');
+        expect(api.addPartStudioFeature).toHaveBeenCalledTimes(1);
+        const feature = api.addPartStudioFeature.mock.calls[0][0].bTFeatureDefinitionCall1406?.feature;
+        expect(feature?.namespace).toBe(STUDIO_NAMESPACE);
+        expect(feature?.featureType).toBe('myNewFeature');
+    });
+
+    it('still refuses loudly when specs list no match and no element microversion is available', async () => {
+        const api = makePartStudioApi();
+        const specs = makeSpecsApi({
+            getFeatureStudioSpecs: vi.fn(async () => ({
+                btType: 'BTFeatureSpecsResponse-664',
+                featureSpecs: [],
+            })),
+        });
+        const documentApi: PartStudioDocumentApi = {
+            getElementsInDocument: vi.fn(async () => [{ id: DEFINING.eid } as never]),
+        };
+        const { inserter } = makeInserter({ partStudioApi: api, featureStudioApi: specs, documentApi });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(outcome.status).toBe('failed');
+        if (outcome.status !== 'failed') throw new Error('expected failed');
+        expect(outcome.stage).toBe('namespace');
+        expect(outcome.message).toContain('myNewFeature');
         expect(api.addPartStudioFeature).not.toHaveBeenCalled();
     });
 
