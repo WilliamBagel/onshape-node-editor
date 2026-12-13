@@ -216,6 +216,19 @@ Candidates, in priority order:
    impractical in one feature, ship the largest honest reduced prototype
    and record the limitation in the fixture test; do not substitute an
    unrelated mini-graph and call it coverage.
+   **Feasibility probe 2026-12-13 (one-dimple prototype):** sphere and
+   booleanBodies are palette nodeable (statement path); sphere emits
+   `sphere(context, id + "n_...", {"center": qUnion([]), "radius": ...})`
+   (the empty-qUnion center default itself needs a validity check) and
+   booleanBodies emits `booleanBodies(context, id, {...})` (NOT opBoolean —
+   the feature-level call). BLOCKER found: wiring qCreatedBy(ball).return →
+   booleanBodies.targets and qCreatedBy(cutter).return → .tools collapses
+   assembly to the structural orphan error (`});` at line 9, header only),
+   while the same graph with unwired query inputs assembles fine and every
+   node emits correctly in isolation. Wired-query booleans are the core
+   golfball pattern (and any real subtract/intersect graph), so this defect
+   gates the fixture — filed as its own issue; fix before pinning. Dimple
+   distribution (Fibonacci points vs rings) remains unprobed behind it.
 2. **Knurled knob / gear-like blank.** Cylinder with repeated tooth cuts or
    additions via circularPattern, centre hole, chamfer/fillet. Stresses
    circular patterns + booleans + hole features together.
