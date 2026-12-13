@@ -319,7 +319,8 @@ function transitiveDependencies(
 
 function letLine(node: ValueExpression, plan: ExpressionPlan): NodeFeaturescriptInfo {
     return {
-        line: `let ${plan.letNames.get(node.nodeId)} = ${substituteExpression(node, plan)};`,
+        // FeatureScript has no `let` keyword; declarations are `var`.
+        line: `var ${plan.letNames.get(node.nodeId)} = ${substituteExpression(node, plan)};`,
         dependencies: node.dependencies,
     };
 }

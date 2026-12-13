@@ -58,8 +58,8 @@ describe("array expression codegen", () => {
             ],
             [],
         ).map((entry) => entry.line);
-        expect(lines).toContain("let v0 = vector(1 mm, 2 mm, 3 mm);");
-        expect(lines).toContain("let v2 = [v0, v1];");
+        expect(lines).toContain("var v0 = vector(1 mm, 2 mm, 3 mm);");
+        expect(lines).toContain("var v2 = [v0, v1];");
     });
 
     it("emits concatenateArrays for the concat node", () => {
@@ -233,7 +233,7 @@ describe("graph integration", () => {
         const source = await generateFeatureStudioSource(editor, engine);
         expect(source).toBeDefined();
         // The array was hoisted and passed to the feature by name.
-        expect(source as string).toContain("let v0 = [null, null];");
+        expect(source as string).toContain("var v0 = [null, null];");
         expect(source as string).toContain("v0");
     });
 

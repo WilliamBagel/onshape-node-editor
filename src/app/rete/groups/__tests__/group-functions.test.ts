@@ -292,7 +292,7 @@ describe("group -> reusable FeatureScript function (#14)", () => {
         expect(source?.match(/function groupCrossToTransform\(/g)).toHaveLength(1);
         expect(source).toMatch(/return \{ "crossed" : v\d+, "moved" : v\d+ \};/);
         // Result stored once; each consumer unpacks its label.
-        expect(source).toMatch(/let groupResult_\S+ = groupCrossToTransform\(/);
+        expect(source).toMatch(/var groupResult_\S+ = groupCrossToTransform\(/);
         expect(source).toContain('["moved"]');
     });
 
