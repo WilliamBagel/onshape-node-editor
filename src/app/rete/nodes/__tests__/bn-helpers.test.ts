@@ -144,3 +144,71 @@ describe("bn* codegen end-to-end", () => {
         expect(source).toContain("// Blender parity helpers (generated inline, Phase 0)");
     });
 });
+
+describe("bn* vector helpers", () => {
+    it("bnLerpVector is palette-placeable with a template and no helper", () => {
+        const entry = defaultCatalog.entries.find((e) => e.name === "bnLerpVector");
+        expect(entry?.nodeable).toBe(true);
+        const node = createNodeFromCatalogEntry(entry!, cachedSpecResolver);
+        expect(node).toBeInstanceOf(FunctionNode);
+        expect((node as FunctionNode).getFeatureScriptInfo({}).inlineHelpers ?? []).toHaveLength(0);
+    });
+
+    it("vector -> reflect -> rotate -> lerp -> length -> math -> cube emits helpers once", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+
+        const define = new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "Bn Vec Demo" },
+            preconditions: [],
+        } as never);
+        define.id = "a111111111111111";
+        define.addParameter("length", "numberValueWithUnits");
+
+        const v1 = utility("vector");
+        v1.id = "b222222222222222";
+        const normal = utility("vector");
+        normal.id = "c333333333333333";
+        const reflect = utility("bnVectorReflect");
+        reflect.id = "d444444444444444";
+        const rotate = utility("bnRotateVector");
+        rotate.id = "e555555555555555";
+        const lerp = utility("bnLerpVector");
+        lerp.id = "f666666666666666";
+        const length = utility("bnVectorLength");
+        length.id = "a777777777777777";
+        const math = new MathExpressionNode("v * 1 * millimeter");
+        math.id = "b888888888888888";
+        math.setBinding("v", parseValueType("number"));
+
+        const cubeEntry = defaultCatalog.entries.find((e) => e.name === "cube");
+        const cube = createNodeFromCatalogEntry(cubeEntry!, cachedSpecResolver) as CustomFeatureNode;
+        cube.id = "c999999999999999";
+        const end = new OutputFeatureNode();
+        end.id = "d101010101010101";
+
+        for (const n of [define, v1, normal, reflect, rotate, lerp, length, math, cube, end]) await editor.addNode(n);
+        await connect(editor, define, "context", cube, "context");
+        await connect(editor, define, "definition.length", v1, "x");
+        await connect(editor, v1, "return", reflect, "v");
+        await connect(editor, normal, "return", reflect, "n");
+        await connect(editor, reflect, "return", rotate, "v");
+        await connect(editor, normal, "return", rotate, "axis");
+        await connect(editor, rotate, "return", lerp, "a");
+        await connect(editor, v1, "return", lerp, "b");
+        await connect(editor, lerp, "return", length, "v");
+        await connect(editor, length, "return", math, "v");
+        await connect(editor, math, "return", cube, "sideLength");
+        await connect(editor, cube, "context", end, "context");
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source.match(/function bnVectorReflect\(/g)).toHaveLength(1);
+        expect(source.match(/function bnRotateVector\(/g)).toHaveLength(1);
+        expect(source.match(/function bnVectorLength\(/g)).toHaveLength(1);
+        expect(source).toContain("bnVectorReflect(");
+        expect(source).toContain("bnRotateVector(");
+        expect(source).toContain("bnVectorLength(");
+        expect(source).not.toContain("bnLerpVector(");
+    });
+});

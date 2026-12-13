@@ -74,6 +74,22 @@ ${body.split("\n").map((l) => "\t" + l).join("\n")}
 const num = (name: string, description: string, defaultLiteral = "0"): CatalogPort =>
     port(name, "number", description, defaultLiteral);
 
+/** Vector-returning sibling of bnFn (the scalar helper hardcodes number). */
+const bnFnV = (
+    name: string,
+    params: string,
+    returnType: string,
+    body: string,
+): string => `function ${name}(${params}) returns ${returnType}
+{
+${body.split("\n").map((l) => "\t" + l).join("\n")}
+}`;
+
+const vec = (name: string, description: string): CatalogPort =>
+    port(name, "Vector", description, "vector(0, 0, 0)");
+
+const bnVectorOut: CatalogPort[] = [port("return", "Vector", "Result vector.")];
+
 const bnOut: CatalogPort[] = [port("return", "number", "Result.")];
 
 interface BnScalarSpec {
@@ -230,6 +246,107 @@ const BN_SCALAR_OVERRIDES: Record<string, UtilityOverride> = Object.fromEntries(
     } satisfies UtilityOverride]),
 );
 
+// ---------------------------------------------------------------------------
+// Blender-parity vector helpers (Wave 1 vector set, 2026-12-13): pure-FS
+// `bn*` Vector functions over std dot/cross/sqrt/sin/cos + vector
+// arithmetic. Normals/axes are caller-normalized, matching Blender's
+// contracts. transformPoint/transformDirection deferred: their std names
+// live in transforms.fs, not yet fetched/verified.
+// ---------------------------------------------------------------------------
+
+interface BnVectorSpec {
+    id: string;
+    tooltip: string;
+    inputs: CatalogPort[];
+    outputs: CatalogPort[];
+    template: string;
+    source?: string;
+}
+
+const BN_VECTORS: BnVectorSpec[] = [
+    {
+        id: "bnVectorLength",
+        tooltip: "Blender Vector Math > Length. Generated helper bnVectorLength (sqrt of dot).",
+        inputs: [vec("v", "Vector.")],
+        outputs: bnOut,
+        template: "bnVectorLength({v})",
+        source: bnFnV("bnVectorLength", "v is Vector", "number", "return sqrt(dot(v, v));"),
+    },
+    {
+        id: "bnLerpVector",
+        tooltip: "Blender Mix (vector) > Lerp. Template over FS vector arithmetic (no helper).",
+        inputs: [vec("a", "Start vector."), vec("b", "End vector."), num("t", "Factor 0..1.", "0.5")],
+        outputs: bnVectorOut,
+        template: "{a} + ({b} - {a}) * {t}",
+    },
+    {
+        id: "bnVectorReflect",
+        tooltip: "Blender Vector Math > Reflect. Generated helper bnVectorReflect (normal must be normalized).",
+        inputs: [vec("v", "Incident vector."), vec("n", "Normal (normalized).")],
+        outputs: bnVectorOut,
+        template: "bnVectorReflect({v}, {n})",
+        source: bnFnV("bnVectorReflect", "v is Vector, n is Vector", "Vector", "return v - n * (2 * dot(v, n));"),
+    },
+    {
+        id: "bnFaceForward",
+        tooltip: "Blender Vector Math > Faceforward. Generated helper bnFaceForward.",
+        inputs: [vec("incident", "Incident vector."), vec("reference", "Reference vector.")],
+        outputs: bnVectorOut,
+        template: "bnFaceForward({incident}, {reference})",
+        source: bnFnV("bnFaceForward", "incident is Vector, reference is Vector", "Vector",
+            "return dot(incident, reference) < 0 ? -incident : incident;"),
+    },
+    {
+        id: "bnVectorRefract",
+        tooltip: "Blender Vector Math > Refract. Generated helper bnVectorRefract (normal normalized; total internal reflection yields the zero vector).",
+        inputs: [vec("incident", "Incident vector."), vec("normal", "Normal (normalized)."), num("eta", "IOR ratio (entering/exiting).", "1")],
+        outputs: bnVectorOut,
+        template: "bnVectorRefract({incident}, {normal}, {eta})",
+        source: bnFnV("bnVectorRefract", "incident is Vector, normal is Vector, eta is number", "Vector",
+            "var d = dot(incident, normal);\nvar k = 1 - eta * eta * (1 - d * d);\nreturn k < 0 ? vector(0, 0, 0) : incident * eta + normal * (eta * d - sqrt(k));"),
+    },
+    {
+        id: "bnRotateVector",
+        tooltip: "Blender Vector Math > Rotate (axis-angle). Generated helper bnRotateVector via Rodrigues' formula (axis normalized, angle in radians).",
+        inputs: [vec("v", "Vector to rotate."), vec("axis", "Rotation axis (normalized)."), num("angle", "Angle in radians.")],
+        outputs: bnVectorOut,
+        template: "bnRotateVector({v}, {axis}, {angle})",
+        source: bnFnV("bnRotateVector", "v is Vector, axis is Vector, angle is number", "Vector",
+            "var c = cos(angle);\nvar s = sin(angle);\nreturn v * c + cross(axis, v) * s + axis * (dot(axis, v) * (1 - c));"),
+    },
+];
+
+const BN_VECTOR_OVERRIDES: Record<string, UtilityOverride> = Object.fromEntries(
+    BN_VECTORS.map((s) => [`${s.id}::bn`, {
+        utilityId: s.id,
+        displayName: s.id,
+        kind: "value" as const,
+        inputs: s.inputs,
+        outputs: s.outputs,
+        template: s.template,
+        tooltip: s.tooltip,
+        ...(s.source != null ? { helper: { name: s.id, source: s.source } } : {}),
+    } satisfies UtilityOverride]),
+);
+
+/** Synthetic palette entries for the bn vector helpers (no scraped entries exist). */
+export function bnVectorEntries(): CatalogEntry[] {
+    return BN_VECTORS.map((s) => ({
+        key: `${s.id}::bn`,
+        name: s.id,
+        category: "Vector",
+        file: s.id,
+        descriptor: "bn",
+        signature: s.template,
+        description: s.tooltip,
+        kind: "value" as const,
+        nodeable: true,
+        utilityId: s.id,
+        inputs: s.inputs,
+        outputs: s.outputs,
+    }));
+}
+
 /** Synthetic palette entries for the bn scalar helpers (no scraped entries exist). */
 export function bnScalarEntries(): CatalogEntry[] {
     return BN_SCALARS.map((s) => ({
@@ -250,6 +367,7 @@ export function bnScalarEntries(): CatalogEntry[] {
 
 export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
     ...BN_SCALAR_OVERRIDES,
+    ...BN_VECTOR_OVERRIDES,
     'vector::': {
         utilityId: 'vector',
         displayName: 'vector',

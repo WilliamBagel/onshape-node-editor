@@ -68,6 +68,8 @@ export const NODE_CATEGORY_COLORS: Readonly<Record<string, string>> = {
     enums: '#4B5563',
     // Grey stand-in node (drag onto it to create a feature parameter).
     'Auto Input': '#64748B',
+    // Blender-parity bn* vector helpers category.
+    Vector: '#9A3412',
 };
 
 /** Neutral used when an element carries the attribute but no known category. */
