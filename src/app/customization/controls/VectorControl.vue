@@ -100,7 +100,7 @@ function onFocus(axis: Axis): void {
   text-align: center;
   font-size: 11px;
   line-height: 1;
-  opacity: 0.65;
+  /* #95: axis letters at full ink (opacity fading small text read <4.5:1). */
 }
 
 .vector-component {
