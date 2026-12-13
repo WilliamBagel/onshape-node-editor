@@ -53,13 +53,14 @@ import { buildEditorContextMenuList } from "./editor-context-menu-items";
 import { captureClipboard, planPaste, restoreClipboardNode, type ClipboardSnapshot } from "./clipboard";
 import { propagateMathReturnType, syncMathInputType } from "./math-type-propagation";
 import { wireEndColorKey } from "./wire-color";
-import { connectionColorKey } from "../onshape-utils/valuetypes";
+import { connectionColorKey, parseValueType } from "../onshape-utils/valuetypes";
 import { defaultCatalog } from "../onshape/catalog/spec-catalog";
 import type { CatalogEntry } from "../onshape/catalog/types";
 import { createArrayNode, createMathExpressionNode, createNodeFromCatalogEntry, createUtilityNode, groupByCategory, nodeableEntries, type ArrayNodeVariant } from "./catalog-node-factory";
 import { cachedSpecResolver } from "../onshape/feature-spec-cache";
 import { GroupNode } from "./nodes/groupinstancenode";
 import { DefineFeatureNode, type DefineFeatureState } from "./nodes/definefeaturenode";
+import { AutoInputNode, AUTO_INPUT_OUTPUT_KEY } from "./nodes/autoinputnode";
 import { assertGroupableSelection, commonGroupParent, createGroupDefinition, extractBoundarySockets, wouldCreateGroupCycle, type GroupDefinition, type GroupSocketPatch } from "./groups/groupmodel";
 import { GroupEditorController, type GroupBoundaryState } from "./groups/group-editor";
 import { isAccumulateHeld, modifierCheckKey } from "./selection-modifiers";
@@ -1454,12 +1455,88 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         ));
     };
 
+
+    /**
+     * Bind a grey Auto Input node from a dragged wire (either direction):
+     * create the feature parameter on the graph's single Define Feature
+     * node, type/bind this node to it, and wire through. Refuses loudly
+     * (graph unchanged) when the type cannot be a parameter, when the
+     * node is already bound, or when there is not exactly one Define node.
+     */
+    const bindAutoInput = async (pending: PendingWireDrag, autoNode: AutoInputNode): Promise<void> => {
+        if (autoNode.isBound()) {
+            notifyDragMessage(
+                `"${autoNode.getTitle()}" is already bound to ${autoNode.getBoundParamKey()} — delete it to bind a different parameter.`,
+            );
+            return;
+        }
+        const sourceNode = editor.getNode(pending.nodeId);
+        if (sourceNode == null) return;
+        const socket = (pending.side === "output"
+            ? sourceNode.outputs[pending.key]
+            : sourceNode.inputs[pending.key])?.socket as OnshapeSocket | undefined;
+        const kind = parameterKindForValueType(socket?.valueType);
+        if (kind == null) {
+            notifyDragMessage(
+                `Cannot make a feature parameter from a ${socket?.valueType?.name ?? "unknown"} connection: ` +
+                `parameters can only be quantity, boolean, string, query, or enum. ` +
+                `Build values like this inside the feature from parameters instead.`,
+            );
+            return;
+        }
+        const defines = editor.getNodes().filter((n) => n instanceof DefineFeatureNode) as DefineFeatureNode[];
+        if (defines.length !== 1) {
+            notifyDragMessage(
+                `Auto Input needs exactly one Define Feature node in this graph to hold the new parameter (found ${defines.length}). ` +
+                `Add a Define Feature node first, then drag the connection onto Auto Input again.`,
+            );
+            return;
+        }
+        const defineNode = defines[0];
+        const baseName = (pending.side === "output"
+            ? pending.key.replace(/^definition\./, "")
+            : pending.key) || "param";
+        const paramKey = defineNode.addParameter(baseName, kind.valueType);
+        if (paramKey == null) {
+            notifyDragMessage(`Could not create parameter "${baseName}" on "${defineNode.getTitle()}".`);
+            return;
+        }
+        if (kind.valueType === "Enum" && kind.enumName != null) {
+            defineNode.setParameterEnumName(paramKey, kind.enumName);
+        }
+        await refreshDefineNode(defineNode);
+        autoNode.bind(paramKey, socket?.valueType ?? parseValueType("unknown"));
+        await area.update("node", autoNode.id);
+        if (pending.side === "output") {
+            const existing = editor.getConnections()
+                .filter((c) => c.source === pending.nodeId && c.sourceOutput === pending.key);
+            if (existing.length === 1) {
+                const wire = existing[0];
+                const targetNode = editor.getNode(wire.target);
+                await editor.removeConnection(wire.id);
+                if (targetNode != null) {
+                    await addWireBetween(autoNode, AUTO_INPUT_OUTPUT_KEY, targetNode, wire.targetInput);
+                }
+            }
+        } else {
+            await addWireBetween(autoNode, AUTO_INPUT_OUTPUT_KEY, sourceNode, pending.key);
+        }
+        notifyDragMessage(
+            `Auto Input bound to new parameter "${baseName}" (${kind.valueType}) on "${defineNode.getTitle()}".`,
+            "info",
+        );
+    };
+
     const autoConnectDragCreatedNode = async (
         pending: PendingWireDrag,
         node: OnshapeNode,
     ): Promise<void> => {
         const sourceNode = editor.getNode(pending.nodeId);
         if (sourceNode == null) return;
+        if (node instanceof AutoInputNode) {
+            await bindAutoInput(pending, node);
+            return;
+        }
         const asProbe = (socket: unknown): SocketProbe | undefined =>
             socket != null && typeof (socket as SocketProbe).isCompatibleWith === "function"
                 ? (socket as SocketProbe)
@@ -1556,9 +1633,29 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
                 }
             }
         }
+        if (targetNodeId == null) {
+            // Rect fallback: empty node-body areas are pointer-events:none
+            // (only sockets/controls opt back in), so elementsFromPoint can
+            // miss a node the user clearly dropped onto. Use the painted
+            // node-view rects instead — later views paint on top.
+            const entries = [...area.nodeViews.entries()].reverse();
+            for (const [id, view] of entries) {
+                const el = (view as unknown as { element?: HTMLElement }).element;
+                if (el == null) continue;
+                // The view wrapper is 0x0; the rendered node is its .node child.
+                const rendered = el.querySelector?.(".node") ?? el;
+                const r = rendered.getBoundingClientRect();
+                if (clientX >= r.x && clientX <= r.x + r.width && clientY >= r.y && clientY <= r.y + r.height) {
+                    targetNodeId = id;
+                    break;
+                }
+            }
+        }
         if (targetNodeId != null && targetNodeId !== pending.nodeId) {
             const target = editor.getNode(targetNodeId);
-            if (target instanceof DefineFeatureNode && pending.side === "output") {
+            if (target instanceof AutoInputNode) {
+                await bindAutoInput(pending, target);
+            } else if (target instanceof DefineFeatureNode && pending.side === "output") {
                 await parameterizeDraggedWire(pending, target);
             }
             return;

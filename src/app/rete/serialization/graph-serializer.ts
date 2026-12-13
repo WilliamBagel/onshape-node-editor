@@ -24,6 +24,7 @@ import { GroupNode } from "../nodes/groupinstancenode";
 import { createGroupDefinition, ensureBoundaryNodes, validateGroupDefinition, type GroupDefinition } from "../groups/groupmodel";
 import { UtilityStatementNode } from "../nodes/utilitystatementnode";
 import { MathExpressionNode } from "../nodes/mathexpressionnode";
+import { AutoInputNode } from "../nodes/autoinputnode";
 import { resolveUtilityStatement, utilityMeta } from "../catalog-node-factory";
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import type { CatalogEntry } from "../../onshape/catalog/types";
@@ -251,6 +252,8 @@ function buildNode(
             });
         case "math-expression":
             return MathExpressionNode.fromJSON(serialized);
+        case "auto-input":
+            return AutoInputNode.fromJSON(serialized);
         case "utility-statement":
             return UtilityStatementNode.fromJSON(serialized, resolveUtilityStatement);
         case "array-literal":

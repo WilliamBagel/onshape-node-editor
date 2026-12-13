@@ -22,6 +22,7 @@ import { UTILITY_BY_ID, type UtilityOverride } from "../onshape/catalog/utility-
 import type { FeatureSpecReference } from "./serialization/graph-schema-types";
 import { CustomFeatureNode } from "./nodes/customfeaturenode";
 import { FunctionNode, type FunctionNodeMeta } from "./nodes/functionnode";
+import { AutoInputNode } from "./nodes/autoinputnode";
 import { UtilityStatementNode, type UtilityStatementDef } from "./nodes/utilitystatementnode";
 import { createArrayNode as createArrayNodeImpl, ARRAY_NODE_VARIANTS } from "./nodes/arraynodes";
 import type { ArrayNodeVariant } from "./nodes/arraynodes";
@@ -180,6 +181,9 @@ export function createNodeFromCatalogEntry(
   entry: CatalogEntry,
   resolveSpec?: (ref: FeatureSpecReference) => BTFeatureSpec129 | undefined,
 ): OnshapeNode | null {
+  if (entry.utilityId === 'autoInput') {
+    return new AutoInputNode();
+  }
   if (entry.utilityId != null) {
     return createUtilityNode(entry.utilityId);
   }

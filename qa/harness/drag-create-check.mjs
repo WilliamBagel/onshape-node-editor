@@ -186,6 +186,63 @@ const defineParams = () => page.evaluate(() => window.controls.getDefineFeatureS
     }
 }
 
+// --- Case 4: grey Auto Input node — drag a wire onto it ---------------------
+{
+    // Fresh fixture so qCreatedBy.return -> chamfer.entities exists again.
+    await page.evaluate((text) => window.controls.loadGraph(text), fixtureText);
+    await sleep(1200);
+    const containerBox = await page.locator('.rete').first().boundingBox().catch(() => null)
+        ?? await page.evaluate(() => {
+            const el = document.querySelector('.node')?.closest('div');
+            const r = document.body.getBoundingClientRect();
+            return { x: r.x, y: r.y + 120 };
+        });
+    const menuPoint = { x: containerBox.x + 70, y: containerBox.y + 430 };
+    await page.mouse.click(menuPoint.x, menuPoint.y, { button: 'right' });
+    await sleep(700);
+    const menu = page.getByTestId('context-menu');
+    const menuVisible = await menu.isVisible().catch(() => false);
+    check('4: context menu opened on empty canvas', menuVisible);
+    if (menuVisible) {
+        await page.getByTestId('context-menu-search-input').fill('Auto Input');
+        await sleep(500);
+        const clicked = await page.evaluate(() => {
+            const item = [...document.querySelectorAll('[data-testid="context-menu"] [role="menuitem"]')]
+                .find((e) => (e.textContent ?? '').includes('Auto Input'));
+            if (!item) return false;
+            item.click();
+            return true;
+        });
+        check('4: Auto Input leaf found and picked', clicked);
+        await sleep(1000);
+        const auto = await page.evaluate(() => {
+            const node = window.editor.getNodes().find((n) => n.getTitle?.().startsWith('Auto Input'));
+            return node ? { id: node.id, title: node.getTitle() } : null;
+        });
+        check('4: grey Auto Input node created unbound', Boolean(auto) && !auto.title.includes('definition.'), JSON.stringify(auto));
+        if (auto) {
+            const from = await socketCenter('qcreatedby', 'output', 'return');
+            const to = await page.evaluate((title) => {
+                const el = [...document.querySelectorAll('.node')]
+                    .find((n) => (n.textContent ?? '').includes(title));
+                if (!el) return null;
+                const b = el.getBoundingClientRect();
+                return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+            }, 'Auto Input');
+            check('4: located qCreatedBy.return and Auto Input node', Boolean(from && to));
+            await drag(from, to);
+            await sleep(1500);
+            const params = await defineParams();
+            check('4: parameter definition.return created on Define', params.some((p) => p.socketKey === 'definition.return'), JSON.stringify(params.map((p) => p.socketKey)));
+            const boundTitle = await page.evaluate((id) => window.editor.getNode(id)?.getTitle?.() ?? '', auto.id);
+            check('4: Auto Input bound to the new parameter', boundTitle.includes('definition.return'), boundTitle);
+            const conns = await connSet();
+            const rewired = conns.find((c) => c.endsWith(`->${ids.chamfer}.entities`));
+            check('4: chamfer.entities rewired through Auto Input.out', Boolean(rewired && rewired.startsWith(`${auto.id}.out`)), rewired ?? conns.join(' | '));
+        }
+    }
+}
+
 check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 
 console.log(`\n${failures.length === 0 ? 'ALL PASS' : `${failures.length} FAILURE(S)`} — report: ${OUT}report.json`);

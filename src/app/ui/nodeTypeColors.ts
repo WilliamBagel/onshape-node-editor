@@ -66,6 +66,8 @@ export const NODE_CATEGORY_COLORS: Readonly<Record<string, string>> = {
     'Group instance': '#475569',
     Frame: '#0369A1',
     enums: '#4B5563',
+    // Grey stand-in node (drag onto it to create a feature parameter).
+    'Auto Input': '#64748B',
 };
 
 /** Neutral used when an element carries the attribute but no known category. */
@@ -168,6 +170,7 @@ const NODE_TYPE_CATEGORY: Readonly<Record<string, string>> = {
     'bounded-for': 'Array',
     'math-expression': 'Math',
     'group-instance': 'Group instance',
+    'auto-input': 'Auto Input',
     'group-input': 'Group instance',
     'group-output': 'Group instance',
     'utility-statement': 'Utility',

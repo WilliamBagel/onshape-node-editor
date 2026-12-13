@@ -214,6 +214,26 @@ export const UTILITY_BY_ID: Readonly<Record<string, UtilityOverride>> = Object.f
 ].map((o) => [o.utilityId, o]));
 
 /** Synthetic catalog entry for `INSTANCE_ON_POINTS` (no scraped entry exists). */
+/** Palette entry for the grey Auto Input node (top-level feature analogue of the group boundary placeholders). */
+export function autoInputEntry(): CatalogEntry {
+    return {
+        key: 'autoInput::utility',
+        name: 'Auto Input',
+        category: 'Utility',
+        file: 'autoInput',
+        descriptor: 'utility',
+        signature: 'feature parameter (bind by dragging a connection onto the node)',
+        description:
+            'Grey stand-in for a feature input: drag a connection onto this node and it becomes a ' +
+            'parameter on the Define Feature node, typed from that connection. Wire its output onward.',
+        kind: 'value',
+        nodeable: true,
+        utilityId: 'autoInput',
+        inputs: [],
+        outputs: [port('out', 'Unknown', 'The bound feature parameter value.')],
+    };
+}
+
 export function instanceOnPointsEntry(): CatalogEntry {
     return {
         key: 'instanceOnPoints::utility',

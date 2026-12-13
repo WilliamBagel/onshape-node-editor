@@ -71,7 +71,8 @@ export type SerializedNodeKind =
     | "for-each"
     | "bounded-for"
     | "math-expression"
-    | "group-instance";
+    | "group-instance"
+    | "auto-input";
 
 export interface Vec2 {
     x: number;
@@ -194,7 +195,17 @@ export type SerializedNode =
     | SerializedMapArrayNode
     | SerializedForEachNode
     | SerializedBoundedForNode
-    | SerializedGroupInstanceNode;
+    | SerializedGroupInstanceNode
+    | SerializedAutoInputNode;
+
+/** Grey Auto Input stand-in bound to a Define Feature parameter (see autoinputnode.ts). */
+export interface SerializedAutoInputNode extends SerializedNodeBase {
+    kind: "auto-input";
+    /** `definition.<name>` socket key on the owning Define Feature node, or null when unbound. */
+    boundParamKey: string | null;
+    /** Value-type name for retyping the output socket on load, or null when unbound. */
+    valueTypeName: string | null;
+}
 
 /** A placed group instance (#14): references a definition stored once per graph. */
 export interface SerializedGroupInstanceNode extends SerializedNodeBase {
