@@ -38,7 +38,7 @@ both in the same change.
   document, tab bar, extension strip.
 - Editor iframe target: `...onshape-node-editor...` (excluding the
   `redirect.html` OAuth bounce) — exposes `window.controls`
-  (`serializeGraph`, `loadGraph`) and `window.editor`.
+  (`serializeGraph`, `loadGraph`) and `window.controls (serializeGraph-based readiness; window.editor is dev-only since #98 item 2)`.
 - Readiness probe: `typeof window.controls` + node count
   (`object|<n>` = ready). Poll `/json/list` until the iframe target
   appears and answers; the OAuth handshake takes seconds.
