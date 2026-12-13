@@ -322,6 +322,16 @@ const BN_VECTORS: BnVectorSpec[] = [
         source: bnFnV("bnTransformDirection", "direction is Vector, t is Transform", "Vector", "return t.linear * direction;"),
     },
     {
+        id: "bnAxisAngleToTransform",
+        tooltip: "Blender axis-angle rotation as a Transform. Template over std rotationMatrix3d(axis, angle) + transform(matrix, zero translation); angle is a quantity (default 90 degree).",
+        inputs: [
+            vec("axis", "Rotation axis (normalized)."),
+            port("angle", "ValueWithUnits", "Rotation angle (quantity).", "90 * degree"),
+        ],
+        outputs: [port("return", "Transform", "Rotation transform (no translation).")],
+        template: "transform(rotationMatrix3d({axis}, {angle}), vector(0 * millimeter, 0 * millimeter, 0 * millimeter))",
+    },
+    {
         id: "bnRotateVector",
         tooltip: "Blender Vector Math > Rotate (axis-angle). Generated helper bnRotateVector via Rodrigues' formula (axis normalized, angle in radians).",
         inputs: [vec("v", "Vector to rotate."), vec("axis", "Rotation axis (normalized)."), num("angle", "Angle in radians.")],
