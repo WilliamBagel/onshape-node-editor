@@ -75,28 +75,33 @@ export class LinkedNode {
             return;
         }
         visited.add(this.id);
-        array.push(this.id);
 
         const parents = this.getParents();
-        if (parents == null || parents.length === 0) {
-            return;
+        if (parents != null && parents.length > 0) {
+            // ReteOnshapeNodeProcessor documents the rule: "If multiple
+            // parents, pick non-main first, then first one". `orderedParents`
+            // used to be built and then ignored, and the single-parent case
+            // pushed the parent *dictionary* where a node belonged.
+            let orderedParents: LinkedNode[];
+            if (parents.length === 1) {
+                orderedParents = parents;
+            } else {
+                const preferred = parents.find((parent) => parent.type === NodeType.normal) ?? parents[0];
+                orderedParents = [preferred, ...parents.filter((parent) => parent !== preferred)];
+            }
+
+            for (const parent of orderedParents) {
+                parent.flatten(array, visited);
+            }
         }
 
-        // ReteOnshapeNodeProcessor documents the rule: "If multiple parents,
-        // pick non-main first, then first one". `orderedParents` used to be
-        // built and then ignored, and the single-parent case pushed the parent
-        // *dictionary* where a node belonged.
-        let orderedParents: LinkedNode[];
-        if (parents.length === 1) {
-            orderedParents = parents;
-        } else {
-            const preferred = parents.find((parent) => parent.type === NodeType.normal) ?? parents[0];
-            orderedParents = [preferred, ...parents.filter((parent) => parent !== preferred)];
-        }
-
-        for (const parent of orderedParents) {
-            parent.flatten(array, visited);
-        }
+        // Post-order: parents (producers) land before this node. The old
+        // pre-order push + whole-array reverse is equivalent on trees but
+        // WRONG on diamonds (#104): a shared ancestor (the cutter feeding
+        // both the context chain and a qCreatedBy query branch) is visited
+        // via the first branch, so reversing emitted it BEFORE its own
+        // producers — statements landed ahead of the defineFeature header.
+        array.push(this.id);
     }
 
     public getId(): string {

@@ -11,7 +11,7 @@ function link(id: string, parents: LinkedNode[]): LinkedNode {
 }
 
 describe('LinkedNode.flattenNode', () => {
-    it('pushes the node before its parents, end first', () => {
+    it('emits producers before consumers, end last (post-order, #104)', () => {
         const define = new LinkedNode('define', [], []);
         define.type = NodeType.start;
         const op = link('op', [define]);
@@ -22,7 +22,7 @@ describe('LinkedNode.flattenNode', () => {
         const array: string[] = [];
         output.flattenNode(array);
 
-        expect(array).toEqual(['output', 'op', 'define']);
+        expect(array).toEqual(['define', 'op', 'output']);
     });
 
     it('walks the one parent of a single-parent node', () => {
@@ -32,7 +32,7 @@ describe('LinkedNode.flattenNode', () => {
         const array: string[] = [];
         op.flattenNode(array);
 
-        expect(array).toEqual(['op', 'define']);
+        expect(array).toEqual(['define', 'op']);
     });
 
     it('visits a non-main parent before a main parent when a node has both', () => {
@@ -51,7 +51,7 @@ describe('LinkedNode.flattenNode', () => {
         const array: string[] = [];
         output.flattenNode(array);
 
-        expect(array).toEqual(['output', 'sideOp', 'define', 'mainOp']);
+        expect(array).toEqual(['define', 'sideOp', 'mainOp', 'output']);
     });
 
     it('emits a shared ancestor once when two branches rejoin', () => {
@@ -70,9 +70,16 @@ describe('LinkedNode.flattenNode', () => {
         const array: string[] = [];
         output.flattenNode(array);
 
-        // 'define' is reached through both a and b and must appear exactly once
+        // 'define' is reached through both a and b and must appear exactly once,
+        // and every producer precedes its consumers (#104: pre-order+reverse
+        // emitted shared ancestors before their own producers on diamonds).
         expect(array.filter((id) => id === 'define')).toHaveLength(1);
-        expect(array).toEqual(['output', 'merge', 'b', 'define', 'a']);
+        expect(array).toEqual(['define', 'b', 'a', 'merge', 'output']);
+        const pos = (id: string) => array.indexOf(id);
+        expect(pos('define')).toBeLessThan(pos('a'));
+        expect(pos('define')).toBeLessThan(pos('b'));
+        expect(pos('a')).toBeLessThan(pos('merge'));
+        expect(pos('b')).toBeLessThan(pos('merge'));
     });
 
     it('does not mutate the graph it is walking', () => {
