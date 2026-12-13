@@ -17,7 +17,7 @@
 //   pnpm exec vite --port 5212 --host 127.0.0.1   (dev server, separate terminal)
 //   pnpm run qa:default-graph                       (or QA_URL=... node qa/harness/default-graph-check.mjs)
 import { chromium } from 'playwright-core';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { ownOutputDir } from './own-output.mjs';
 import { ensureServer } from './lib/dev-server.mjs';
 
@@ -113,6 +113,33 @@ if (inventory.error != null) {
         inventory.nodes.filter((n) => n.validation != null || n.validationError != null)
             .map((n) => `${n.type}@${n.id}: ${n.validation ?? n.validationError}`).join('; ') || 'all ok');
 }
+
+// 7. Fit-on-open (#95): at a narrow 800x600 viewport, loading the wide
+// testcubechamfer fixture must fit every node inside the viewport.
+await page.setViewportSize({ width: 800, height: 600 });
+await page.waitForTimeout(400);
+const fixtureText = readFileSync('qa/fixtures/testcubechamfer-graph.json', 'utf8');
+try {
+    await page.evaluate(async (text) => { await window.controls.loadGraph(text); }, fixtureText);
+} catch { /* load may outlive one round-trip; settle poll below decides */ }
+await page.waitForTimeout(2500);
+const fitReport = await page.evaluate(() => {
+    const rects = [...document.querySelectorAll('.node')].map((el) => el.getBoundingClientRect());
+    return {
+        count: rects.length,
+        maxRight: Math.max(...rects.map((r) => r.right)),
+        maxBottom: Math.max(...rects.map((r) => r.bottom)),
+        minLeft: Math.min(...rects.map((r) => r.left)),
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+    };
+});
+check('fit-on-open keeps every loaded node inside an 800x600 viewport',
+    fitReport.count >= 5
+    && fitReport.maxRight <= fitReport.innerWidth + 4
+    && fitReport.maxBottom <= fitReport.innerHeight + 4
+    && fitReport.minLeft >= -4,
+    JSON.stringify(fitReport));
 
 check('no console errors', consoleErrors.length === 0, consoleErrors.join('; ') || 'none');
 check('no page errors', pageErrors.length === 0, pageErrors.join('; ') || 'none');
