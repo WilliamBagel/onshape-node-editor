@@ -51,7 +51,8 @@
     "qa:context-menu-audit": "node qa/harness/context-menu-audit.mjs",
     "qa:keyboard": "node qa/harness/keyboard-check.mjs",
     "qa:report": "node qa/harness/report.mjs",
-    "qa:review": "node qa/review/review-packet.mjs"
+    "qa:review": "node qa/review/review-packet.mjs",
+    "qa:golfball": "node qa/harness/golfball-check.mjs"
   },
   "dependencies": {
     "@rwh/keystrokes": "^1.5.6",
