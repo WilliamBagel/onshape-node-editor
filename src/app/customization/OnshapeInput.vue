@@ -5,7 +5,7 @@
                 :data="{ type: 'socket', side: 'input', key: inputKey, btType: input.type, nodeId: nodeId, payload: input }"
                 data-testid="input-socket" />
         </TranslateLock>
-        <div class="os-param-wrapper os-param-container" :class="{ 'os-param-select': input.type === 'Enum' }"
+        <div class="os-param-wrapper os-param-container" :class="{ 'os-param-select': input.type === 'Enum', 'vector-param': input.control?.type === 'Vector' }"
             style="width:100%">
             <div class="input-title os-param-label" v-if="input.showLabel || !input.showControl || input.control == null" data-testid="input-title">{{
                 input.label
@@ -77,6 +77,19 @@ export default defineComponent({
 .input-socket {
     @include io-socket();
     margin-left: - round($socket-overflow, 1px);
+}
+
+/* Vector literal editors stack x/y/z vertically (owner 2026-12-13): the
+   port label must align to the TOP of the stack, not center against the
+   middle row. */
+.os-param-wrapper.vector-param {
+    align-items: flex-start;
+
+    .input-title,
+    .os-param-label {
+        align-self: flex-start;
+        padding-top: 3px;
+    }
 }
 
 .os-param-wrapper {
