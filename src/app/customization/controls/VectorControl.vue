@@ -1,21 +1,25 @@
 <template>
+  <!-- Vertical stack (owner 2026-12-13: the horizontal x/y/z row overflowed
+       the node card and overlapped neighboring rows). One labeled row per
+       axis; the card frame auto-sizes to content height. -->
   <div class="vector-control">
-    <input
-      v-for="axis in axes"
-      :key="axis"
-      :ref="(el) => registerInput(axis, el)"
-      class="os-param-number os-param-form-item vector-component"
-      type="text"
-      autocomplete="off"
-      :value="texts[axis]"
-      :aria-label="`${control.label} ${axis}`"
-      :data-testid="`vector-component-${axis}`"
-      :class="{ 'os-invalid-textbox': errored }"
-      @focus="onFocus(axis)"
-      @blur="commit"
-      @input="texts[axis] = ($event.target as HTMLInputElement).value; errored = false"
-      @keydown.enter.prevent="commitAndBlur(axis)"
-    />
+    <div v-for="axis in axes" :key="axis" class="vector-row">
+      <span class="vector-axis" aria-hidden="true">{{ axis }}</span>
+      <input
+        :ref="(el) => registerInput(axis, el)"
+        class="os-param-number os-param-form-item vector-component"
+        type="text"
+        autocomplete="off"
+        :value="texts[axis]"
+        :aria-label="`${control.label} ${axis}`"
+        :data-testid="`vector-component-${axis}`"
+        :class="{ 'os-invalid-textbox': errored }"
+        @focus="onFocus(axis)"
+        @blur="commit"
+        @input="texts[axis] = ($event.target as HTMLInputElement).value; errored = false"
+        @keydown.enter.prevent="commitAndBlur(axis)"
+      />
+    </div>
   </div>
 </template>
 
@@ -80,12 +84,29 @@ function onFocus(axis: Axis): void {
 <style lang="scss" scoped>
 .vector-control {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vector-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vector-axis {
+  width: 12px;
+  flex: none;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.65;
 }
 
 .vector-component {
-  width: 64px;
+  flex: 1;
   min-width: 0;
+  width: auto;
 }
 
 .os-invalid-textbox {
