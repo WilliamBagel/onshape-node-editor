@@ -212,3 +212,57 @@ describe("bn* vector helpers", () => {
         expect(source).not.toContain("bnLerpVector(");
     });
 });
+
+describe("bn* transform helpers", () => {
+    it("transform point/direction over the std Transform*Vector operator", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+
+        const define = new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "Bn Transform Demo" },
+            preconditions: [],
+        } as never);
+        define.id = "a111111111111111";
+        define.addParameter("length", "numberValueWithUnits");
+
+        const v1 = utility("vector");
+        v1.id = "b222222222222222";
+        const xf = utility("transform");
+        xf.id = "c333333333333333";
+        const point = utility("bnTransformPoint");
+        point.id = "d444444444444444";
+        const direction = utility("bnTransformDirection");
+        direction.id = "e555555555555555";
+        const length = utility("bnVectorLength");
+        length.id = "f666666666666666";
+        const math = new MathExpressionNode("v * 1 * millimeter");
+        math.id = "a777777777777777";
+        math.setBinding("v", parseValueType("number"));
+
+        const cubeEntry = defaultCatalog.entries.find((e) => e.name === "cube");
+        const cube = createNodeFromCatalogEntry(cubeEntry!, cachedSpecResolver) as CustomFeatureNode;
+        cube.id = "b888888888888888";
+        const end = new OutputFeatureNode();
+        end.id = "c999999999999999";
+
+        for (const n of [define, v1, xf, point, direction, length, math, cube, end]) await editor.addNode(n);
+        await connect(editor, define, "context", cube, "context");
+        await connect(editor, define, "definition.length", v1, "x");
+        await connect(editor, v1, "return", point, "point");
+        await connect(editor, xf, "return", point, "transform");
+        await connect(editor, point, "return", direction, "direction");
+        await connect(editor, xf, "return", direction, "transform");
+        await connect(editor, direction, "return", length, "v");
+        await connect(editor, length, "return", math, "v");
+        await connect(editor, math, "return", cube, "sideLength");
+        await connect(editor, cube, "context", end, "context");
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).not.toContain("bnTransformPoint(");
+        expect(source.match(/function bnTransformDirection\(/g)).toHaveLength(1);
+        expect(source).toContain("bnTransformDirection(");
+        expect(source).toContain("t.linear * direction");
+        expect(source.match(/function bnVectorLength\(/g)).toHaveLength(1);
+    });
+});
