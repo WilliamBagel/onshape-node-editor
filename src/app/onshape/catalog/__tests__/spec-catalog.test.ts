@@ -59,7 +59,7 @@ describe('spec catalog (#7)', () => {
         // 1189 scraped name+descriptor entries + synthetic utility entries
         // (#11: instanceOnPoints; autoInput grey stand-in; 15 bn* Blender
         // parity scalar helpers, Wave 1 2026-12-13).
-        expect(defaultCatalog.entries.length).toBe(1214);
+        expect(defaultCatalog.entries.length).toBe(1217);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });

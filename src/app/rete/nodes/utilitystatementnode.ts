@@ -24,8 +24,10 @@ export interface UtilityStatementDef {
     tooltip: string;
     /** Definition-map keys per input, in emission order. */
     definition: { key: string; mapKey: string }[];
-    /** FeatureScript function this statement calls. */
-    fsFunction: "opTransform" | "opPattern";
+    /** FeatureScript function this statement calls (std op* or bn* helper). */
+    fsFunction: string;
+    /** Optional Phase-0 inline helper definition emitted once per graph. */
+    helper?: { name: string; source: string };
 }
 
 export class UtilityStatementNode extends OnshapeNode {
@@ -129,7 +131,10 @@ export class UtilityStatementNode extends OnshapeNode {
     }
 
     public getFeatureScriptInfo(variableMapping: Record<string, string>): NodeFeaturescriptInfo {
-        return { line: this.getFeaturescript(variableMapping) };
+        return {
+            line: this.getFeaturescript(variableMapping),
+            ...(this.def.helper != null ? { inlineHelpers: [this.def.helper] } : {}),
+        };
     }
 
     public toJSON(): SerializedUtilityStatementNode {
