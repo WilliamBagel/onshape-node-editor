@@ -35,6 +35,9 @@
             <input maxlength="256" class="os-dialog-header-rename-textbox node-title-editor" ref="titleEditElem"
               v-model="titleDraft" v-show="titleEditFocus" @blur="onTitleEditBlur" @keydown="onTitleEditKeydown"
               @pointerdown.stop>
+            <span v-if="(data as any).buildErrorMessage" class="node-error-badge" data-testid="node-error-badge"
+              :title="(data as any).buildErrorMessage" :aria-label="`Build error: ${(data as any).buildErrorMessage}`"
+              role="img">⚠</span>
             <button type="button" class="os-dialog-button-edit-name node-header-button node-title-edit-toggle"
               @click="focusTitleEdit" @pointerdown.stop aria-label="Rename node">
               <svg class="os-svg-icon osc-svg-vertical-align" style="display: inline-flex;">
@@ -486,6 +489,15 @@ export default defineComponent({
 // can wipe it between moves).
 .node.drag-drop-valid {
   box-shadow: 0 0 0 2px var(--node-ink);
+}
+
+.node-error-badge {
+  margin-left: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--error);
+  cursor: help;
+  user-select: none;
 }
 
 .output {

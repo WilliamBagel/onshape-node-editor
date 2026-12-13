@@ -21,7 +21,7 @@
 //   pnpm run qa:build-validation                     (boots vite on 5221)
 //   QA_URL=http://127.0.0.1:5221/onshape-node-editor/ node qa/harness/build-validation-check.mjs
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { ownOutputDir } from './own-output.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -176,6 +176,54 @@ async function main() {
       buildCall.resolved === false && /Define Feature/.test(buildCall.message) && /End Feature/.test(buildCall.message)
         && !/FeatureScript \d+;/.test(buildCall.message),
       buildCall.resolved ? 'resolved' : buildCall.message);
+
+    // 5: node error badges (usability P0 #2). Break the fixture graph by
+    // removing qCreatedBy, click Build, and require the badge on the node
+    // the error names (chamfer). Restoring the fixture + a successful
+    // Build must clear it.
+    const fixtureText = readFileSync('qa/fixtures/testcubechamfer-graph.json', 'utf8');
+    // Break the graph consistently at the JSON level: drop qCreatedBy's
+    // featureId wire. Loading must succeed; Build must refuse with the
+    // FunctionNode wired-aware message naming qCreatedBy. (Removing the
+    // node via the raw editor API instead desyncs rete-structures and
+    // yields its opaque Error('node'); removing the whole node builds
+    // fine because unwired statement params are legitimately omitted.)
+    const broken = JSON.parse(fixtureText);
+    const qcbId = broken.nodes.find((n) => n.utilityId === 'qCreatedBy')?.id;
+    check('fixture has the qCreatedBy node to break', qcbId != null, String(qcbId));
+    broken.connections = broken.connections.filter(
+      (c) => !(c.target === qcbId && c.targetInput === 'featureId'),
+    );
+    await page.evaluate(async (text) => {
+      try { await window.controls.loadGraph(text); } catch { /* poll below */ }
+    }, JSON.stringify(broken));
+    await sleep(1500);
+    await page.getByRole('button', { name: 'Build', exact: true }).click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('.node-error-badge').length > 0,
+      null,
+      { timeout: 15000 },
+    ).catch(() => {});
+    const badge = await page.evaluate(() => {
+      const el = document.querySelector('.node-error-badge');
+      const nodeEl = el?.closest('.node');
+      return {
+        count: document.querySelectorAll('.node-error-badge').length,
+        title: el?.getAttribute('title') ?? '',
+        nodeText: (nodeEl?.textContent ?? '').slice(0, 40),
+      };
+    });
+    check('failed Build badges the offending node', badge.count >= 1 && badge.title.length > 0, JSON.stringify(badge));
+    check('badge sits on the qCreatedBy node', /qCreatedBy/.test(badge.nodeText), badge.nodeText);
+
+    await page.evaluate(async (text) => {
+      try { await window.controls.loadGraph(text); } catch { /* see above */ }
+    }, fixtureText);
+    await sleep(1500);
+    await page.getByRole('button', { name: 'Build', exact: true }).click();
+    await sleep(1200);
+    const badgesAfterFix = await page.evaluate(() => document.querySelectorAll('.node-error-badge').length);
+    check('successful Build clears node error badges', badgesAfterFix === 0, `${badgesAfterFix} badges`);
 
     await page.screenshot({ path: `${OUT}build-validation.png` });
     check('no console errors', health.consoleErrors.length === 0, health.consoleErrors.slice(0, 3).join(' | ') || 'none');
