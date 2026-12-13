@@ -132,6 +132,7 @@ export function utilityMeta(override: UtilityOverride): FunctionNodeMeta {
     displayName: override.displayName,
     tooltip: override.tooltip,
     ...(override.template != null ? { template: override.template } : {}),
+    ...(override.helper != null ? { helper: override.helper } : {}),
   };
 }
 

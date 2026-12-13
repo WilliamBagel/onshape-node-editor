@@ -117,5 +117,15 @@ function assembleWithExpressions(nodes: PipelineNodeInfo[], reservedNames: Itera
             return list;
         });
 
-    return assembleExpressionCode(valueNodes, statements, reservedNames);
+    const assembled = assembleExpressionCode(valueNodes, statements, reservedNames);
+
+    // Inline bn* helpers from value nodes ride on their (otherwise ignored)
+    // info; collect them onto a synthetic leading entry so the generator
+    // emits each definition once. Statement-node helpers already ride
+    // their own info and dedupe in the generator.
+    const valueHelpers = nodes.flatMap((node) => node.info.inlineHelpers ?? []);
+    if (valueHelpers.length > 0) {
+        return [{ line: '', inlineHelpers: valueHelpers }, ...assembled];
+    }
+    return assembled;
 }
