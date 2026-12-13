@@ -29,6 +29,7 @@ import {
     describeUpstreamFailure,
     diffLines,
     formatLineDiff,
+    refreshImportVersions,
 } from '../featurestudioupload';
 
 /** The exact shape `generateFeatureStudioSource()` returns: the generator's string, untouched. */
@@ -107,7 +108,11 @@ function makeApi(overrides: Partial<ApiMocks> = {}): ApiMocks & FeatureStudioApi
 
 function makeUploader(
     api: FeatureStudioApiLike | undefined,
-    options: { target?: FeatureStudioTarget; confirm?: (diffText: string, diff: ReturnType<typeof diffLines>) => boolean } = {},
+    options: {
+        target?: FeatureStudioTarget;
+        confirm?: (diffText: string, diff: ReturnType<typeof diffLines>) => boolean;
+        resolveImportVersion?: (did: string, wvmid: string, eid: string) => Promise<string | null>;
+    } = {},
 ) {
     const notify = vi.fn<(message: string) => void>();
     const confirm = vi.fn(options.confirm ?? (() => true));
@@ -116,6 +121,7 @@ function makeUploader(
         getTarget: () => options.target,
         notify,
         confirm,
+        resolveImportVersion: options.resolveImportVersion,
     });
     return { uploader, notify, confirm };
 }
@@ -237,6 +243,51 @@ describe('FeatureStudioUploader — write path', () => {
         expect(outcome.status === 'cancelled' && outcome.diff.added).toBeGreaterThan(0);
         expect(api.updateFeatureStudioContents).not.toHaveBeenCalled();
         expect(notify).toHaveBeenCalledWith('Upload cancelled; the Feature Studio was not modified.');
+    });
+});
+
+describe('refreshImportVersions', () => {
+    const DID = '5ab0ba1a353e19a0a1bddc88';
+    const WVMID = 'f5abca71c823e23dde08eb3e';
+    const EID = '131be772abef8bcbb2fc6c9e';
+    const STALE = `import(path : "${DID}/${WVMID}/${EID}", version : "1c9152a287e931645aadb489");`;
+    const STD = 'import(path : "onshape/std/feature.fs", version : "2770.0");';
+
+    it('rewrites a stale pin to the resolved current microversion', async () => {
+        const source = `${STALE}\n${STD}\n`;
+        const { source: out, refreshed } = await refreshImportVersions(
+            source,
+            async () => 'abcdef0123456789abcdef01',
+        );
+        expect(out).toContain(`import(path : "${DID}/${WVMID}/${EID}", version : "abcdef0123456789abcdef01");`);
+        expect(out).toContain(STD);
+        expect(refreshed).toEqual([{ eid: EID, from: '1c9152a287e931645aadb489', to: 'abcdef0123456789abcdef01' }]);
+    });
+
+    it('keeps the pin when the resolver returns null, throws, or agrees', async () => {
+        const source = `${STALE}\n`;
+        expect((await refreshImportVersions(source, async () => null)).source).toBe(source);
+        expect((await refreshImportVersions(source, async () => { throw new Error('down'); })).source).toBe(source);
+        expect((await refreshImportVersions(source, async () => '1c9152a287e931645aadb489')).source).toBe(source);
+        expect((await refreshImportVersions(source, async () => '1c9152a287e931645aadb489')).refreshed).toEqual([]);
+    });
+
+    it('upload writes the refreshed pin when a resolver is configured', async () => {
+        const api = makeApi({ getFeatureStudioContents: vi.fn(async () => ({ contents: '' })) });
+        const resolveImportVersion = vi.fn(async () => 'abcdef0123456789abcdef01');
+        const { uploader } = makeUploader(api, { target: TARGET, resolveImportVersion });
+        const withPin = `FeatureScript 2960;\n${STALE}\n`;
+
+        const outcome = await uploader.upload(withPin);
+
+        expect(outcome.status).toBe('uploaded');
+        expect(resolveImportVersion).toHaveBeenCalledWith(DID, WVMID, EID);
+        const written = api.updateFeatureStudioContents.mock.calls[0][0].bTFeatureStudioContents2239?.contents;
+        expect(written).toContain('version : "abcdef0123456789abcdef01"');
+        expect(written).not.toContain('1c9152a287e931645aadb489');
+        if (outcome.status === 'uploaded') {
+            expect(outcome.contents).toBe(written);
+        }
     });
 });
 

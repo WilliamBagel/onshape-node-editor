@@ -725,14 +725,33 @@ export class App extends BaseApp {
                 return outcome;
             }
         }
+        const featureStudioApi = this.onshape?.featureStudioApi;
         const uploader = new FeatureStudioUploader({
-            api: this.onshape?.featureStudioApi,
+            api: featureStudioApi,
             getTarget: () => this.getFeatureStudioTarget(),
             // The uploader's per-step messages stay on the parent-frame bubble
             // path; the typed panel entry is written once, below, from the
             // returned outcome so its severity and detail are known exactly.
             notify: (message) => this.clientMessaging?.showMessageBubble(message),
             confirm: (diffText) => this.confirmUpload(diffText),
+            // Refresh cross-document import pins to live microversions at
+            // upload time: cache-captured pins go stale when the defining
+            // element is edited, and a stale pin fails the studio build.
+            resolveImportVersion: async (did, wvmid, eid) => {
+                if (featureStudioApi == null) return null;
+                const response = await featureStudioApi.getFeatureStudioSpecs({
+                    did,
+                    wvm: 'w',
+                    wvmid,
+                    eid,
+                });
+                for (const spec of response?.featureSpecs ?? []) {
+                    const namespace = typeof spec.namespace === 'string' ? spec.namespace : '';
+                    const match = /^e[0-9a-f]+::m([0-9a-f]+)$/.exec(namespace);
+                    if (match?.[1]) return match[1];
+                }
+                return null;
+            },
         });
         return uploader.upload(source).then((outcome) => {
             this.reportUploadOutcome(outcome);
