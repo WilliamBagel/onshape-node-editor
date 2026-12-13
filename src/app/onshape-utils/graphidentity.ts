@@ -338,6 +338,35 @@ export class GraphIdentityService {
         return this.createGraph(graphName);
     }
 
+    /**
+     * Adopt-only (#103): bind the sole-claimant pair by name WITHOUT the
+     * create prompt. Returns the adopted identity, or undefined when there
+     * is no sole pair to adopt (caller falls back to prompting/creating).
+     * The UI calls this before prompting so a fresh panel session on an
+     * existing graph never asks for a name it already knows.
+     */
+    public async adoptByName(graphName: string): Promise<GraphIdentity | undefined> {
+        const name = graphName.trim();
+        if (name === '') return undefined;
+        let elements: BTDocumentElementInfo[] = [];
+        try {
+            elements = await this.listElements();
+        } catch {
+            return undefined;
+        }
+        const adopted = adoptSoleClaimant(elements, name);
+        if (adopted === undefined) return undefined;
+        const resolved = resolveGraphTarget(elements, adopted, this.options.context);
+        if (resolved.status !== 'ok') return undefined;
+        this.options.report(
+            'info',
+            `Bound existing node graph "${name}": Feature Studio ${adopted.featureStudioElementId} ` +
+                `and graph element ${adopted.graphElementId} (adopted by name).`,
+            'editor',
+        );
+        return adopted;
+    }
+
     private async createGraph(graphName: string): Promise<EnsureOutcome> {
         const name = graphName.trim();
         if (name === '') {

@@ -47,6 +47,8 @@ interface FeatureStudioHost {
   getFeatureStudioTarget(): FeatureStudioTarget | undefined;
   /** #31: resolve the active graph, or offer "Make new node graph". */
   ensureGraphForDeploy(graphName: string): Promise<unknown> | unknown;
+  /** #103: adopt-by-name without prompting; true when a graph is now active. */
+  tryAdoptExistingGraph?(graphName: string): Promise<boolean> | boolean;
   /** #31: `+` — an additional graph with its own studio and element. */
   createAdditionalGraph(graphName: string): Promise<unknown> | unknown;
   getPartStudioTarget(): FeatureStudioTarget | undefined;
@@ -286,6 +288,14 @@ export default defineComponent({
         );
         return;
       }
+      // #103: adopt-by-name before prompting (same rule as Upload/Run).
+      if (await host.tryAdoptExistingGraph?.(this.graphName)) {
+        this.graphName = host.activeGraphIdentity?.graphName ?? this.graphName;
+        host.reportMessage(
+          'Deploy target is the active document and the active graph\'s Feature Studio (adopted by name).',
+        );
+        return;
+      }
       const name = await promptText({
         title: 'Name for the new node graph',
         label: 'Graph name',
@@ -313,6 +323,13 @@ export default defineComponent({
       const host = this.featureStudioHost();
       if (host == null) return false;
       if (host.getFeatureStudioTarget() != null) return true;
+      // #103: adopt a sole-claimant existing graph FIRST — a fresh panel
+      // session on a known graph must never prompt for its name. The
+      // prompt below is only for genuinely new graphs.
+      if (await host.tryAdoptExistingGraph?.(this.graphName)) {
+        this.graphName = host.activeGraphIdentity?.graphName ?? this.graphName;
+        if (host.getFeatureStudioTarget() != null) return true;
+      }
       const name = await promptText({
         title: 'No node graph in this document yet. Name for the new node graph',
         label: 'Graph name',

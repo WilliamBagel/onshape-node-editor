@@ -198,6 +198,34 @@ describe('GraphIdentityService create flow', () => {
         expect(report).toHaveBeenCalledWith('info', expect.stringContaining('Bound existing node graph'), 'editor');
     });
 
+    it('adoptByName binds the sole pair without prompting or creating (#103)', async () => {
+        const { svc, createFeatureStudio, createGraphElement, persistGraph, report } = service({
+            elements: [studio('studio-9'), graphElement('graph-el-9')],
+            confirm: () => { throw new Error('confirm must not be called by adoptByName'); },
+        });
+        const adopted = await svc.adoptByName('My Graph');
+        expect(adopted).toEqual({
+            graphName: 'My Graph',
+            featureStudioElementId: 'studio-9',
+            graphElementId: 'graph-el-9',
+            graphElementName: 'My Graph graph',
+        });
+        expect(createFeatureStudio).not.toHaveBeenCalled();
+        expect(createGraphElement).not.toHaveBeenCalled();
+        expect(persistGraph).not.toHaveBeenCalled();
+        expect(report).toHaveBeenCalledWith('info', expect.stringContaining('Bound existing node graph'), 'editor');
+    });
+
+    it('adoptByName returns undefined for ambiguous or missing pairs (caller prompts)', async () => {
+        const ambiguous = service({
+            elements: [studio('studio-9'), studio('studio-10'), graphElement('graph-el-9')],
+        });
+        expect(await ambiguous.svc.adoptByName('My Graph')).toBeUndefined();
+        const missing = service({ elements: [] });
+        expect(await missing.svc.adoptByName('My Graph')).toBeUndefined();
+        expect(await missing.svc.adoptByName('  ')).toBeUndefined();
+    });
+
     it('refused confirmation creates nothing', async () => {
         const { svc, createFeatureStudio, createGraphElement, report } = service({
             confirm: () => false,
