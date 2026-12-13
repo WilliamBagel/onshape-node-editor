@@ -29,7 +29,7 @@ Two questions this answers:
 | `qa:node-chrome` | 5199 | `ensureServer` | yes (added) | yes | yes |
 | `qa:context-copy` | 5231 | `assertOwnServer` | yes | yes | yes |
 | `qa:context-menu-audit` | 5241 | own port (ignores `QA_URL`) | yes | **added** (was absent) | **added** |
-| `qa:math-field` | 5232 | `assertOwnServer` | yes | yes | yes |
+| `qa:math-field` | 5232 | `ensureServer` | yes | yes | yes |
 | `qa:search-menus` | 5245 | `ensureServer` (added) | yes (added) | yes | yes |
 | `qa:util-graph` | 5243 | `assertOwnServer` (`QA_UTIL_URL`) | yes | yes | yes |
 | `qa:feature-panel` | 5214 | `ensureServer` (added) | console yes; **uncaught added** | yes | yes |

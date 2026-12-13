@@ -27,21 +27,20 @@
 //      never contain the letters being typed (`sqr` on the way to `sqrt(`);
 //   7. fail on any console error / page error.
 //
-// Dev server: port 5232 (strictPort), started if nothing is listening and
-// stopped on exit. Report + screenshots: tmp/qa-runs/math-field/.
+// Dev server: ensureServer owns port 5232 (reclaims it and boots this
+// worktree's vite when QA_URL is unset; an explicit QA_URL must serve THIS
+// worktree, verified via /__qa-identity — see qa/harness/lib/dev-server.mjs).
+// Report + screenshots: tmp/qa-runs/math-field/.
 //
 // Usage: pnpm qa:math-field
 //        QA_URL=http://127.0.0.1:5232/onshape-node-editor/ pnpm qa:math-field
 import { chromium } from 'playwright-core';
-import { spawn, execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { ownOutputDir } from './own-output.mjs';
-import { assertOwnServer } from './lib/dev-server.mjs';
+import { ensureServer } from './lib/dev-server.mjs';
 
-const URL = process.env.QA_URL ?? 'http://127.0.0.1:5232/onshape-node-editor/';
-const PORT = '5232';
-// A supplied URL must serve THIS worktree (see qa/harness/lib/dev-server.mjs).
-await assertOwnServer(URL, { label: 'math-field', port: 5232, explicit: process.env.QA_URL != null });
+const server = await ensureServer({ port: 5232, label: 'math-field' });
+const URL = server.url;
 
 const OUT = 'tmp/qa-runs/math-field/';
 const EXPRESSION = 'sqrt(x^2 + y^2) / PI';
@@ -58,62 +57,6 @@ function check(name, ok, detail = '') {
 }
 
 ownOutputDir(OUT);
-
-async function reachable() {
-    try {
-        const res = await fetch(URL, { method: 'GET' });
-        return res.ok;
-    } catch {
-        return false;
-    }
-}
-
-let server = null;
-const shutdown = () => {
-    if (server && server.exitCode == null && server.signalCode == null) {
-        server.kill('SIGTERM');
-        server = null;
-    }
-};
-process.on('exit', shutdown);
-process.on('SIGINT', () => { shutdown(); process.exit(130); });
-process.on('SIGTERM', () => { shutdown(); process.exit(143); });
-
-if (process.env.QA_URL != null) {
-    // An explicit server (e.g. one started by hand for debugging) is used
-    // as-is, but it must be reachable.
-    if (!(await reachable())) {
-        console.error(`FAIL  QA_URL is not reachable: ${URL}`);
-        process.exit(1);
-    }
-} else {
-    // Own port 5232: a server left by another worktree would serve a
-    // different build, so reclaim the port before starting ours.
-    try {
-        execFileSync('fuser', ['-k', `${PORT}/tcp`], { stdio: 'ignore' });
-    } catch {
-        // Nothing listening (or fuser unavailable): the spawn below reports
-        // a real failure.
-    }
-    for (let i = 0; i < 20 && (await reachable()); i += 1) await sleep(250);
-
-    console.log(`starting dev server on port ${PORT}…`);
-    server = spawn('pnpm', ['exec', 'vite', '--port', PORT, '--host', '127.0.0.1', '--strictPort'], {
-        cwd: process.cwd(),
-        stdio: 'ignore',
-    });
-    server.on('error', (err) => console.error('dev server failed:', err.message));
-    let up = false;
-    for (let i = 0; i < 80 && !up; i += 1) {
-        await sleep(500);
-        up = await reachable();
-    }
-    if (!up) {
-        console.error(`FAIL  dev server did not become reachable at ${URL}`);
-        shutdown();
-        process.exit(1);
-    }
-}
 
 const browser = await chromium.launch({
     headless: true,
@@ -1252,7 +1195,7 @@ try {
     }
 } finally {
     await browser.close().catch(() => {});
-    shutdown();
+    server.stop();
 }
 
 if (failures.length > 0) {
