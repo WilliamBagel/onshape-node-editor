@@ -81,7 +81,9 @@ export class ReteOnshapeNodeProcessor {
 
         end.flattenNode(flatArray);
 
-        return flatArray.reverse();
+        // flattenNode is post-order (producers before consumers), so the
+        // array is already in source-to-sink emission order (#104).
+        return flatArray;
     }
 
     /**
