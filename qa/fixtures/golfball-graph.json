@@ -1,0 +1,492 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "Golfball",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "Golfball"
+      },
+      "preconditions": []
+    },
+    {
+      "id": "b222222222222222",
+      "kind": "CustomFeature",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "131be772abef8bcbb2fc6c9e",
+        "featureType": "sphere",
+        "microversion": "1c9152a287e931645aadb489"
+      },
+      "parameters": {
+        "center": {
+          "type": "QueryList",
+          "value": []
+        },
+        "radius": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 21.35,
+            "units": "millimeter"
+          }
+        }
+      }
+    },
+    {
+      "id": "c333333333333333",
+      "kind": "CustomFeature",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "131be772abef8bcbb2fc6c9e",
+        "featureType": "sphere",
+        "microversion": "1c9152a287e931645aadb489"
+      },
+      "parameters": {
+        "center": {
+          "type": "QueryList",
+          "value": []
+        },
+        "radius": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 3,
+            "units": "millimeter"
+          }
+        }
+      }
+    },
+    {
+      "id": "d444444444444444",
+      "kind": "utility-statement",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "opTransform",
+      "literals": {
+        "bodies": "qNothing()"
+      }
+    },
+    {
+      "id": "e444444444444444",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 200
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "identityMatrix",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Matrix",
+          "scrapedType": "Matrix",
+          "description": "Identity matrix of the given dimension."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "size",
+          "valueType": "number",
+          "scrapedType": "number",
+          "description": "Dimension of the identity matrix.",
+          "defaultLiteral": "3"
+        }
+      ],
+      "utilityId": "identityMatrix",
+      "literals": {
+        "size": "3"
+      }
+    },
+    {
+      "id": "e555555555555555",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 320
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * mm"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "21.35 * millimeter",
+        "y": "0 * millimeter",
+        "z": "0 * millimeter"
+      }
+    },
+    {
+      "id": "f666666666666666",
+      "kind": "function",
+      "position": {
+        "x": 1150,
+        "y": 200
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "transform",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Transform",
+          "scrapedType": "Transform",
+          "description": "Constructed transform."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "linear",
+          "valueType": "Matrix",
+          "scrapedType": "Matrix",
+          "description": "Rotation/scaling matrix.",
+          "defaultLiteral": "identityMatrix(3)"
+        },
+        {
+          "name": "translation",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Translation vector.",
+          "defaultLiteral": "vector(0 * mm, 0 * mm, 0 * mm)"
+        }
+      ],
+      "utilityId": "transform",
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
+    },
+    {
+      "id": "1717171717171717",
+      "kind": "function",
+      "position": {
+        "x": 300,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "1818181818181818",
+      "kind": "function",
+      "position": {
+        "x": 600,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "1919191919191919",
+      "kind": "CustomFeature",
+      "position": {
+        "x": 1200,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "c2e3604d53e943338326068b",
+        "featureType": "booleanBodies",
+        "microversion": "4a4ad0520a07a6c7d76c0c92"
+      },
+      "parameters": {
+        "operationType": {
+          "type": "Enum",
+          "value": "SUBTRACTION"
+        },
+        "tools": {
+          "type": "QueryList",
+          "value": []
+        },
+        "targets": {
+          "type": "QueryList",
+          "value": []
+        },
+        "offset": {
+          "type": "Boolean",
+          "value": false
+        },
+        "offsetAll": {
+          "type": "Boolean",
+          "value": false
+        },
+        "entitiesToOffset": {
+          "type": "QueryList",
+          "value": []
+        },
+        "offsetDistance": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.005,
+            "units": "meter"
+          }
+        },
+        "oppositeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "reFillet": {
+          "type": "Boolean",
+          "value": false
+        },
+        "keepTools": {
+          "type": "Boolean",
+          "value": false
+        }
+      }
+    },
+    {
+      "id": "f777777777777777",
+      "kind": "output-feature",
+      "position": {
+        "x": 1500,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "b222222222222222",
+      "targetInput": "context"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "context",
+      "target": "c333333333333333",
+      "targetInput": "context"
+    },
+    {
+      "source": "c333333333333333",
+      "sourceOutput": "context",
+      "target": "d444444444444444",
+      "targetInput": "context"
+    },
+    {
+      "source": "d444444444444444",
+      "sourceOutput": "context",
+      "target": "1919191919191919",
+      "targetInput": "context"
+    },
+    {
+      "source": "1919191919191919",
+      "sourceOutput": "context",
+      "target": "f777777777777777",
+      "targetInput": "context"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "id",
+      "target": "1717171717171717",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "c333333333333333",
+      "sourceOutput": "id",
+      "target": "1818181818181818",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "1818181818181818",
+      "sourceOutput": "return",
+      "target": "d444444444444444",
+      "targetInput": "bodies"
+    },
+    {
+      "source": "e444444444444444",
+      "sourceOutput": "return",
+      "target": "f666666666666666",
+      "targetInput": "linear"
+    },
+    {
+      "source": "e555555555555555",
+      "sourceOutput": "return",
+      "target": "f666666666666666",
+      "targetInput": "translation"
+    },
+    {
+      "source": "f666666666666666",
+      "sourceOutput": "return",
+      "target": "d444444444444444",
+      "targetInput": "transform"
+    },
+    {
+      "source": "1717171717171717",
+      "sourceOutput": "return",
+      "target": "1919191919191919",
+      "targetInput": "targets"
+    },
+    {
+      "source": "1818181818181818",
+      "sourceOutput": "return",
+      "target": "1919191919191919",
+      "targetInput": "tools"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "b222222222222222",
+    "c333333333333333",
+    "d444444444444444",
+    "e444444444444444",
+    "e555555555555555",
+    "f666666666666666",
+    "1717171717171717",
+    "1818181818181818",
+    "1919191919191919",
+    "f777777777777777"
+  ]
+}
