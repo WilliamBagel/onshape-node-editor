@@ -197,6 +197,53 @@ generate the expected calls and the stubbed upload accepts the contents.
   blender.fs studio (Phase 1 import line present in generated source), grey
   out C/D palette entries with their reasons.
 
+### Example-graph test corpus (owner-requested 2026-12-13)
+
+Beyond the small pinned fixtures (cube/chamfer, pattern, transform, math,
+enum), add progressively richer generated graphs as regression tests. These
+are test graphs first — a failure is a codegen/library defect to fix, not a
+reason to weaken the example until it passes.
+
+Candidates, in priority order:
+
+1. **Golfball generator (first).** Sphere blank plus dimple cutters
+   distributed over the ball, subtracted as one parametric feature.
+   Expose ball diameter (and dimple radius/depth/count if the graph can
+   generate that many placements idiomatically). Start with a feasibility
+   probe for the distribution mechanism — e.g. Fibonacci-sphere points via
+   bn math/array nodes + instancing, or patterned rings via transforms —
+   and only then pin the fixture. If hundreds of boolean cuts are
+   impractical in one feature, ship the largest honest reduced prototype
+   and record the limitation in the fixture test; do not substitute an
+   unrelated mini-graph and call it coverage.
+2. **Knurled knob / gear-like blank.** Cylinder with repeated tooth cuts or
+   additions via circularPattern, centre hole, chamfer/fillet. Stresses
+   circular patterns + booleans + hole features together.
+3. **Perforated vent plate / enclosure cover.** Plate with a two-axis hole
+   field (nested linear patterns if supported), shell and fillets. Stresses
+   nested patterns and query-based hole placement.
+4. **Spring / coil.** Helix path swept with a circular profile. Stresses
+   helix + sweep + curve queries — paths no current fixture exercises.
+5. **Pipe flange.** Disc with bolt-hole circle (circularPattern), centre
+   bore and counterbore. The "ordinary manufacturable part" sanity graph:
+   if this cannot be built parametrically, the library is not done.
+6. **Bent tube / lofted transition (probe first).** Sweep along a bent path
+   or loft between primitive-derived profiles, only if the cached specs
+   expose workable profile/path queries without the deferred sketch
+   subsystem.
+
+Acceptance per example: build the graph programmatically through the
+catalog factory + cached resolver (the fixtures-wave method — no
+hand-authored JSON except captured owner graphs); pin
+`qa/fixtures/<name>-graph.json`; unit test deserializes it and asserts the
+key FeatureScript emissions with no unresolved refs; browser harness loads
+it, checks fit-on-open/node+connection counts, Build success and zero
+console/page errors. Where the graph has Define parameters, assert at
+least one non-default value through codegen. Add harnesses to the deploy
+workflow selectively (representative paths only — Actions minutes are
+scarce); golfball additionally gets the full live L4 drive
+(Build/Upload/Run into the open Part Studio) as first-of-kind geometry.
+
 ## Risks / probes before coding
 
 1. Units: Blender math is unitless; FS ValueWithUnits is unit-checked for
