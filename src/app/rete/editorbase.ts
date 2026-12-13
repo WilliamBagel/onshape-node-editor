@@ -45,7 +45,7 @@ import { clampNodePlacement } from './modified-rete/node-placement';
 import { generateFeatureStudioSource, describeGeneratedFeature, GeneratedFeatureDescription } from "./graph-codegen";
 import { deserializeGraphText, serializeGraph as serializeEditorGraph } from "./serialization/graph-serializer";
 import { pruneInvalidNodes, type SanitizeReport } from "./graph-sanitize";
-import type { SpecResolver } from "./serialization/graph-schema-types";
+import type { FeatureSpecReference, SpecResolver } from "./serialization/graph-schema-types";
 import { editorSettings, applyCanvasPreferences, type EditorPreferences } from "../ui/editorSettings";
 import { ContextMenuPlugin } from "rete-context-menu-plugin";
 import { editorContextMenuPreset } from "./editor-context-menu";
@@ -1024,7 +1024,13 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         // Default to the cached spec resolver so headless/console callers
         // (QA harnesses, DevTools) can load a serialized graph without
         // threading a resolver through — the host Open flow passes its own.
-        const result = deserializeGraphText(reteJSON, { resolveSpec: resolveSpec ?? cachedSpecResolver });
+        const resolveReference = (resolveSpec as (SpecResolver & {
+            referenceFor?: (ref: FeatureSpecReference) => FeatureSpecReference | undefined;
+        }) | undefined)?.referenceFor;
+        const result = deserializeGraphText(reteJSON, {
+            resolveSpec: resolveSpec ?? cachedSpecResolver,
+            resolveReference,
+        });
         if (result.ok === false) {
             throw new Error(result.error);
         }

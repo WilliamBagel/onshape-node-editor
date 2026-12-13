@@ -186,7 +186,11 @@ export class CustomFeatureNode extends OnshapeNode {
    * Rebuild a node from its serialized form. The spec reference is resolved
    * through `resolveSpec` so the spec body never has to live in the graph file.
    */
-  public static fromJSON(data: SerializedCustomFeatureNode, resolveSpec: SpecResolver): CustomFeatureNode {
+  public static fromJSON(
+    data: SerializedCustomFeatureNode,
+    resolveSpec: SpecResolver,
+    resolveReference?: (ref: FeatureSpecReference) => FeatureSpecReference | undefined,
+  ): CustomFeatureNode {
     const featureSpec = resolveSpec(data.spec);
     if (featureSpec == null) {
       throw new Error(
@@ -195,7 +199,13 @@ export class CustomFeatureNode extends OnshapeNode {
       );
     }
 
-    const node = new CustomFeatureNode(featureSpec, data.spec);
+    // Prefer the resolver's live provenance (defining document/workspace
+    // the spec was fetched from) over whatever the graph file stored —
+    // files saved before reference retention carry did=null, and the
+    // resolver chain knows the document it fetched from.
+    const resolvedReference = resolveReference?.(data.spec);
+    const reference = resolvedReference?.did ? resolvedReference : data.spec;
+    const node = new CustomFeatureNode(featureSpec, reference);
     node.applySerializedBase(data);
 
     for (const [paramId, parameter] of Object.entries(data.parameters ?? {})) {

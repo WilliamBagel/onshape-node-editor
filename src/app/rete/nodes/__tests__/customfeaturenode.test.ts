@@ -94,6 +94,45 @@ describe("CustomFeatureNode.getDependencies (#94 F3)", () => {
         expect(restored.getDependencies()[0]?.namespace).toBe("f_abcdef01");
     });
 
+    it("fromJSON prefers resolver provenance over a did-less stored reference", () => {
+        // Graph saved before reference retention: data.spec.did is null.
+        // The load-time resolver knows the defining document it fetched
+        // the spec from; the restored node must adopt that provenance so
+        // imports become namespaced triples again.
+        const node = new CustomFeatureNode(
+            {
+                btType: "BTFeatureSpec-129",
+                featureType: "userfeat",
+                featureTypeName: "Userfeat",
+                namespace: "eabcdef0123456789abcdef02::mabc123",
+                languageVersion: 2960,
+                parameters: [],
+            } as unknown as BTFeatureSpec129,
+        );
+        const serialized = { ...node.toJSON(), spec: { ...node.toJSON().spec, did: null, wvmid: null } };
+        const restored = CustomFeatureNode.fromJSON(
+            serialized,
+            () => node.getFeatureSpec(),
+            () => ({
+                did: "111111111111111111111111",
+                wvm: "w",
+                wvmid: "222222222222222222222222",
+                eid: "abcdef0123456789abcdef02",
+                featureType: "userfeat",
+                microversion: "abc123",
+            }),
+        );
+        expect(restored.getSpecReference()?.did).toBe("111111111111111111111111");
+        expect(restored.getDependencies()).toEqual([{
+            path: "111111111111111111111111/222222222222222222222222/abcdef0123456789abcdef02",
+            version: "abc123",
+            namespace: "f_abcdef01",
+        }]);
+        // And without a resolver reference, the stored (did-less) ref stands.
+        const plain = CustomFeatureNode.fromJSON(serialized, () => node.getFeatureSpec());
+        expect(plain.getSpecReference()?.did).toBeNull();
+    });
+
     it("unparseable namespace yields no dependency (no invented path)", () => {
         expect(nodeWithNamespace("garbage").getDependencies()).toEqual([]);
         expect(nodeWithNamespace("eABC123").getDependencies()).toEqual([]);

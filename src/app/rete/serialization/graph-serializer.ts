@@ -80,6 +80,13 @@ export type LoadGraphResult =
 export interface DeserializeOptions {
     /** Resolves a stored spec reference to a spec body. Required for graphs with CustomFeature nodes. */
     resolveSpec: SpecResolver;
+    /**
+     * Optional provenance lookup: maps a stored spec reference to the
+     * defining document/workspace the resolver fetched it from. Restores
+     * cross-document import references for graphs saved before retention
+     * (did=null in the file). See CustomFeatureNode.fromJSON.
+     */
+    resolveReference?: (ref: FeatureSpecReference) => FeatureSpecReference | undefined;
     styleSettings?: StyleSettings;
     /**
      * Resolves a catalog function name to its catalog entry, so legacy
@@ -232,7 +239,7 @@ function buildNode(
 ): OnshapeNode {
     switch (serialized.kind) {
         case "CustomFeature":
-            return CustomFeatureNode.fromJSON(serialized, options.resolveSpec);
+            return CustomFeatureNode.fromJSON(serialized, options.resolveSpec, options.resolveReference);
         case "define-feature":
             return DefineFeatureNode.fromJSON(serialized);
         case "output-feature":

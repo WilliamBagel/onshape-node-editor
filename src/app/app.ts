@@ -56,7 +56,7 @@ import {
     PartStudioTargetSettings,
 } from "./onshape-utils/partstudiofeature";
 import { resolveRunTarget } from "./onshape-utils/partstudiotarget";
-import { cachedSpecResolver } from "./onshape/feature-spec-cache";
+import { cachedSpecResolver, withCachedProvenance } from "./onshape/feature-spec-cache";
 import { saveGraphVerified, openGraph, type SaveOutcome, type OpenOutcome, type GraphListing } from "./onshape-utils/graphsaveopen";
 import { dialogService } from "./ui/dialog";
 import type { SpecResolver, FeatureSpecReference } from "./rete/serialization/graph-schema-types";
@@ -430,6 +430,7 @@ export class App extends BaseApp {
             return () => undefined;
         }
         const api = this.onshape;
+        const liveKeys = new Map<string, FeatureSpecReference>();
         const target = this.getFeatureStudioTarget();
         let specs: BTFeatureSpec129[] = [];
         let liveSpecs: BTFeatureSpec129[] = [];
@@ -450,7 +451,6 @@ export class App extends BaseApp {
             }
             // Cross-document refs (did present): read specs from their own
             // defining element instead of assuming the active graph's studio.
-            const liveKeys = new Map<string, FeatureSpecReference>();
             for (const ref of refs) {
                 if (ref.did != null && ref.eid != null && ref.wvmid != null) {
                     liveKeys.set(`${ref.did}/${ref.wvmid}/${ref.eid}`, ref);
@@ -482,8 +482,39 @@ export class App extends BaseApp {
         // Standard Library elements by eid — the defining-studio fetch below
         // can never see those), then live per-element fetches for refs that
         // carry a document, then the active graph's defining studio.
-        return (ref: FeatureSpecReference) =>
-            cachedSpecResolver(ref) ?? findIn(liveSpecs)(ref) ?? findIn(specs)(ref);
+        const resolver = ((ref: FeatureSpecReference) =>
+            cachedSpecResolver(ref) ?? findIn(liveSpecs)(ref) ?? findIn(specs)(ref)) as SpecResolver & {
+                referenceFor?: (ref: FeatureSpecReference) => FeatureSpecReference | undefined;
+            };
+        // Provenance for restored nodes: which tier served the spec decides
+        // the defining document. Live per-element fetches know theirs from
+        // the ref they fetched with; the defining-studio tier knows its
+        // target; the cache tier fills from committed provenance. This is
+        // what lets a graph saved with did=null regain triple imports.
+        resolver.referenceFor = (ref: FeatureSpecReference) => {
+            for (const live of liveKeys.values()) {
+                if (live.eid != null && live.eid === ref.eid && live.featureType === ref.featureType) {
+                    return { ...live, microversion: live.microversion ?? ref.microversion };
+                }
+            }
+            const defining = findIn(specs)(ref);
+            if (defining != null && target != null) {
+                const microversion = /^e[0-9a-f]+::m([0-9a-f]+)$/.exec(typeof defining.namespace === 'string' ? defining.namespace : '')?.[1];
+                return {
+                    did: target.did,
+                    wvm: target.wvm,
+                    wvmid: target.wvmid,
+                    eid: eidOf(defining) ?? ref.eid,
+                    featureType: ref.featureType,
+                    microversion: microversion ?? ref.microversion,
+                };
+            }
+            if (cachedSpecResolver(ref) != null) {
+                return withCachedProvenance({ ...ref });
+            }
+            return undefined;
+        };
+        return resolver;
     }
 
     /**
