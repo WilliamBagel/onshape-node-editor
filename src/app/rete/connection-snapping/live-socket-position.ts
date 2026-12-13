@@ -35,6 +35,7 @@ export class LiveDOMSocketPosition<Schemes extends BaseSchemes = BaseSchemes, K 
                     void this.recalcNode(context.data.id as string);
                 } else if (context?.type === "rendered" && context.data?.type === "node") {
                     this.scheduleRecalc(context.data.id as string);
+                    this.observeNodeResize(context.data.id as string);
                 }
                 return context;
             });
@@ -44,6 +45,46 @@ export class LiveDOMSocketPosition<Schemes extends BaseSchemes = BaseSchemes, K 
                 .then(() => this.recalcAll())
                 .catch(() => undefined);
         }
+    }
+
+    // Async content (KaTeX typesetting, lazy controls, late fonts) can
+    // change a node's rendered height WITHOUT a 'noderesized' event —
+    // the area plugin only emits that for its own resize gestures. The
+    // wire then keeps the pre-shrink socket offset (a fixed 45px shift
+    // observed when the lazy devEditor chunk delayed first render).
+    // Observe each node view element and recalc on real size changes.
+    private resizeObserver: ResizeObserver | null = null;
+    private readonly elementNodeIds = new WeakMap<object, string>();
+    private readonly lastSizes = new WeakMap<object, { width: number; height: number }>();
+    private readonly pendingRecalcs = new Set<string>();
+
+    private observeNodeResize(nodeId: string): void {
+        if (typeof ResizeObserver === "undefined") return;
+        const area = this.area;
+        const element = area?.nodeViews.get(nodeId)?.element as HTMLElement | undefined;
+        if (!element) return;
+        if (this.resizeObserver == null) {
+            this.resizeObserver = new ResizeObserver((entries) => {
+                for (const entry of entries) {
+                    const target = entry.target;
+                    const id = this.elementNodeIds.get(target);
+                    if (!id) continue;
+                    const { width, height } = entry.contentRect;
+                    const last = this.lastSizes.get(target);
+                    if (last && Math.abs(last.width - width) < 0.5 && Math.abs(last.height - height) < 0.5) continue;
+                    this.lastSizes.set(target, { width, height });
+                    if (this.pendingRecalcs.has(id)) continue;
+                    this.pendingRecalcs.add(id);
+                    requestAnimationFrame(() => {
+                        this.pendingRecalcs.delete(id);
+                        void this.recalcNode(id);
+                    });
+                }
+            });
+        }
+        if (this.elementNodeIds.get(element) === nodeId) return;
+        this.elementNodeIds.set(element, nodeId);
+        this.resizeObserver.observe(element);
     }
 
     private scheduleRecalc(nodeId: string): void {

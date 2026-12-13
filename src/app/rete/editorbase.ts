@@ -884,7 +884,15 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
     const fitView = async (): Promise<void> => {
         const nodes = editor.getNodes();
         if (nodes.length === 0) return;
+        // Vue renders node views asynchronously; with the lazy devEditor
+        // chunk (#98) the first fit can measure unrendered nodes and the
+        // camera ends up fitted to stale bounds (wires then sit a fixed
+        // offset from their sockets). Let two frames land first.
+        await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
         await AreaExtensions.zoomAt(area, nodes);
+        await settleConnections();
     };
 
     const deleteSelectedNodes = async (): Promise<number> => {
