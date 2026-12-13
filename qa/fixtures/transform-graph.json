@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "Placed Feature",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "Placed Feature"
+      },
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "length"
+          },
+          "btType": "BTParameterSpecQuantity-173"
+        }
+      ]
+    },
+    {
+      "id": "b222222222222222",
+      "kind": "CustomFeature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "131be772abef8bcbb2fc6c9e",
+        "featureType": "cube",
+        "microversion": "1c9152a287e931645aadb489"
+      },
+      "parameters": {
+        "sideLength": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        }
+      }
+    },
+    {
+      "id": "c333333333333333",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "d444444444444444",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * mm"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "5 * millimeter",
+        "y": "10 * millimeter",
+        "z": "-2 * millimeter"
+      }
+    },
+    {
+      "id": "e555555555555555",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "transform",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Transform",
+          "scrapedType": "Transform",
+          "description": "Constructed transform."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "linear",
+          "valueType": "Matrix",
+          "scrapedType": "Matrix",
+          "description": "Rotation/scaling matrix.",
+          "defaultLiteral": "identityMatrix(3)"
+        },
+        {
+          "name": "translation",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Translation vector.",
+          "defaultLiteral": "vector(0 * mm, 0 * mm, 0 * mm)"
+        }
+      ],
+      "utilityId": "transform",
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
+    },
+    {
+      "id": "f666666666666666",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "opTransform",
+      "literals": {
+        "bodies": "qNothing()"
+      }
+    },
+    {
+      "id": "0777777777777777",
+      "kind": "output-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "b222222222222222",
+      "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.length",
+      "target": "b222222222222222",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "id",
+      "target": "c333333333333333",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "d444444444444444",
+      "sourceOutput": "return",
+      "target": "e555555555555555",
+      "targetInput": "translation"
+    },
+    {
+      "source": "c333333333333333",
+      "sourceOutput": "return",
+      "target": "f666666666666666",
+      "targetInput": "bodies"
+    },
+    {
+      "source": "e555555555555555",
+      "sourceOutput": "return",
+      "target": "f666666666666666",
+      "targetInput": "transform"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "context",
+      "target": "f666666666666666",
+      "targetInput": "context"
+    },
+    {
+      "source": "f666666666666666",
+      "sourceOutput": "context",
+      "target": "0777777777777777",
+      "targetInput": "context"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "b222222222222222",
+    "c333333333333333",
+    "d444444444444444",
+    "e555555555555555",
+    "f666666666666666",
+    "0777777777777777"
+  ]
+}

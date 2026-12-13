@@ -360,11 +360,19 @@ export class DefineFeatureNode extends OnshapeNode {
                 : precondition.annotation.type;
             preconditionString += `\tannotation{"${escapeFsString(annotationType)}": "${escapeFsString(precondition.annotation.value)}"}\n`
             if (precondition.defaultValue !== undefined) {
+                // Enum defaults are stored as the bare token ('BODY'); tolerate
+                // a stored qualified form ('EntityType.BODY') by stripping our
+                // own prefix instead of doubling it (enum fixture caught
+                // `EntityType.EntityTypeBODY`).
+                const rawDefault = String(precondition.defaultValue);
+                const bareDefault = precondition.enumName != null && rawDefault.startsWith(`${precondition.enumName}.`)
+                    ? rawDefault.slice(precondition.enumName.length + 1)
+                    : rawDefault;
                 const defaultLiteral = precondition.btType === 'BTParameterSpecBoolean-170'
                     ? `${precondition.defaultValue === true}`
                     : precondition.btType === 'BTParameterSpecEnum-171'
-                        ? `${toFsIdentifier(String(precondition.enumName ?? ''), 'Enum')}.${toFsIdentifier(String(precondition.defaultValue), 'DEFAULT')}`
-                        : `"${escapeFsString(String(precondition.defaultValue))}"`;
+                        ? `${toFsIdentifier(String(precondition.enumName ?? ''), 'Enum')}.${toFsIdentifier(bareDefault, 'DEFAULT')}`
+                        : `"${escapeFsString(rawDefault)}"`;
                 preconditionString += `\tannotation{"Default" : ${defaultLiteral}}\n`
             }
             // Precondition declarations create feature PARAMETERS via

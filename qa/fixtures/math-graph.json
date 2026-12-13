@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "Math Feature",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "Math Feature"
+      },
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "length"
+          },
+          "btType": "BTParameterSpecQuantity-173"
+        }
+      ]
+    },
+    {
+      "id": "b222222222222222",
+      "kind": "math-expression",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "length * 2 + 5 * millimeter",
+      "bindings": {
+        "length": {
+          "name": "ValueWithUnits"
+        }
+      }
+    },
+    {
+      "id": "c333333333333333",
+      "kind": "CustomFeature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "131be772abef8bcbb2fc6c9e",
+        "featureType": "cube",
+        "microversion": "1c9152a287e931645aadb489"
+      },
+      "parameters": {
+        "sideLength": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        }
+      }
+    },
+    {
+      "id": "d444444444444444",
+      "kind": "output-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "c333333333333333",
+      "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.length",
+      "target": "b222222222222222",
+      "targetInput": "length"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "return",
+      "target": "c333333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "c333333333333333",
+      "sourceOutput": "context",
+      "target": "d444444444444444",
+      "targetInput": "context"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "b222222222222222",
+    "c333333333333333",
+    "d444444444444444"
+  ]
+}

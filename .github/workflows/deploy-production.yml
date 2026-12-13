@@ -158,6 +158,12 @@ jobs:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:testcubechamfer
 
+      - name: Pattern graph check
+        if: ${{ !cancelled() }}
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:pattern-graph
+
       - name: Drag-create gestures check
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/

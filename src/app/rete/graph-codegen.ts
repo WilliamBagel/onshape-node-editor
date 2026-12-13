@@ -597,6 +597,15 @@ export async function generateFeatureStudioSource(
             if (allocated != null) {
                 // set variable name to unique identifier
                 variableMapping[key] = allocated;
+                // Define-parameter producers are external identifiers (like
+                // group results above): expression consumers substitute
+                // inputProducers verbatim, and the define node has no
+                // hoisted binding — leaving the producer node id there
+                // leaked it into generated FeatureScript (enum fixture:
+                // qCreatedBy(..., a111111111111111) for definition.mode).
+                if (producerNode instanceof DefineFeatureNode) {
+                    inputProducers[key] = allocated;
+                }
             } else {
                 // #94 F1: a wired input whose producer allocated no
                 // identifier is a broken graph, not a template fallback.
