@@ -100,8 +100,17 @@ if (pair.out && pair.inp) {
     await page.waitForTimeout(400);
 }
 results.connectionsImmediate = await measureConnections();
-await page.waitForTimeout(2000);
+// Wire paths follow socket rects through the camera transform; after
+// fit-on-open zoom + async node render, convergence can take longer than
+// a fixed sleep on slow CI runners (45px at 2s observed 2026-12-13).
+// Poll until the endpoint error converges instead of trusting one sleep.
+const wireErrOf = (list) => Math.max(0, ...list.map((c) => Math.max(c.startErr, c.endErr ?? 0)));
+let settleDeadline = Date.now() + 12000;
 results.connectionsSettled = await measureConnections();
+while (wireErrOf(results.connectionsSettled) > 5 && Date.now() < settleDeadline) {
+    await page.waitForTimeout(500);
+    results.connectionsSettled = await measureConnections();
+}
 await shot('02-wired');
 
 // --- collapse the target node (sockets remount into the strip); wire must survive ---
