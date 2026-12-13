@@ -165,6 +165,12 @@ def main() -> int:
         check("Wrote ... to Feature Studio logged", log_tail(ed, "to Feature Studio"))
         dump(ed, "04-uploaded")
 
+        # Drive25 lesson: the Feature Studio needs ~90s to build server-side
+        # before its specs resolve; an immediate Run fails the namespace
+        # stage even though Upload succeeded. Wait, then Run.
+        print("waiting 90s for Feature Studio build...")
+        time.sleep(90)
+
         # Fetch hook (drive25/26 lesson): Run insert failures do NOT reliably
         # surface in the log panel scrape — the server's 400 body is the
         # evidence. Capture non-GET /partstudios/ traffic before clicking Run
