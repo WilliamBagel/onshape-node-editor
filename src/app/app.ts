@@ -726,6 +726,7 @@ export class App extends BaseApp {
             }
         }
         const featureStudioApi = this.onshape?.featureStudioApi;
+        const latestVersionByDid = new Map<string, string | undefined>();
         const uploader = new FeatureStudioUploader({
             api: featureStudioApi,
             getTarget: () => this.getFeatureStudioTarget(),
@@ -734,21 +735,54 @@ export class App extends BaseApp {
             // returned outcome so its severity and detail are known exactly.
             notify: (message) => this.clientMessaging?.showMessageBubble(message),
             confirm: (diffText) => this.confirmUpload(diffText),
-            // Refresh cross-document import pins to live microversions at
-            // upload time: cache-captured pins go stale when the defining
-            // element is edited, and a stale pin fails the studio build.
+            // Refresh cross-document imports at upload time. A workspace
+            // path (did/wvmid/eid) only resolves inside its own document —
+            // from another document the build fails "Module not found for
+            // import" — so rewrite the middle segment to the defining
+            // document's latest RELEASED version id and pin the element
+            // microversion in that version (specs namespace). Documents
+            // with no released version keep the original workspace import.
             resolveImportVersion: async (did, wvmid, eid) => {
                 if (featureStudioApi == null) return null;
+                let wv: 'w' | 'v' = 'w';
+                let wvid = wvmid;
+                let versionId: string | undefined;
+                try {
+                    const cached = latestVersionByDid.get(did);
+                    if (cached !== undefined) {
+                        versionId = cached;
+                    } else {
+                        const versions = (await this.onshape?.documentApi?.getDocumentVersions({ did })) ?? [];
+                        let latestAt = Number.NEGATIVE_INFINITY;
+                        for (const v of versions) {
+                            const id = typeof v?.id === 'string' ? v.id : '';
+                            const at = v?.createdAt instanceof Date ? v.createdAt.getTime() : Date.parse(String(v?.createdAt ?? ''));
+                            if (id !== '' && Number.isFinite(at) && at > latestAt) {
+                                latestAt = at;
+                                versionId = id;
+                            }
+                        }
+                        latestVersionByDid.set(did, versionId);
+                    }
+                } catch {
+                    versionId = undefined;
+                }
+                if (versionId) {
+                    wv = 'v';
+                    wvid = versionId;
+                }
                 const response = await featureStudioApi.getFeatureStudioSpecs({
                     did,
-                    wvm: 'w',
-                    wvmid,
+                    wvm: wv,
+                    wvmid: wvid,
                     eid,
                 });
                 for (const spec of response?.featureSpecs ?? []) {
                     const namespace = typeof spec.namespace === 'string' ? spec.namespace : '';
                     const match = /^e[0-9a-f]+::m([0-9a-f]+)$/.exec(namespace);
-                    if (match?.[1]) return match[1];
+                    if (match?.[1]) {
+                        return versionId ? { wvmid: versionId, microversion: match[1] } : match[1];
+                    }
                 }
                 return null;
             },

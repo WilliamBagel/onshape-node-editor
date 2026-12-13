@@ -347,55 +347,84 @@ export interface FeatureStudioUploaderOptions {
     /** Name used when a missing studio is created. */
     createStudioName?: string;
     /**
-     * Resolve the CURRENT microversion for a cross-document import element
-     * (`did/wvmid/eid`). Generated imports pin the microversion known at
-     * graph-build time (e.g. from the committed spec cache); if the element
-     * has been edited since, that pin no longer resolves and the studio
-     * build fails ("Missing tab"). When provided, upload refreshes each
-     * triple-path import pin to the live microversion before comparing and
-     * writing. A resolver returning null/throwing keeps the original pin.
+     * Resolve the CURRENT import target for a cross-document element
+     * (`did/wvmid/eid`). Generated imports pin the workspace + microversion
+     * known at graph-build time (e.g. from the committed spec cache), but a
+     * WORKSPACE path only resolves inside its own document: from another
+     * document the studio build fails with "Module not found for import"
+     * (live-proven 2026-12-12). Cross-document imports must address a
+     * released VERSION (`did/<versionId>/<eid>`), pinned to the element
+     * microversion in that version. When provided, upload rewrites each
+     * triple-path import to the resolver's target before comparing and
+     * writing. Returning a bare string keeps the path and only refreshes
+     * the microversion pin; null/throwing keeps the original import.
      */
-    resolveImportVersion?: (did: string, wvmid: string, eid: string) => Promise<string | null>;
+    resolveImportVersion?: (
+        did: string,
+        wvmid: string,
+        eid: string,
+    ) => Promise<string | { wvmid?: string; microversion: string } | null>;
 }
 
 export interface RefreshedImport {
     eid: string;
     from: string;
     to: string;
+    /** Present when the path's workspace segment was rewritten (workspace -> version). */
+    fromWvmid?: string;
+    toWvmid?: string;
 }
 
 /**
- * Rewrite the `version : "<microversion>"` pin of every cross-document
- * triple-path import (`import(path : "<did>/<wvmid>/<eid>", ...)`) to the
- * resolver's current microversion. Standard-library path imports and pins
- * the resolver cannot resolve are left byte-identical.
+ * Rewrite every cross-document triple-path import
+ * (`import(path : "<did>/<wvmid>/<eid>", ...)`) to the resolver's current
+ * target: the `version : "<microversion>"` pin always, and the path's
+ * workspace segment when the resolver supplies a `wvmid` (a released
+ * version id for cross-document resolution). Standard-library path imports
+ * and targets the resolver cannot resolve are left byte-identical.
  */
 export async function refreshImportVersions(
     source: string,
-    resolve: (did: string, wvmid: string, eid: string) => Promise<string | null>,
+    resolve: (
+        did: string,
+        wvmid: string,
+        eid: string,
+    ) => Promise<string | { wvmid?: string; microversion: string } | null>,
 ): Promise<{ source: string; refreshed: RefreshedImport[] }> {
     const pattern = /import\(path : "([0-9a-f]{24})\/([0-9a-f]{24})\/([0-9a-f]{24})", version : "([0-9a-f]+)"\)/g;
     const matches = [...source.matchAll(pattern)];
     if (matches.length === 0) return { source, refreshed: [] };
-    const currentByEid = new Map<string, string | null>();
+    const currentByKey = new Map<string, { wvmid?: string; microversion: string } | null>();
     for (const m of matches) {
         const key = `${m[1]}/${m[2]}/${m[3]}`;
-        if (!currentByEid.has(key)) {
-            let current: string | null = null;
+        if (!currentByKey.has(key)) {
+            let current: { wvmid?: string; microversion: string } | null = null;
             try {
-                current = await resolve(m[1], m[2], m[3]);
+                const resolved = await resolve(m[1], m[2], m[3]);
+                if (typeof resolved === 'string') {
+                    current = resolved === '' ? null : { microversion: resolved };
+                } else if (resolved != null && resolved.microversion !== '') {
+                    current = resolved;
+                }
             } catch {
                 current = null;
             }
-            currentByEid.set(key, current);
+            currentByKey.set(key, current);
         }
     }
     const refreshed: RefreshedImport[] = [];
     const out = source.replace(pattern, (whole, did: string, wvmid: string, eid: string, pinned: string) => {
-        const current = currentByEid.get(`${did}/${wvmid}/${eid}`);
-        if (current == null || current === '' || current === pinned) return whole;
-        refreshed.push({ eid, from: pinned, to: current });
-        return `import(path : "${did}/${wvmid}/${eid}", version : "${current}")`;
+        const current = currentByKey.get(`${did}/${wvmid}/${eid}`);
+        if (current == null) return whole;
+        const nextWvmid = current.wvmid && current.wvmid !== '' ? current.wvmid : wvmid;
+        if (current.microversion === pinned && nextWvmid === wvmid) return whole;
+        refreshed.push({
+            eid,
+            from: pinned,
+            to: current.microversion,
+            ...(nextWvmid !== wvmid ? { fromWvmid: wvmid, toWvmid: nextWvmid } : {}),
+        });
+        return `import(path : "${did}/${nextWvmid}/${eid}", version : "${current.microversion}")`;
     });
     return { source: out, refreshed };
 }
@@ -446,7 +475,7 @@ export class FeatureStudioUploader {
                 effectiveSource = refreshed.source;
                 if (refreshed.refreshed.length > 0) {
                     this.options.notify(
-                        `Refreshed ${refreshed.refreshed.length} import version pin(s) to current microversions.`,
+                        `Refreshed ${refreshed.refreshed.length} import pin(s) to current version/microversion targets.`,
                     );
                 }
             } catch {

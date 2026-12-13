@@ -111,7 +111,11 @@ function makeUploader(
     options: {
         target?: FeatureStudioTarget;
         confirm?: (diffText: string, diff: ReturnType<typeof diffLines>) => boolean;
-        resolveImportVersion?: (did: string, wvmid: string, eid: string) => Promise<string | null>;
+        resolveImportVersion?: (
+            did: string,
+            wvmid: string,
+            eid: string,
+        ) => Promise<string | { wvmid?: string; microversion: string } | null>;
     } = {},
 ) {
     const notify = vi.fn<(message: string) => void>();
@@ -262,6 +266,49 @@ describe('refreshImportVersions', () => {
         expect(out).toContain(`import(path : "${DID}/${WVMID}/${EID}", version : "abcdef0123456789abcdef01");`);
         expect(out).toContain(STD);
         expect(refreshed).toEqual([{ eid: EID, from: '1c9152a287e931645aadb489', to: 'abcdef0123456789abcdef01' }]);
+    });
+
+    it('rewrites the workspace segment to a released version id when the resolver supplies one', async () => {
+        const VERSION_ID = '0123456789abcdef01234567';
+        const source = `${STALE}\n`;
+        const { source: out, refreshed } = await refreshImportVersions(source, async () => ({
+            wvmid: VERSION_ID,
+            microversion: 'abcdef0123456789abcdef01',
+        }));
+        expect(out).toContain(`import(path : "${DID}/${VERSION_ID}/${EID}", version : "abcdef0123456789abcdef01");`);
+        expect(refreshed).toEqual([
+            {
+                eid: EID,
+                from: '1c9152a287e931645aadb489',
+                to: 'abcdef0123456789abcdef01',
+                fromWvmid: WVMID,
+                toWvmid: VERSION_ID,
+            },
+        ]);
+        // Same target again: no-op.
+        const again = await refreshImportVersions(out, async () => ({
+            wvmid: VERSION_ID,
+            microversion: 'abcdef0123456789abcdef01',
+        }));
+        expect(again.source).toBe(out);
+        expect(again.refreshed).toEqual([]);
+    });
+
+    it('upload writes the version-pathed import when a resolver supplies a version id', async () => {
+        const VERSION_ID = '0123456789abcdef01234567';
+        const api = makeApi({ getFeatureStudioContents: vi.fn(async () => ({ contents: '' })) });
+        const { uploader } = makeUploader(api, {
+            target: TARGET,
+            resolveImportVersion: async () => ({ wvmid: VERSION_ID, microversion: 'abcdef0123456789abcdef01' }),
+        });
+        const withPin = `FeatureScript 2960;\n${STALE}\n`;
+
+        const outcome = await uploader.upload(withPin);
+
+        expect(outcome.status).toBe('uploaded');
+        const written = api.updateFeatureStudioContents.mock.calls[0][0].bTFeatureStudioContents2239?.contents;
+        expect(written).toContain(`import(path : "${DID}/${VERSION_ID}/${EID}", version : "abcdef0123456789abcdef01");`);
+        expect(written).not.toContain(WVMID);
     });
 
     it('keeps the pin when the resolver returns null, throws, or agrees', async () => {
