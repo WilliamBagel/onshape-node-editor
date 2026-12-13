@@ -92,7 +92,7 @@ describe('planExpressionBindings / dedupe', () => {
 });
 
 describe('assembleExpressionCode', () => {
-    it('generates a vector -> cross -> transform graph as hoisted let bindings', () => {
+    it('generates a vector -> cross -> transform graph as hoisted var bindings', () => {
         const info = assembleExpressionCode(
             [
                 value({ nodeId: 'vec', producer: 'vector', expression: 'vector(1, 0, 0)', valueType: { name: 'Vector' } }),
@@ -103,16 +103,16 @@ describe('assembleExpressionCode', () => {
         );
         expect(info.map((i) => i.line)).toEqual([
             '// vector',
-            'let v0 = vector(1, 0, 0);',
+            'var v0 = vector(1, 0, 0);',
             '// cross',
-            'let v1 = cross(v0, vector(0, 1, 0));',
+            'var v1 = cross(v0, vector(0, 1, 0));',
             '// transform',
-            'let v2 = transform(v1);',
+            'var v2 = transform(v1);',
             'use(v2);',
         ]);
     });
 
-    it('produces `let v0 = cross(...);` when the cross node is the first hoisted value', () => {
+    it('produces `var v0 = cross(...);` when the cross node is the first hoisted value', () => {
         const info = assembleExpressionCode(
             [
                 value({
@@ -124,7 +124,7 @@ describe('assembleExpressionCode', () => {
             ],
             [{ nodeId: 'use', producer: 'custom-feature', info: { line: 'use(v1);' }, consumes: ['xf'] }],
         );
-        expect(info.map((i) => i.line)).toContain('let v0 = cross(vector(1, 0, 0), vector(0, 1, 0));');
+        expect(info.map((i) => i.line)).toContain('var v0 = cross(vector(1, 0, 0), vector(0, 1, 0));');
     });
 
     it('keeps statement order and emits a binding just before its first consumer', () => {
@@ -139,7 +139,7 @@ describe('assembleExpressionCode', () => {
         expect(info.map((i) => i.line)).toEqual([
             'first();',
             '// vector',
-            'let v0 = vector(1, 2, 3);',
+            'var v0 = vector(1, 2, 3);',
             'second(v0);',
             'third();',
         ]);
@@ -153,7 +153,7 @@ describe('assembleExpressionCode', () => {
             ],
             [{ nodeId: 's', producer: 'custom-feature', info: { line: 'go();' } }],
         );
-        expect(info.map((i) => i.line)).toEqual(['go();', '// a', 'let v0 = f();', '// b', 'let v1 = g(v0);']);
+        expect(info.map((i) => i.line)).toEqual(['go();', '// a', 'var v0 = f();', '// b', 'var v1 = g(v0);']);
     });
 
     it('throws when a binding depends on a statement emitted after its consumer', () => {
@@ -177,7 +177,7 @@ describe('assembleExpressionCode', () => {
         const twice = assembleExpressionCode([...nodes].reverse(), []);
         expect(twice).toEqual(once);
         expect(once.map((i) => i.line)).toEqual([
-            '// vector', 'let v0 = vector(1, 0, 0);', '// cross', 'let v1 = cross(v0, v0);',
+            '// vector', 'var v0 = vector(1, 0, 0);', '// cross', 'var v1 = cross(v0, v0);',
         ]);
     });
 
@@ -186,7 +186,7 @@ describe('assembleExpressionCode', () => {
             [value({ nodeId: 'v', expression: 'dot({a}, {b})', inputs: { a: 'ext1', b: 'ext2' }, dependencies: [{ path: 'onshape/std/vector.fs', version: '2770.0' }] })],
             [],
         );
-        expect(info.find((i) => i.line.startsWith('let'))?.dependencies).toEqual([
+        expect(info.find((i) => i.line.startsWith('var'))?.dependencies).toEqual([
             { path: 'onshape/std/vector.fs', version: '2770.0' },
         ]);
     });
@@ -215,11 +215,11 @@ describe('assembleFeatureScriptInfo with expressions (pipeline integration)', ()
         expect(lines).toEqual([
             'defineFeature()',
             '// vector',
-            'let v0 = vector(1, 0, 0);',
+            'var v0 = vector(1, 0, 0);',
             '// cross',
-            'let v1 = cross(v0, vector(0, 1, 0));',
+            'var v1 = cross(v0, vector(0, 1, 0));',
             '// transform',
-            'let v2 = transform(v1);',
+            'var v2 = transform(v1);',
             'use(v2);',
         ]);
     });
@@ -229,10 +229,10 @@ describe('assembleFeatureScriptInfo with expressions (pipeline integration)', ()
             assembleFeatureScriptInfo(graph()),
         );
         expect(source).toContain('FeatureScript 2960;');
-        expect(source).toContain('\tlet v1 = cross(v0, vector(0, 1, 0));');
-        expect(source.indexOf('let v0')).toBeLessThan(source.indexOf('let v1'));
-        expect(source.indexOf('let v1')).toBeLessThan(source.indexOf('let v2'));
-        expect(source.indexOf('let v2')).toBeLessThan(source.indexOf('use(v2);'));
+        expect(source).toContain('\tvar v1 = cross(v0, vector(0, 1, 0));');
+        expect(source.indexOf('var v0')).toBeLessThan(source.indexOf('var v1'));
+        expect(source.indexOf('var v1')).toBeLessThan(source.indexOf('var v2'));
+        expect(source.indexOf('var v2')).toBeLessThan(source.indexOf('use(v2);'));
     });
 
     it('leaves the statement-only path unchanged', () => {

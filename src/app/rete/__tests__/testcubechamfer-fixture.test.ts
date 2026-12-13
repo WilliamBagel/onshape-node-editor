@@ -56,6 +56,10 @@ describe("testcubechamfer fixture graph (owner's live graph)", () => {
         expect(source).toContain("definition.length is ValueWithUnits");
         expect(source).toContain('"sideLength": definition.length');
         expect(source).toContain('qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE)');
+        // FeatureScript has no `let` keyword (skill: declarations are `var`);
+        // a `let` here fails the whole studio build (live-proven 2026-12-12).
+        expect(source).toContain('var v0 = qCreatedBy(id + "n_fadd08d22ae8e4dd", EntityType.EDGE);');
+        expect(source).not.toMatch(/\blet\s+v\d+\s*=/);
         expect(source).toContain("chamfer(context,");
         expect(source).not.toContain(", entityType)");
         // Cross-document imports must be full did/wvmid/eid triples: a bare

@@ -246,11 +246,11 @@ describe("utility nodes (#11)", () => {
         expect(vectorLine).toContain("vector(0 * mm, 0 * mm, 0 * mm)");
         expect(crossLine).toContain("cross(");
         expect(transformLine).toContain("transform(identityMatrix(3), ");
-        const crossBinding = /let (v\d+) = cross\(/.exec(crossLine)?.[1];
+        const crossBinding = /var (v\d+) = cross\(/.exec(crossLine)?.[1];
         expect(crossBinding).toBeDefined();
         expect(transformLine).toContain(`${crossBinding!}`);
         // The statement binding uses the hoisted transform name.
-        const vectorBinding = /let (v\d+) = vector\(0 \* mm, 0 \* mm, 0 \* mm\)/.exec(vectorLine)?.[1];
+        const vectorBinding = /var (v\d+) = vector\(0 \* mm, 0 \* mm, 0 \* mm\)/.exec(vectorLine)?.[1];
         expect(vectorBinding).toBeDefined();
         expect(source).toContain("opTransform(context, id, { \"bodies\" : definition.bodies, \"transform\" : ");
     });

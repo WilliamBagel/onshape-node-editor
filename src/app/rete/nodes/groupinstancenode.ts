@@ -13,7 +13,7 @@
  *   it contributes an expression (`groupFn(args)`), hoisted like any
  *   other value node;
  * - everything else is a statement: a bare call for groups with no
- *   valued outputs, or `let groupResult_<instanceId> = groupFn(args);`
+ *   valued outputs, or `var groupResult_<instanceId> = groupFn(args);`
  *   for groups with one or more. Consumers of a multi-output result read
  *   `groupResult_<instanceId>["<label>"]` (see graph-codegen.ts).
  *
@@ -182,7 +182,8 @@ export class GroupNode extends OnshapeNode {
         // The result variable name must match what graph-codegen hands to
         // this instance's consumers (groupResultVariable, by node id).
         const resultVar = groupResultVariable(this.id);
-        return { line: `let ${resultVar} = ${call};` };
+        // FeatureScript has no `let` keyword; declarations are `var`.
+        return { line: `var ${resultVar} = ${call};` };
     }
 
     public toJSON(): SerializedGroupInstanceNode {

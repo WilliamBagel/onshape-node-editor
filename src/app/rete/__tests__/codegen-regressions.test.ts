@@ -62,7 +62,7 @@ describe("codegen regressions (#41, #42, #43, #48)", () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
     });
 
-    it("#41: a wired math input substitutes the producer's binding (let v1 = v0 * 2)", async () => {
+    it("#41: a wired math input substitutes the producer's binding (var v1 = v0 * 2)", async () => {
         const definition = defineNode();
         const producer = new MathExpressionNode("40");
         const math = new MathExpressionNode("x * 2");
@@ -78,8 +78,8 @@ describe("codegen regressions (#41, #42, #43, #48)", () => {
             ],
         );
         const source = (await generateFeatureStudioSource(editor, engine)) as string;
-        expect(source).toContain("let v0 = 40;");
-        expect(source).toContain("let v1 = v0 * 2;");
+        expect(source).toContain("var v0 = 40;");
+        expect(source).toContain("var v1 = v0 * 2;");
         expect(source).not.toContain("x * 2");
     });
 
