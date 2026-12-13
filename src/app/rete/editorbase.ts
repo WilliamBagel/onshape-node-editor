@@ -1125,6 +1125,10 @@ export async function editorBase(container: HTMLElement): Promise<EditorBaseInfo
         ];
         if (!historyApplying) {
             resetHistory();
+            // #95: fit on open so the loaded graph is fully visible in the
+            // (often narrow) extension panel. Undo/redo restores skip the
+            // fit — the camera stays where the user left it.
+            await fitView();
         }
         return {
             nodes: graph.nodes.filter((node) => !(node instanceof FrameNode)).length - sanitizeReport.pruned.length,

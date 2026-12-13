@@ -254,6 +254,10 @@ export default defineComponent({
       host.serializedGraphProvider = () => editorControls.serializeGraph();
       host.loadGraphProvider = (reteJSON, resolveSpec) => editorControls.loadGraph(reteJSON, resolveSpec);
     }
+    // #95: fit the initial graph into the viewport on open (default sample
+    // nodes were placed at fixed canvas coords and could sit off-screen in
+    // narrow extension panels). loadGraph fits on later opens too.
+    await editorControls.fitView?.();
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.onShortcutKeydown);
