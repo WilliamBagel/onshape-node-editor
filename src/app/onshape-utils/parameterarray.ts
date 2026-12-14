@@ -163,7 +163,9 @@ export function arrayMemberValueToFeaturescript(element: OnshapeType<any>, value
     switch (element.type) {
         case "ValueWithUnits": {
             const v = value as ValueWithUnits;
-            return v != null && typeof v === "object" ? `${v.value} * ${UnitUtil.normalize(v.units)}` : "0 * meter";
+            if (v == null || typeof v !== "object") return "0 * meter";
+            const u = UnitUtil.normalize(v.units);
+            return u ? `${v.value} * ${u}` : `${v.value}`;
         }
         case "Enum": {
             const enumSpec = element as EnumType;

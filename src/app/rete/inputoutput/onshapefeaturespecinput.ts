@@ -149,7 +149,11 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
     private getSpecFeaturescript(spec: OnshapeType<any>, memberSpecs: BTParameterSpec6[] = []): string {
         if (spec.type === "ValueWithUnits") {
             const value = spec.value as ValueWithUnits;
-            return `${value.value} * ${UnitUtil.normalize(value.units)}`;
+            const units = UnitUtil.normalize(value.units);
+            // Unitless quantities (e.g. helix revolutions) have an
+            // empty unit: emit the bare number, never `4 * `
+            // (invalid FS, live-proven 2026-12-14 on helix insert).
+            return units ? `${value.value} * ${units}` : `${value.value}`;
         } else if (spec.type === "Enum") {
             const enumSpec = spec as EnumType;
             if (enumSpec.enumName == null || enumSpec.enumName === '') {

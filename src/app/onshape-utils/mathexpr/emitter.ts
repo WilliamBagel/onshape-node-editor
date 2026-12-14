@@ -73,7 +73,7 @@ function emit(
     switch (node.kind) {
         case 'number': {
             const number = formatNumber(node.value);
-            text = node.unit != null ? `${number} * ${node.unit}` : number;
+            text = node.unit ? `${number} * ${node.unit}` : number;
             break;
         }
         case 'identifier':
