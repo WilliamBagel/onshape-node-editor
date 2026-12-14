@@ -304,6 +304,22 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             }
         }
 
+        // Boolean prep (std subfeatureToolsTargets): defaultScope=false
+        // makes booleanScope the merge target verbatim; an empty
+        // qUnion([]) scope then targets nothing and the boolean fails
+        // (BOOLEAN_NEED_ONE_SOLID). A UI feature defaults boolean
+        // operations to "merge with all" (defaultScope=true) with an
+        // empty stored scope. Mirror that: empty emitted scope =>
+        // defaultScope=true. NEW operations ignore scope entirely.
+        if (parameterValues["operationType"] !== "NewBodyOperationType.NEW") {
+            if (parameterValues["booleanScope"] === "qUnion([])") {
+                parameterValues["defaultScope"] = "true";
+            }
+            if (parameterValues["booleanSurfaceScope"] === "qUnion([])") {
+                parameterValues["defaultSurfaceScope"] = "true";
+            }
+        }
+
         return [
             `{`,
             Object.entries(parameterValues)
