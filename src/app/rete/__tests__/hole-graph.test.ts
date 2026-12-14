@@ -1,10 +1,18 @@
 /**
- * Hole probe (corpus #5): sketch disc + point sketch on the top face
- * + hole(locations = sketch point vertices, scope = disc faces).
- * Live-prodbed 2026-12-14; see checkpoint.
+ * Hole (example-graph corpus #5): sketch disc + point sketch on the
+ * top face + hole(locations = qCreatedBy(pointSketch, VERTEX), scope =
+ * qCreatedBy(discExtrude, BODY)), definition mirrored from a native
+ * Onshape UI hole (M5x0.80 tapped, METRIC/ISO; oracle dump in
+ * hole-oracle-params.json). Live-proven 2026-12-14 (HoleTest OK).
+ *
+ * Root causes found live (both required): (1) codegen emitted the
+ * deduped normal-vector binding after its first use (fixed in
+ * expressioncodegen alias resolution, regression test there + here);
+ * (2) FACE scope makes std opHole throw INVALID_INPUT — scope must
+ * be the solid BODY.
  */
 import { describe, expect, it } from "vitest";
-import { writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
 import { Schemes, Connection } from "../types";
@@ -18,7 +26,7 @@ import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-f
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import { generateFeatureStudioSource } from "../graph-codegen";
-import { connectGraphNodes, serializeGraph } from "../serialization/graph-serializer";
+import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 
 const socketType = (input: { socket: OnshapeSocket }) => input.socket.valueType.name;
 async function connect(editor: NodeEditor<Schemes>, source: OnshapeNode, sourceOutput: string, target: OnshapeNode, targetInput: string): Promise<void> {
@@ -41,7 +49,7 @@ function setLit(node: OnshapeNode, key: string, value: string): void {
 }
 
 
-describe("hole probe (corpus #5)", () => {
+describe("hole (corpus #5)", () => {
     it("disc + point + hole codegens", async () => {
         const editor = new NodeEditor<Schemes>();
         const engine = new DataflowEngine<Schemes>();
@@ -75,27 +83,41 @@ describe("hole probe (corpus #5)", () => {
         const region2 = utility("bnSketchRegion"); region2.id = "c999999999999999";
         const del = utility("bnDeleteGeometry"); del.id = "e555555555555555";
 
-        const qLoc = utility("bnSketchPoints"); qLoc.id = "1818181818181818";
+        const qLoc = utility("qCreatedBy"); qLoc.id = "1818181818181818";
+        setLit(qLoc, "entityType", "EntityType.VERTEX");
         const qScope = utility("qCreatedBy"); qScope.id = "1717171717171717";
         setLit(qScope, "entityType", "EntityType.BODY");
 
         const hole = entryNode("hole") as CustomFeatureNode; hole.id = "1212121212121212";
         hole.updateParameter("featureName", "");
-        // V9: mirror the UI-oracle hole exactly (tapped M5x0.80 through,
-        // METRIC/ISO) — discriminator vs V8 drilled/inch/blind.
-        hole.updateParameter("unitsSystem", "METRIC");
-        hole.updateParameter("threadStandard", "ISO");
-        hole.updateParameter("hasClearance", true);
-        hole.updateParameter("showTappedDepth", true);
-        hole.updateParameter("isTappedThrough", true);
-        hole.updateParameter("endStyleV2", "THROUGH");
-        hole.updateParameter("endStyle", "THROUGH");
-        hole.updateParameter("isoHoleTableEx", { fit: "Close", holeType: "Tapped", pitch: "0.80 mm (Coarse)", size: "M5", type: "Straight tap" });
-        hole.updateParameter("holeDiameterV3", { value: 5.3, units: "millimeter" });
-        hole.updateParameter("holeDiameterV2", { value: 5.3, units: "millimeter" });
-        hole.updateParameter("tapDrillDiameterV3", { value: 4.2, units: "millimeter" });
-        hole.updateParameter("tapDrillDiameterV2", { value: 4.2, units: "millimeter" });
-        hole.updateParameter("holeDepthV3", { value: 5, units: "millimeter" });
+        // V14: mirror EVERY UI-oracle hole parameter (dumped live from the
+        // committed native hole's BTM) except queries — discriminator for
+        // params-vs-queries as the eval-ERROR cause.
+        {
+            const raw = JSON.parse(readFileSync("src/app/rete/__tests__/hole-oracle-params.json", "utf8")) as Record<string, { type: string; value?: unknown; expression?: string; items?: Array<{ key: string; value: string }> }>;
+            const unitMap: Record<string, string> = { m: "meter", mm: "millimeter", deg: "degree", degree: "degree" };
+            for (const [pid, prm] of Object.entries(raw)) {
+                if (prm.type === "BTMParameterQueryList") continue;
+                try {
+                    if (prm.type === "BTMParameterEnum" || prm.type === "BTMParameterBoolean" || prm.type === "BTMParameterString") {
+                        hole.updateParameter(pid, prm.value as never);
+                    } else if (prm.type === "BTMParameterLookupTablePath") {
+                        const obj: Record<string, string> = {};
+                        for (const kv of prm.value as Array<{ key: string; value: string }>) obj[kv.key] = kv.value;
+                        hole.updateParameter(pid, obj);
+                    } else if (prm.type === "BTMParameterQuantity") {
+                        const e = (prm.expression ?? "").trim();
+                        const m = /^(-?[0-9]*\.?[0-9]+)\s*([a-zA-Z*]+)?$/.exec(e);
+                        if (m) {
+                            const num = Number(m[1]);
+                            const u = m[2] ? unitMap[m[2]] : undefined;
+                            if (!m[2]) hole.updateParameter(pid, { value: num, units: "" });
+                            else if (u) hole.updateParameter(pid, { value: num, units: u });
+                        }
+                    }
+                } catch { /* keep spec default */ }
+            }
+        }
 
         const end = new OutputFeatureNode(); end.id = "f000000000000000";
 
@@ -120,24 +142,53 @@ describe("hole probe (corpus #5)", () => {
         await connect(editor, point, "return", solve2, "sketch");
         await connect(editor, solve2, "return", region2, "sketch");
         await connect(editor, newSketch2, "id", region2, "featureId");
-        await connect(editor, region2, "return", del, "entities");
-        await connect(editor, solve2, "return", qLoc, "sketch");
         await connect(editor, newSketch2, "id", qLoc, "featureId");
         await connect(editor, extrude, "id", qScope, "featureId");
-        await connect(editor, newSketch2, "context", del, "context");
-        await connect(editor, del, "context", hole, "context");
+        await connect(editor, newSketch2, "context", hole, "context");
+        await connect(editor, region2, "return", hole, "initEntities");
         await connect(editor, qLoc, "return", hole, "locations");
         await connect(editor, qScope, "return", hole, "scope");
         await connect(editor, hole, "context", end, "context");
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
-        const seg = source.slice(source.indexOf("hole(context"), source.indexOf("hole(context") + 700);
-        console.log("HOLESEG:", seg.slice(0, 700));
         expect(source).toContain("hole(context");
         // LookupTablePath values are constructed via lookupTablePath(map)
         // (std hole precondition: definition.ansiHoleTableEx is LookupTablePath).
         expect(source).toContain('lookupTablePath({"size": "1/4 (0.25)", "holeType": "Drilled"})');
-        writeFileSync("/tmp/hole-v11.json", JSON.stringify(serializeGraph(editor)));
-        console.log("WROTE /tmp/hole-v1.json");
+        expect(source).toContain('"isoHoleTableEx": lookupTablePath({"fit": "Close", "holeType": "Tapped", "pitch": "0.80 mm (Coarse)", "size": "M5", "type": "Straight tap"})');
+        // Scope is the disc solid BODY (FACE scope -> @opHole INVALID_INPUT).
+        expect(source).toContain("EntityType.BODY");
+        // Regression: the shared normal-vector binding (identical disc /
+        // plane2 normals, deduped) must be DEFINED before its first use
+        // in the disc plane — emitting it before the later subtree's
+        // consumer produced use-before-def and a broken disc sketch.
+        const defIdx = source.indexOf("var v1 = vector(0 * millimeter, 0 * millimeter, 1 * millimeter);");
+        const useIdx = source.indexOf("plane(v5, v1)");
+        expect(defIdx).toBeGreaterThan(-1);
+        expect(useIdx).toBeGreaterThan(-1);
+        expect(defIdx).toBeLessThan(useIdx);
+    });
+
+    it("pinned fixture deserializes, builds, and round-trips", async () => {
+        const text = readFileSync("qa/fixtures/hole-graph.json", "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toContain("hole(context");
+        const defIdx = source.indexOf("var v1 = vector(0 * millimeter, 0 * millimeter, 1 * millimeter);");
+        const useIdx = source.indexOf("plane(v5, v1)");
+        expect(defIdx).toBeGreaterThan(-1);
+        expect(defIdx).toBeLessThan(useIdx);
+
+        const roundTrip = serializeGraph(editor);
+        const tuples = (g: ReturnType<typeof serializeGraph>) =>
+            (g.connections ?? []).map((c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`).sort();
+        expect(tuples(roundTrip)).toEqual(tuples(JSON.parse(text) as ReturnType<typeof serializeGraph>));
     });
 });
