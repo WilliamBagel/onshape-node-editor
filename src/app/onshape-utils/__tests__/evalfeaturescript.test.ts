@@ -271,6 +271,9 @@ describe('evaluateDebugScript', () => {
 describe('debugLinesFromSource / evaluateScriptLines', () => {
     const SOURCE = [
         'FeatureScript 2960;',
+        'function bnSkCircle(sketch is Sketch, circleId is string) {',
+        '\treturn skCircle(sketch, circleId, {});',
+        '}',
         'export const holeTest = defineFeature(function(context is Context, id is Id, definition is map)',
         'precondition',
         '{',
@@ -289,7 +292,10 @@ describe('debugLinesFromSource / evaluateScriptLines', () => {
 
     it('extracts the dedented body and labels bindings by producer comment', () => {
         const { lines, assignments } = debugLinesFromSource(SOURCE);
-        expect(lines[0]).toBe('// vector');
+        expect(lines[0]).toBe('var id = makeId("debug");');
+        expect(lines).toContain('const bnSkCircle = function(sketch is Sketch, circleId is string) {');
+        expect(lines).toContain('};');
+        expect(lines).toContain('// vector');
         expect(lines).toContain('hole(context, id + "n_hole", {});');
         expect(assignments.map((a) => [a.key, a.variable])).toEqual([
             ['vector.v0', 'v0'],
