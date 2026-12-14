@@ -102,6 +102,19 @@ export function getSpecFromFeatureSpec(parameterSpec: BTParameterSpec6): Onshape
             enumName: enumSpec.enumName,
             optionIconUris: enumSpec.optionIconUris
         } as EnumType;
+    } else if (parameterSpec.btType === 'BTParameterSpecString-175') {
+        return {
+            type: "String",
+            value: (parameterSpec.defaultValue as { value?: string } | undefined)?.value ?? ""
+        } as unknown as OnshapeType<any>;
+    } else if (parameterSpec.btType === 'BTParameterSpecLookupTablePath-761') {
+        // Lookup-table path params (hole thread/size tables): the FS
+        // value is a plain map of string fields ({"size": ..., ...});
+        // the spec default carries it under `value`.
+        return {
+            type: "LookupTable",
+            value: (parameterSpec.defaultValue as { value?: Record<string, unknown> } | undefined)?.value ?? {}
+        } as unknown as OnshapeType<any>;
     } else if (parameterSpec.btType === 'BTParameterSpecBoolean-170') {
         return {
             type: "Boolean",

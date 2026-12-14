@@ -331,6 +331,8 @@ export function valueTypeFromBTParameterSpec(spec: {
         case "BTParameterSpecString-170":
         case "BTParameterSpecStringWithTolerances-2535":
             return { name: "string" };
+        case "BTParameterSpecLookupTablePath-761":
+            return { name: "map" };
         case "BTParameterSpecForeignId-172":
             return { name: "Id" };
         case "BTParameterSpecArray-2600": {
