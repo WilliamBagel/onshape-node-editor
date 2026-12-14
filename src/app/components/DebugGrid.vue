@@ -116,7 +116,9 @@
 import { defineComponent, type PropType } from 'vue';
 import {
     evaluateDebugScript,
+    evaluateScriptLines,
     type DebugEvalResult,
+    type DebugLinesResult,
     type DebugNodeSource,
     type DebugSelection,
     type EvalFeatureScriptApiLike,
@@ -154,6 +156,13 @@ export default defineComponent({
         target: { type: Object as PropType<FeatureStudioTarget | null>, default: null },
         api: { type: Object as PropType<EvalFeatureScriptApiLike | null>, default: null },
         microversion: { type: String as PropType<string | null>, default: null },
+        /**
+         * Assembled-source evaluation loader (owner ask 2026-12-14):
+         * when provided, Refresh evaluates the full codegen body and
+         * reports every bound variable, instead of the legacy
+         * per-node statement fragments.
+         */
+        loadEvaluation: { type: Function as PropType<(() => Promise<DebugLinesResult | null>) | null>, default: null },
         /** Increments whenever the graph changes; refresh is debounced on it. */
         graphVersion: { type: Number, default: 0 },
         settings: { type: Object as PropType<SettingsStoreLike | null>, default: null },
@@ -171,6 +180,8 @@ export default defineComponent({
             refreshing: false,
             /** In-flight request id; older responses are stale and dropped. */
             activeRequest: 0,
+            /** Selections from the last assembled-source evaluation (overrides the legacy prop). */
+            evalSelections: null as DebugSelection[] | null,
             filter: '',
             pinnedKeys: new Set<string>(),
             copiedText: '',
@@ -207,7 +218,7 @@ export default defineComponent({
         },
         rows(): DebugGridRow[] {
             return buildDebugRows({
-                selections: this.selections,
+                selections: this.evalSelections ?? this.selections,
                 values: this.result?.values ?? {},
                 errors: this.result?.errors ?? [],
                 pinnedKeys: this.pinnedKeys,
@@ -227,7 +238,7 @@ export default defineComponent({
                 // Any target wvm (w/v/m) is evaluable: the harness omits
                 // microversion pinning for workspace targets.
                 hasMicroversion: this.target != null,
-                selectionCount: this.selections.length,
+                selectionCount: (this.evalSelections ?? this.selections).length,
                 rowCount: this.visibleRows.length,
                 evaluated: this.result != null,
                 failed: this.failure != null,
@@ -272,7 +283,7 @@ export default defineComponent({
             if (!this.open || this.refreshing) return;
             const target = this.target;
             const api = this.api;
-            if (target == null || api == null || this.nodes.length === 0) {
+            if (target == null || api == null || (this.nodes.length === 0 && this.loadEvaluation == null)) {
                 this.failure = 'No Part Studio target or node sources to evaluate.';
                 return;
             }
@@ -280,7 +291,17 @@ export default defineComponent({
             this.activeRequest = requestId;
             this.refreshing = true;
             try {
-                const result = await evaluateDebugScript(api, target, this.microversion, this.nodes, this.selections);
+                const evaluation = this.loadEvaluation != null
+                    ? await this.loadEvaluation().catch(() => null)
+                    : null;
+                const result = evaluation != null && evaluation.assignments.length > 0
+                    ? await evaluateScriptLines(api, target, this.microversion, evaluation.lines, evaluation.assignments)
+                    : await evaluateDebugScript(api, target, this.microversion, this.nodes, this.selections);
+                if (evaluation != null && evaluation.assignments.length > 0) {
+                    this.evalSelections = evaluation.assignments.map((a) => ({ nodeId: a.nodeId, socket: a.socket }));
+                } else {
+                    this.evalSelections = null;
+                }
                 if (requestId !== this.activeRequest) return; // superseded while in flight
                 this.result = result;
                 this.failure = null;

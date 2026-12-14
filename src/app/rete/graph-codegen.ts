@@ -41,6 +41,7 @@ import {
 } from "./groups/groupmodel";
 import type { NodeFeaturescriptInfo } from "../onshape-utils/featurestudiogenerator";
 import { findFeatureScriptStructureError } from "../onshape-utils/featurescriptstructure";
+import { debugLinesFromSource, type DebugLinesResult } from "../onshape-utils/evalfeaturescript";
 import { GroupNode } from "./nodes/groupinstancenode";
 import { CustomFeatureNode } from "./nodes/customfeaturenode";
 import { ArrayLiteralNode } from "./nodes/arraynodes";
@@ -802,6 +803,21 @@ export async function generateFeatureStudioSource(
     }
 
     return source;
+}
+
+/**
+ * Debug-grid evaluation input (owner ask 2026-12-14: a data-viewer
+ * table of ALL graph variables/values via the eval API): the
+ * assembled feature body lines plus every `var` they bind. Reuses the
+ * full codegen pipeline so bindings/statements are exactly what
+ * Build/Run would insert, minus the defineFeature wrapper.
+ */
+export async function generateDebugEvaluation(
+    editor: NodeEditor<Schemes>,
+    engine: DataflowEngine<Schemes>,
+): Promise<DebugLinesResult> {
+    const source = await generateFeatureStudioSource(editor, engine, { autoIds: true });
+    return debugLinesFromSource(source);
 }
 
 /**
