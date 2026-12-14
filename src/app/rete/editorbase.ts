@@ -43,7 +43,7 @@ import { installNodeOrder, NodeOrderKeeper } from './modified-rete/nodeorder';
 import { installConnectionRaise, syncConnectionRaise } from './modified-rete/connection-raise';
 import { FRAME_HEADER_HEIGHT, FRAME_PADDING, areaZoom, computeFrameBounds, installFrameSizeSync, pinFrameElement, syncNodeSize } from './modified-rete/frame-layout';
 import { clampNodePlacement } from './modified-rete/node-placement';
-import { generateFeatureStudioSource, describeGeneratedFeature, GeneratedFeatureDescription } from "./graph-codegen";
+import { generateDebugEvaluation, generateFeatureStudioSource, describeGeneratedFeature, GeneratedFeatureDescription } from "./graph-codegen";
 import { deserializeGraphText, serializeGraph as serializeEditorGraph } from "./serialization/graph-serializer";
 import { pruneInvalidNodes, type SanitizeReport } from "./graph-sanitize";
 import type { FeatureSpecReference, SpecResolver } from "./serialization/graph-schema-types";
@@ -74,7 +74,7 @@ export { modifierCheckKey } from "./selection-modifiers";
 // import { accumulateOnCtrl, MySelector, selectableNodes } from "./testselector";
 
 // Module-level app reference for access from Rete components
-import type { DebugNodeSource, DebugSelection } from "../onshape-utils/evalfeaturescript";
+import type { DebugLinesResult, DebugNodeSource, DebugSelection } from "../onshape-utils/evalfeaturescript";
 import { camelize } from "../utils/stringutils";
 
 export let reteAppInstance: any = null;
@@ -188,6 +188,8 @@ export type EditorControls = {
      * non-frame node, and one selection per output socket.
      */
     debugSources?: () => { nodes: DebugNodeSource[]; selections: DebugSelection[] }
+    /** Debug-grid assembled-source evaluation; `null` when the graph does not build. */
+    debugEvaluation?: () => Promise<DebugLinesResult | null>
     destroy: () => void
 }
 
@@ -289,6 +291,12 @@ export type EditorBaseInfo = {
      * non-frame node, and one selection per output socket.
      */
     debugSources: () => { nodes: DebugNodeSource[]; selections: DebugSelection[] }
+    /**
+     * Debug-grid assembled-source evaluation (owner ask 2026-12-14):
+     * the full codegen body lines + every bound variable, for the
+     * eval-API data viewer. `null` when the graph does not build.
+     */
+    debugEvaluation: () => Promise<DebugLinesResult | null>
 }
 
 /**
@@ -2044,6 +2052,14 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         return { nodes, selections };
     };
 
+    const debugEvaluation = async (): Promise<DebugLinesResult | null> => {
+        try {
+            return await generateDebugEvaluation(editor, engine);
+        } catch {
+            return null;
+        }
+    };
+
     // ── Feature-signature editor (DefineFeatureNode parameters) ──────────
     /**
      * Remove every connection whose source or target socket no longer exists
@@ -2181,6 +2197,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         sanitizeGraph,
         studioEvents: { build: buildStudio, describe: describeStudio },
         debugSources,
+        debugEvaluation,
         selectNode
     }
 }

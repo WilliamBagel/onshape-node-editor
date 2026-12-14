@@ -25,7 +25,7 @@ import type { OnshapeSocket } from "../onshapesockets";
 import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-factory";
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
-import { generateFeatureStudioSource } from "../graph-codegen";
+import { generateDebugEvaluation, generateFeatureStudioSource } from "../graph-codegen";
 import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 
 const socketType = (input: { socket: OnshapeSocket }) => input.socket.valueType.name;
@@ -185,6 +185,12 @@ describe("hole (corpus #5)", () => {
         const useIdx = source.indexOf("plane(v5, v1)");
         expect(defIdx).toBeGreaterThan(-1);
         expect(defIdx).toBeLessThan(useIdx);
+
+        // Debug-grid assembled-source evaluation: same body, every var listed.
+        const evaluation = await generateDebugEvaluation(editor, engine);
+        expect(evaluation.lines.some((l) => l.includes("hole(context"))).toBe(true);
+        expect(evaluation.assignments.map((a) => a.variable)).toContain("v1");
+        expect(evaluation.assignments.some((a) => a.variable.startsWith("sketch_"))).toBe(true);
 
         const roundTrip = serializeGraph(editor);
         const tuples = (g: ReturnType<typeof serializeGraph>) =>

@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BTFeatureScriptEvalResponse1859 } from 'onshape-typescript-fetch';
 import {
     attributeNotices,
+    debugLinesFromSource,
     evaluateDebugScript,
+    evaluateScriptLines,
     generateDebugScript,
     parseFSValue,
     selectionKey,
@@ -263,5 +265,53 @@ describe('evaluateDebugScript', () => {
 
     it('keys values exactly as "nodeId.socket"', () => {
         expect(selectionKey({ nodeId: 'n1', socket: 'out' })).toBe('n1.out');
+    });
+});
+
+describe('debugLinesFromSource / evaluateScriptLines', () => {
+    const SOURCE = [
+        'FeatureScript 2960;',
+        'export const holeTest = defineFeature(function(context is Context, id is Id, definition is map)',
+        'precondition',
+        '{',
+        '\tdefinition.myparameter is string;',
+        '}',
+        '{',
+        '\t// vector',
+        '\tvar v0 = vector(0 * millimeter, 0 * millimeter, 8 * millimeter);',
+        '\t// plane',
+        '\tvar v1 = plane(v0, v0);',
+        '\tvar sketch_b666 = newSketchOnPlane(context, id + "n_b666", { "sketchPlane" : v1 });',
+        '\thole(context, id + "n_hole", {});',
+        '});',
+        '',
+    ].join('\n');
+
+    it('extracts the dedented body and labels bindings by producer comment', () => {
+        const { lines, assignments } = debugLinesFromSource(SOURCE);
+        expect(lines[0]).toBe('// vector');
+        expect(lines).toContain('hole(context, id + "n_hole", {});');
+        expect(assignments.map((a) => [a.key, a.variable])).toEqual([
+            ['vector.v0', 'v0'],
+            ['plane.v1', 'v1'],
+            ['sketch_b666.sketch_b666', 'sketch_b666'],
+        ]);
+    });
+
+    it('evaluateScriptLines wraps the body and returns typed values by assignment key', async () => {
+        const { lines, assignments } = debugLinesFromSource(SOURCE);
+        const { api, calls } = stubApi({
+            btType: 'BTFeatureScriptEvalResponse-1859',
+            result: {
+                btType: 'BTFSValueMap-2062',
+                value: {
+                    'vector.v0': { btType: 'BTFSValueWithUnits-1817', value: 5, unitToPower: { length: 1 } },
+                },
+            } as never,
+        });
+        const result = await evaluateScriptLines(api, TARGET, null, lines, assignments);
+        expect(calls[0].bTFeatureScriptEvalCall2377?.script).toContain('debugResult["vector.v0"] = v0;');
+        expect(result.values['vector.v0']).toEqual({ kind: 'units', value: 5, unitToPower: { length: 1 } });
+        expect(result.errors.some((e) => e.key === 'plane.v1')).toBe(true);
     });
 });

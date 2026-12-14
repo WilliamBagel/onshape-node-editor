@@ -31,7 +31,7 @@ import { buildPaletteInsertables, type PaletteInsertable } from './rete/catalog-
 import { canDispatchAction } from './ui/actionPalette';
 import type { CommandId, ShortcutBindings } from './ui/editorSettings';
 import { defaultCatalog } from './onshape/catalog/spec-catalog';
-import type { DebugNodeSource, DebugSelection, EvalFeatureScriptApiLike } from './onshape-utils/evalfeaturescript';
+import type { DebugLinesResult, DebugNodeSource, DebugSelection, EvalFeatureScriptApiLike } from './onshape-utils/evalfeaturescript';
 import { selectedNodeIds } from './rete/modified-rete/connection-raise';
 
 /**
@@ -192,6 +192,10 @@ export default defineComponent({
       const api = this.featureStudioHost()?.onshape?.partStudioApi;
       return api != null ? (api as unknown as EvalFeatureScriptApiLike) : null;
     },
+    /** Assembled-source evaluation loader for the debug grid (all variables). */
+    debugEvaluationFn(): (() => Promise<DebugLinesResult | null>) | null {
+      return this.controls?.debugEvaluation ?? null;
+    },
   },
   watch: {
     /** #16: while the grid is open, pulse on graph change (panel debounces it). */
@@ -201,6 +205,10 @@ export default defineComponent({
         this.debugGraphTimer = null;
       }
       if (!open) return;
+      // Force a sources recompute on open: the pulse baseline below is
+      // taken now, so changes made before opening would otherwise
+      // leave the grid showing the mount-time default graph.
+      this.debugGraphVersion += 1;
       // No stored target yet: resolve the single Part Studio now so the
       // grid can evaluate (workspace targets are fine — see harness).
       if (this.featureStudioHost()?.getPartStudioTarget() == null) {
@@ -894,6 +902,7 @@ export default defineComponent({
       :target="debugTarget"
       :api="debugApi"
       :microversion="debugMicroversion"
+      :load-evaluation="debugEvaluationFn"
       :graph-version="debugGraphVersion"
       @close="debugGridOpen = false"
       @select-node="runLocateNode"
