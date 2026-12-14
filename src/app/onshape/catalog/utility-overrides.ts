@@ -471,7 +471,7 @@ export const BN_SKETCH: UtilityOverride[] = [
         template: "bnSkPoint({sketch}, {pointId}, {x}, {y})",
         helper: {
             name: "bnSkPoint",
-            source: `function bnSkPoint(sketch is Sketch, pointId is string, x is Quantity, y is Quantity) returns Sketch
+            source: `function bnSkPoint(sketch is Sketch, pointId is string, x is ValueWithUnits, y is ValueWithUnits) returns Sketch
 {
 \tskPoint(sketch, pointId, {"position" : vector(x, y)});
 \treturn sketch;
@@ -493,7 +493,7 @@ export const BN_SKETCH: UtilityOverride[] = [
         template: "bnSkLineSegment({sketch}, {lineId}, {startX}, {startY}, {endX}, {endY})",
         helper: {
             name: "bnSkLineSegment",
-            source: `function bnSkLineSegment(sketch is Sketch, lineId is string, startX is Quantity, startY is Quantity, endX is Quantity, endY is Quantity) returns Sketch
+            source: `function bnSkLineSegment(sketch is Sketch, lineId is string, startX is ValueWithUnits, startY is ValueWithUnits, endX is ValueWithUnits, endY is ValueWithUnits) returns Sketch
 {
 \tskLineSegment(sketch, lineId, {"start" : vector(startX, startY), "end" : vector(endX, endY)});
 \treturn sketch;
@@ -515,7 +515,7 @@ export const BN_SKETCH: UtilityOverride[] = [
         template: "bnSkCircle({sketch}, {circleId}, {centerX}, {centerY}, {radius})",
         helper: {
             name: "bnSkCircle",
-            source: `function bnSkCircle(sketch is Sketch, circleId is string, centerX is Quantity, centerY is Quantity, radius is Quantity) returns Sketch
+            source: `function bnSkCircle(sketch is Sketch, circleId is string, centerX is ValueWithUnits, centerY is ValueWithUnits, radius is ValueWithUnits) returns Sketch
 {
 \tskCircle(sketch, circleId, {"center" : vector(centerX, centerY), "radius" : radius});
 \treturn sketch;
