@@ -315,6 +315,10 @@ Candidates, in priority order:
    **Probe 2026-12-13: BLOCKED on the disc.** No cylinder primitive in the
    cached specs (same gate as #2); bolt-hole circle via circularPattern is
    nodeable, but there is no disc to drill. Revisit after Wave 3b.
+   **Update 2026-12-13:** Wave 3b v1 unblocked it at codegen level —
+   flange-graph.test.ts pins disc (r20 x 6mm) minus one holes sketch
+   (bore r6 + 6x bolt r2 on r12 bolt circle) extruded REMOVE. Live
+   region semantics still pending the Brave probe.
 6. **Bent tube / lofted transition (probe first).** Sweep along a bent path
    or loft between primitive-derived profiles, only if the cached specs
    expose workable profile/path queries without the deferred sketch
