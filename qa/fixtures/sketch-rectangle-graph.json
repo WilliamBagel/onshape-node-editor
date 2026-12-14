@@ -1,0 +1,904 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "SketchBox",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "SketchBox"
+      },
+      "preconditions": []
+    },
+    {
+      "id": "a222222222222222",
+      "kind": "function",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "plane",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Plane",
+          "scrapedType": "Plane",
+          "description": "The constructed plane."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "origin",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane origin."
+        },
+        {
+          "name": "normal",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane normal direction."
+        }
+      ],
+      "utilityId": "plane"
+    },
+    {
+      "id": "a333333333333333",
+      "kind": "function",
+      "position": {
+        "x": 300,
+        "y": 200
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * mm"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "0 * millimeter"
+      }
+    },
+    {
+      "id": "a444444444444444",
+      "kind": "function",
+      "position": {
+        "x": 300,
+        "y": 320
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * mm"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * mm"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "1 * millimeter"
+      }
+    },
+    {
+      "id": "b555555555555555",
+      "kind": "utility-statement",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnNewSketch"
+    },
+    {
+      "id": "c066666666666666",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkLineSegment",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "lineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"line1\""
+        },
+        {
+          "name": "startX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "startY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start Y.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End Y.",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "bnSkLineSegment",
+      "literals": {
+        "lineId": "\"line1\"",
+        "startX": "0 * millimeter",
+        "startY": "0 * millimeter",
+        "endX": "10 * millimeter",
+        "endY": "0 * millimeter"
+      }
+    },
+    {
+      "id": "c166666666666666",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 140
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkLineSegment",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "lineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"line1\""
+        },
+        {
+          "name": "startX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "startY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start Y.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End Y.",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "bnSkLineSegment",
+      "literals": {
+        "lineId": "\"line2\"",
+        "startX": "10 * millimeter",
+        "startY": "0 * millimeter",
+        "endX": "10 * millimeter",
+        "endY": "10 * millimeter"
+      }
+    },
+    {
+      "id": "c266666666666666",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 280
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkLineSegment",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "lineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"line1\""
+        },
+        {
+          "name": "startX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "startY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start Y.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End Y.",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "bnSkLineSegment",
+      "literals": {
+        "lineId": "\"line3\"",
+        "startX": "10 * millimeter",
+        "startY": "10 * millimeter",
+        "endX": "0 * millimeter",
+        "endY": "10 * millimeter"
+      }
+    },
+    {
+      "id": "c366666666666666",
+      "kind": "function",
+      "position": {
+        "x": 900,
+        "y": 420
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkLineSegment",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "lineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"line1\""
+        },
+        {
+          "name": "startX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "startY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "Start Y.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endX",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End X.",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "endY",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "ValueWithUnits",
+          "description": "End Y.",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "bnSkLineSegment",
+      "literals": {
+        "lineId": "\"line4\"",
+        "startX": "0 * millimeter",
+        "startY": "10 * millimeter",
+        "endX": "0 * millimeter",
+        "endY": "0 * millimeter"
+      }
+    },
+    {
+      "id": "d777777777777777",
+      "kind": "function",
+      "position": {
+        "x": 1200,
+        "y": 200
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkSolve",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        }
+      ],
+      "utilityId": "bnSkSolve"
+    },
+    {
+      "id": "d888888888888888",
+      "kind": "function",
+      "position": {
+        "x": 1200,
+        "y": 320
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSketchRegion",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "The sketch region query (e.g. extrude entities)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The solved sketch (consumed to force solve ordering)."
+        },
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Sketch feature id (wire bnNewSketch id output)."
+        }
+      ],
+      "utilityId": "bnSketchRegion"
+    },
+    {
+      "id": "e999999999999999",
+      "kind": "CustomFeature",
+      "position": {
+        "x": 1500,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "8c82101038bc8039e0841f23",
+        "featureType": "extrude",
+        "microversion": "1ca80eee74f1078998ebd3e8"
+      },
+      "parameters": {
+        "domain": {
+          "type": "Enum",
+          "value": "MODEL"
+        },
+        "bodyType": {
+          "type": "Enum",
+          "value": "SOLID"
+        },
+        "operationType": {
+          "type": "Enum",
+          "value": "NEW"
+        },
+        "surfaceOperationType": {
+          "type": "Enum",
+          "value": "NEW"
+        },
+        "flatOperationType": {
+          "type": "Enum",
+          "value": "REMOVE"
+        },
+        "entities": {
+          "type": "QueryList",
+          "value": []
+        },
+        "surfaceEntities": {
+          "type": "QueryList",
+          "value": []
+        },
+        "wallShape": {
+          "type": "QueryList",
+          "value": []
+        },
+        "midplane": {
+          "type": "Boolean",
+          "value": false
+        },
+        "thickness1": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.005,
+            "units": "meter"
+          }
+        },
+        "flipWall": {
+          "type": "Boolean",
+          "value": false
+        },
+        "thickness2": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0,
+            "units": "meter"
+          }
+        },
+        "thickness": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.005,
+            "units": "meter"
+          }
+        },
+        "endBound": {
+          "type": "Enum",
+          "value": "BLIND"
+        },
+        "oppositeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "depth": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 10,
+            "units": "millimeter"
+          }
+        },
+        "endBoundEntityFace": {
+          "type": "QueryList",
+          "value": []
+        },
+        "endBoundEntityBody": {
+          "type": "QueryList",
+          "value": []
+        },
+        "endBoundEntityVertex": {
+          "type": "QueryList",
+          "value": []
+        },
+        "hasOffset": {
+          "type": "Boolean",
+          "value": false
+        },
+        "offsetDistance": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        },
+        "offsetOppositeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "hasExtrudeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "extrudeDirection": {
+          "type": "QueryList",
+          "value": []
+        },
+        "startOffset": {
+          "type": "Boolean",
+          "value": false
+        },
+        "startOffsetBound": {
+          "type": "Enum",
+          "value": "BLIND"
+        },
+        "startOffsetDistance": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        },
+        "startOffsetOppositeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "startOffsetEntity": {
+          "type": "QueryList",
+          "value": []
+        },
+        "symmetric": {
+          "type": "Boolean",
+          "value": false
+        },
+        "hasDraft": {
+          "type": "Boolean",
+          "value": false
+        },
+        "draftAngle": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 3,
+            "units": "degree"
+          }
+        },
+        "draftPullDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "hasSecondDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "secondDirectionBound": {
+          "type": "Enum",
+          "value": "BLIND"
+        },
+        "secondDirectionOppositeDirection": {
+          "type": "Boolean",
+          "value": true
+        },
+        "secondDirectionDepth": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        },
+        "secondDirectionBoundEntityFace": {
+          "type": "QueryList",
+          "value": []
+        },
+        "secondDirectionBoundEntityBody": {
+          "type": "QueryList",
+          "value": []
+        },
+        "secondDirectionBoundEntityVertex": {
+          "type": "QueryList",
+          "value": []
+        },
+        "hasSecondDirectionOffset": {
+          "type": "Boolean",
+          "value": false
+        },
+        "secondDirectionOffsetDistance": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        },
+        "secondDirectionOffsetOppositeDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "hasSecondDirectionDraft": {
+          "type": "Boolean",
+          "value": false
+        },
+        "secondDirectionDraftAngle": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 3,
+            "units": "degree"
+          }
+        },
+        "secondDirectionDraftPullDirection": {
+          "type": "Boolean",
+          "value": false
+        },
+        "defaultScope": {
+          "type": "Boolean",
+          "value": false
+        },
+        "booleanScope": {
+          "type": "QueryList",
+          "value": []
+        },
+        "defaultSurfaceScope": {
+          "type": "Boolean",
+          "value": true
+        },
+        "booleanSurfaceScope": {
+          "type": "QueryList",
+          "value": []
+        }
+      }
+    },
+    {
+      "id": "f000000000000000",
+      "kind": "output-feature",
+      "position": {
+        "x": 1800,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "a333333333333333",
+      "sourceOutput": "return",
+      "target": "a222222222222222",
+      "targetInput": "origin"
+    },
+    {
+      "source": "a444444444444444",
+      "sourceOutput": "return",
+      "target": "a222222222222222",
+      "targetInput": "normal"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "b555555555555555",
+      "targetInput": "context"
+    },
+    {
+      "source": "a222222222222222",
+      "sourceOutput": "return",
+      "target": "b555555555555555",
+      "targetInput": "sketchPlane"
+    },
+    {
+      "source": "b555555555555555",
+      "sourceOutput": "sketch",
+      "target": "c066666666666666",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "c066666666666666",
+      "sourceOutput": "return",
+      "target": "c166666666666666",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "c166666666666666",
+      "sourceOutput": "return",
+      "target": "c266666666666666",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "c266666666666666",
+      "sourceOutput": "return",
+      "target": "c366666666666666",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "c366666666666666",
+      "sourceOutput": "return",
+      "target": "d777777777777777",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "d777777777777777",
+      "sourceOutput": "return",
+      "target": "d888888888888888",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "b555555555555555",
+      "sourceOutput": "id",
+      "target": "d888888888888888",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "b555555555555555",
+      "sourceOutput": "context",
+      "target": "e999999999999999",
+      "targetInput": "context"
+    },
+    {
+      "source": "d888888888888888",
+      "sourceOutput": "return",
+      "target": "e999999999999999",
+      "targetInput": "entities"
+    },
+    {
+      "source": "e999999999999999",
+      "sourceOutput": "context",
+      "target": "f000000000000000",
+      "targetInput": "context"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "a222222222222222",
+    "a333333333333333",
+    "a444444444444444",
+    "b555555555555555",
+    "c066666666666666",
+    "c166666666666666",
+    "c266666666666666",
+    "c366666666666666",
+    "d777777777777777",
+    "d888888888888888",
+    "e999999999999999",
+    "f000000000000000"
+  ]
+}
