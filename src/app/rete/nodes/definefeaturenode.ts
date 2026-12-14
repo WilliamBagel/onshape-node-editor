@@ -6,6 +6,7 @@ import { OnshapeSocket } from "../onshapesockets";
 import { NodeFeaturescriptInfo } from "../../onshape-utils/featurestudiogenerator";
 import { btTypeToFeaturescriptType, getSpecFromFeatureSpec } from "../../onshape-utils/bttypetools";
 import { STD } from "../../onshape-utils/stdlib";
+import { cachedFeatureTypes } from "../../onshape/feature-spec-cache";
 import { camelize, escapeFsString, toFsIdentifier } from "../../utils/stringutils";
 import type {
     SerializedDefineFeatureNode,
@@ -407,9 +408,19 @@ export class DefineFeatureNode extends OnshapeNode {
 
         preconditionString += '}';
 
+        // The exported const name must not shadow a std feature
+        // function the body calls: a feature titled "Loft" calling
+        // std loft() emitted `export const loft` + `loft(context, ...)`
+        // — a self-reference that fails FS compilation (live-proven
+        // 2026-12-14). Suffix reserved std names; the const name is
+        // internal (identity is the Feature Type Name annotation).
+        const baseName = toFsIdentifier(camelize(this.getTitle()), 'myFeature');
+        const reservedStdNames = new Set(cachedFeatureTypes().map((ft) => toFsIdentifier(camelize(ft), ft)));
+        const constName = reservedStdNames.has(baseName) ? `${baseName}Feature` : baseName;
+
         return [
             `annotation { "${escapeFsString(this.annotation.type)}" : "${escapeFsString(this.annotation.value || this.title)}" }`,
-            `export const ${toFsIdentifier(camelize(this.getTitle()), 'myFeature')} = defineFeature(function(context is Context, id is Id, definition is map)`,
+            `export const ${constName} = defineFeature(function(context is Context, id is Id, definition is map)`,
             preconditionString,
             `{`
         ].join('\n');
