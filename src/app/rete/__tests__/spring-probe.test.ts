@@ -65,6 +65,10 @@ describe("spring probe v1", () => {
         setLit(qFace, "entityType", "EntityType.FACE");
 
         const helix = entryNode("helix") as CustomFeatureNode; helix.id = "1212121212121212";
+        helix.updateParameter("height", { value: 20, units: "millimeter" });
+        helix.updateParameter("helicalPitch", { value: 5, units: "millimeter" });
+        helix.updateParameter("startRadius", { value: 15, units: "millimeter" });
+        helix.updateParameter("endRadius", { value: 15, units: "millimeter" });
 
         const end = new OutputFeatureNode(); end.id = "f000000000000000";
 
@@ -92,6 +96,5 @@ describe("spring probe v1", () => {
         expect(source).not.toMatch(/\d \* ,/);
         expect(source).toContain('"revolutions": 4,');
         expect(serializeGraph(editor).nodes?.length).toBeGreaterThan(0);
-        console.log("WROTE /tmp/spring-v1.json");
     });
 });
