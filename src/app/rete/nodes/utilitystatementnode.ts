@@ -148,9 +148,22 @@ export class UtilityStatementNode extends OnshapeNode {
     public getFeaturescript(variableMapping: Record<string, string>): string {
         const context = variableMapping["context"] ?? "context";
         const id = variableMapping["id"] ?? "id";
-        const parts = this.def.definition.map(
-            ({ key, mapKey }) => `"${mapKey}" : ${this.argumentFor(key, variableMapping)}`,
-        );
+        const args = this.def.definition.map(({ key, mapKey }) => ({
+            key,
+            mapKey,
+            text: this.argumentFor(key, variableMapping),
+        }));
+        // An unwired booleanScope reaches here as the empty-selection
+        // literal qUnion([]) with defaultScope=false. Emitting that
+        // SUPPRESSES std's scope heuristics (specified-but-empty scope)
+        // and evaluation then fails with BOOLEAN_NEED_ONE_SOLID
+        // (live-proven: knob bore extrude -> featureState ERROR,
+        // 2026-12-14). Omit both keys so std defines the scope, which
+        // is what the Onshape UI does for a fresh extrude/boolean.
+        const omitEmptyScope = args.some((a) => a.key === "booleanScope" && a.text === "qUnion([])");
+        const parts = args
+            .filter((a) => !(omitEmptyScope && (a.key === "booleanScope" || (a.key === "defaultScope" && a.text === "false"))))
+            .map(({ mapKey, text }) => `"${mapKey}" : ${text}`);
         const call = `${this.def.fsFunction}(${context}, ${id}, { ${parts.join(", ")} });`;
         return this.def.capture != null ? `var ${captureVariableFor(this.id)} = ${call}` : call;
     }
