@@ -76,8 +76,10 @@ describe("loft probe (corpus #6)", () => {
         profiles.id = "a000000000000001";
 
         const loft = entryNode("loft") as CustomFeatureNode; loft.id = "1212121212121212";
-        loft.updateParameter("startMagnitude", { value: 10, units: "millimeter" });
-        loft.updateParameter("endMagnitude", { value: 10, units: "millimeter" });
+        loft.updateParameter("startMagnitude", { value: 10, units: "" });
+        loft.updateParameter("endMagnitude", { value: 10, units: "" });
+        loft.updateParameter("sectionCount", { value: 5, units: "" });
+        loft.updateParameter("curveCount", { value: 10, units: "" });
 
         const end = new OutputFeatureNode(); end.id = "f000000000000000";
 
@@ -109,10 +111,13 @@ describe("loft probe (corpus #6)", () => {
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
         const seg = source.slice(source.indexOf("loft("), source.indexOf("loft(") + 900);
                 expect(source).toContain("loft(context");
+        expect(source).toContain("export const loftFeature");
+        expect(source).not.toContain("export const loft =");
         // ParameterArray elements are member maps, never bare queries
         // (live-proven 2026-12-14: [v8, v10] failed insert).
         expect(source).toContain('"sheetProfilesArray": [{"sheetProfileEntities":');
-        writeFileSync("/tmp/loft-v2.json", JSON.stringify(serializeGraph(editor)));
+        writeFileSync("/tmp/loft-v4.json", JSON.stringify(serializeGraph(editor)));
+        writeFileSync("/tmp/loft-source.fs", source);
         console.log("WROTE /tmp/loft-v1.json");
     });
 });
