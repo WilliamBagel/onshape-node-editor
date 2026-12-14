@@ -273,12 +273,38 @@ export function debugLinesFromSource(
     const bodyEnd = afterDefine.lastIndexOf('\n});');
     if (bodyEnd < bodyStart) throw new Error('Feature body is not terminated in generated source.');
     const rawLines = afterDefine.slice(bodyStart, bodyEnd).split('\n');
-    const lines = rawLines.map((l) => (l.startsWith('\t') ? l.slice(1) : l));
-    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+    const bodyLines = rawLines.map((l) => (l.startsWith('\t') ? l.slice(1) : l));
+    while (bodyLines.length > 0 && bodyLines[bodyLines.length - 1].trim() === '') bodyLines.pop();
+
+    // Helpers live OUTSIDE the feature body (top-level `function bn*(...)`
+    // declarations in the generated source) — the body calls them, so the
+    // debug lambda must define them too (live-proven missing 2026-12-14:
+    // `bnSkCircle` etc. were called but never defined -> 0 values).
+    // Convert to const function expressions (nested declarations are not
+    // accepted by the eval lambda; this form is live-proven).
+    const exportIdx = source.indexOf('export const');
+    const headEnd = exportIdx >= 0 ? exportIdx : defineIdx;
+    const headLines = source.slice(0, headEnd).split('\n');
+    const helperLines: string[] = [];
+    for (let i = 0; i < headLines.length; i++) {
+        const line = headLines[i];
+        if (!line.startsWith('function ')) continue;
+        helperLines.push(line.replace(/^function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/, 'const $1 = function('));
+        i++;
+        while (i < headLines.length && headLines[i] !== '}') {
+            helperLines.push(headLines[i]);
+            i++;
+        }
+        if (i < headLines.length) helperLines.push('};');
+    }
+
+    // The body addresses its features as `id + "n_..."`; the debug lambda
+    // has no `id` parameter, so bind a deterministic one (makeId is std).
+    const lines = ['var id = makeId("debug");', ...helperLines, ...bodyLines];
 
     const assignments: DebugScriptAssignment[] = [];
     let pendingLabel = '';
-    for (const line of lines) {
+    for (const line of bodyLines) {
         const trimmed = line.trim();
         if (trimmed.startsWith('//')) {
             pendingLabel = trimmed.slice(2).trim().replace(/\s+/g, ' ');
