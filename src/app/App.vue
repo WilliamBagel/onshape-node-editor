@@ -189,13 +189,18 @@ export default defineComponent({
       return buildPaletteInsertables(this.catalogEntries, this.paletteGroupDefs);
     },
     debugApi(): EvalFeatureScriptApiLike | null {
-      const host = this.featureStudioHost()?.onshape;
+      const host = this.featureStudioHost()?.onshape as unknown as {
+        evalFeatureScriptRaw?: (pe: {
+          did: string; wvm: string; wvmid: string; eid: string;
+          bTFeatureScriptEvalCall2377?: Record<string, unknown>;
+        }) => Promise<unknown>;
+      } | undefined;
       if (host == null || typeof host.evalFeatureScriptRaw !== 'function') return null;
       // Raw adapter, NOT the generated PartStudioApi: its response
       // deserializer drops the FQCN-typed result map (live-proven
       // 2026-12-14 — HTTP 200 with values, grid showed 0).
       return {
-        evalFeatureScript: (pe) => host.evalFeatureScriptRaw(pe) as ReturnType<EvalFeatureScriptApiLike['evalFeatureScript']>,
+        evalFeatureScript: (pe) => host.evalFeatureScriptRaw!(pe) as ReturnType<EvalFeatureScriptApiLike['evalFeatureScript']>,
       };
     },
     /** Assembled-source evaluation loader for the debug grid (all variables). */
