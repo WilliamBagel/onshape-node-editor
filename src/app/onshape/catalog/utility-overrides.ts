@@ -568,6 +568,21 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         outputs: [port('return', 'Query', 'Entities created by the feature.', undefined, 'Query')],
         tooltip: 'Maps to FeatureScript qCreatedBy(featureId, entityType) (Modeling/query).',
     },
+    // Scraped qUnion entry is untyped (subqueries: Unknown, return:
+    // QueryList) and palette-hidden; the std signature is
+    // qUnion(subqueries is array) returns Query (query.fs:1128), with
+    // 2-/3-arg Query overloads. Curated array form (golfball corpus):
+    // multi-tool booleans need one Query unioning N subqueries.
+    'qUnion::': {
+        utilityId: 'qUnion',
+        displayName: 'qUnion',
+        kind: 'value',
+        inputs: [
+            port('subqueries', 'QueryList', 'Subqueries to union (wire an array of Query).'),
+        ],
+        outputs: [port('return', 'Query', 'Union of the subqueries.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qUnion(subqueries) (Modeling/query).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
