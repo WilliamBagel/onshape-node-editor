@@ -177,14 +177,42 @@ export class BaseApp {
      * @param url URL of Onshape document to extract style sheets from
      * @returns
      */
+    /** Locally bundled Onshape CSS copies (same files initDev links):
+     *  fallback when scraping the live document page fails, so the app
+     *  never mounts unstyled (massive icons / wrong fonts). */
+    private insertLocalOnshapeCSS(headElement: HTMLElement): void {
+        for (const file of ['onshape-design-tokens.min.css', 'vendor-bundle.css', 'woolsthorpe.css']) {
+            headElement.appendChild(createDocumentElement('link', {
+                href: `${this.myclient}/onshape/${file}`,
+                rel: 'stylesheet',
+                type: 'text/css',
+            }));
+        }
+    }
+
     public insertOnshapeCSS(url: string): Promise<boolean> {
         return new Promise<boolean>((resolve) => {
             // Never hang startup on CSS scraping: any failure resolves
             // false and the app mounts unstyled rather than never.
             const settleTimeout = setTimeout(() => resolve(false), 15_000);
             const settle = (v: boolean) => { clearTimeout(settleTimeout); resolve(v); };
-            this.getOnshapeFile(url).catch((): string | undefined => { settle(false); return undefined; }).then((html) => {
-                if (html === undefined) return;
+            // Scrape the DOCUMENT page, not the referrer: after the OAuth
+            // bounce the referrer is oauth.onshape.com, which the getfile
+            // allowlist (cad.onshape.com only) 403s — mounting unstyled.
+            const docUrl = this.documentId !== ''
+                ? `${this.server}/documents/${this.documentId}/w/${this.workspaceId}/e/${this.elementId}`
+                : url;
+            this.getOnshapeFile(docUrl)
+                .catch((): string | undefined => undefined)
+                .then((html) => html ?? this.getOnshapeFile(url))
+                .catch((): string | undefined => undefined)
+                .then((html) => {
+                if (html === undefined) {
+                    const headElement = document.getElementsByTagName('head')[0];
+                    if (headElement) this.insertLocalOnshapeCSS(headElement);
+                    settle(true);
+                    return;
+                }
                 // Extract all the <link html elements from the file.
                 const re = new RegExp(/<link[^>]*>/g);
                 const found = html.match(re);
@@ -264,6 +292,9 @@ export class BaseApp {
                             }
                         });
                         Promise.all(cssPromises).then(() => settle(true)).catch(() => settle(false));
+                    } else {
+                        this.insertLocalOnshapeCSS(headElement);
+                        settle(true);
                     }
                 }
             });
@@ -341,6 +372,12 @@ export class BaseApp {
                 ? document.referrer
                 : document.location.href;
 
+        // Cache the ids first: insertOnshapeCSS builds the document URL
+        // from them (the OAuth-bounce referrer is not scrapeable).
+        this.documentId = config.documentId;
+        this.elementId = config.elementId;
+        this.workspaceId = config.workspaceId;
+
         const promises: Promise<any>[] = [];
 
         // Use that URL to scrape out the CSS and patch our Iframe to use the same CSS
@@ -352,12 +389,6 @@ export class BaseApp {
         this.onshape = new OnshapeAPI(config);
 
         //
-        // Cache the ones we need to work with overall
-        //
-        this.documentId = config.documentId;
-        this.elementId = config.elementId;
-        this.workspaceId = config.workspaceId;
-
         promises.push(this.onshape.init())
 
         Promise.all(promises).then(() => {
