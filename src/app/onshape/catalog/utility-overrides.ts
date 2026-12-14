@@ -722,7 +722,11 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         displayName: 'qUnion',
         kind: 'value',
         inputs: [
-            port('subqueries', 'QueryList', 'Subqueries to union (wire an array of Query).'),
+            // 'array' (not 'QueryList'): QueryList normalizes to scalar Query,
+            // and checkCompatibility refuses array->non-array, which dropped
+            // array-literal wires on load (knob harness). array<unknown>
+            // accepts array<Query> and emits the array variable verbatim.
+            port('subqueries', 'array', 'Subqueries to union (wire an array of Query).'),
         ],
         outputs: [port('return', 'Query', 'Union of the subqueries.', undefined, 'Query')],
         tooltip: 'Maps to FeatureScript qUnion(subqueries) (Modeling/query).',

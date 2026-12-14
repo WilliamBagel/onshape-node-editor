@@ -52,7 +52,9 @@
     "qa:keyboard": "node qa/harness/keyboard-check.mjs",
     "qa:report": "node qa/harness/report.mjs",
     "qa:review": "node qa/review/review-packet.mjs",
-    "qa:golfball": "node qa/harness/golfball-check.mjs"
+    "qa:golfball": "node qa/harness/golfball-check.mjs",
+    "qa:knob": "node qa/harness/knob-check.mjs",
+    "qa:flange": "node qa/harness/flange-check.mjs"
   },
   "dependencies": {
     "@rwh/keystrokes": "^1.5.6",

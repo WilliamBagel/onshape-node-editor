@@ -3604,8 +3604,8 @@
       "inputs": [
         {
           "name": "subqueries",
-          "valueType": "QueryList",
-          "scrapedType": "QueryList",
+          "valueType": "array",
+          "scrapedType": "array",
           "description": "Subqueries to union (wire an array of Query)."
         }
       ],
