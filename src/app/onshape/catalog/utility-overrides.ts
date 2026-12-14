@@ -563,6 +563,25 @@ export const BN_SKETCH: UtilityOverride[] = [
         },
         tooltip: "Sketch region query. Wraps qSketchRegion(featureId); the sketch input forces the bnSk* chain (incl. bnSkSolve) to emit first.",
     },
+    {
+        utilityId: "bnSketchPoints",
+        displayName: "bnSketchPoints",
+        kind: "value",
+        inputs: [
+            port("sketch", "Sketch", "The solved sketch (consumed to force solve ordering)."),
+            port("featureId", "Id", "Sketch feature id (wire bnNewSketch id output)."),
+        ],
+        outputs: [port("return", "Query", "All entities created by the sketch (regions, points, wire bodies).")],
+        template: "bnSketchPoints({sketch}, {featureId})",
+        helper: {
+            name: "bnSketchPoints",
+            source: `function bnSketchPoints(sketch is Sketch, featureId is Id) returns Query
+{
+	return qCreatedBy(featureId);
+}`,
+        },
+        tooltip: "Sketch points/entities query. Wraps the 1-arg qCreatedBy(featureId), which returns sketch regions, points and wire bodies — the typed overloads miss sketch points.",
+    },
 ];
 
 /** Synthetic palette entries for the bn sketch builders. */
