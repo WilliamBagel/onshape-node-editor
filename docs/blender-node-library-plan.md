@@ -260,9 +260,17 @@ Candidates, in priority order:
    by existing fixtures.
 4. **Spring / coil.** Helix path swept with a circular profile. Stresses
    helix + sweep + curve queries — paths no current fixture exercises.
+   **Probe 2026-12-13: BLOCKED on profile/path queries.** Cached helix spec
+   is sketch-driven (initEntities/axis/edge/startPoint/endPoint queries,
+   height/revolutions quantities); sweep needs profiles + path queries.
+   No circular profile face source exists without cylinder/sketch
+   (Wave 3b gate). Revisit with the sketch subsystem.
 5. **Pipe flange.** Disc with bolt-hole circle (circularPattern), centre
    bore and counterbore. The "ordinary manufacturable part" sanity graph:
    if this cannot be built parametrically, the library is not done.
+   **Probe 2026-12-13: BLOCKED on the disc.** No cylinder primitive in the
+   cached specs (same gate as #2); bolt-hole circle via circularPattern is
+   nodeable, but there is no disc to drill. Revisit after Wave 3b.
 6. **Bent tube / lofted transition (probe first).** Sweep along a bent path
    or loft between primitive-derived profiles, only if the cached specs
    expose workable profile/path queries without the deferred sketch
