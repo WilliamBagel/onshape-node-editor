@@ -240,6 +240,38 @@ generate the expected calls and the stubbed upload accepts the contents.
 - Wave 4 — publish + polish: promote inline helpers to the published
   blender.fs studio (Phase 1 import line present in generated source), grey
   out C/D palette entries with their reasons.
+  **Wave 4 spike 2026-12-13 (design only, grounded in current code):**
+  - *Library studio:* one published Feature Studio (working name
+    `blender.fs` in a dedicated library document) holding every bn*
+    helper. Generated studios import it exactly like std geometry.fs:
+    a triple-path import emitted through the existing dependencies
+    channel (NodeFeaturescriptInfo.dependencies) with the
+    upload-time version-pin refresh (resolveImportVersion,
+    featurestudioupload.ts:362) re-pinning the library version the
+    same way cross-document std pins refresh today. Generator change
+    is then small: nodes register a library dependency instead of
+    inlineHelpers; the dedupe/conflict logic retires, replaced by a
+    loud refusal when the pinned library version lacks a helper.
+  - *Open questions for the live probe:* (1) can the extension create
+    the library document/element via API, or must the owner create it
+    once in the UI and paste/bind its ids (setup step)? Extension
+    OAuth scopes during drives hint UI-creation is the safe path.
+    (2) Sharing: a public library doc others can import vs per-user
+    private copies — versioned import pins make either work; public
+    is better UX, private is simpler permissions. (3) Cutover:
+    dual-path (inline fallback when unbound) doubles emission paths
+    and test surface; recommend library-required with a loud setup
+    error, inline kept only behind a dev flag during migration.
+  - *Greyed C/D palette entries:* catalog gains optional
+    `blockedReason`; palette includes blocked entries (today
+    nodeableEntries filters them out, catalog-node-factory.ts:259)
+    rendered disabled with the reason as tooltip. Factory already
+    refuses non-nodeable (line 249) — no creation path changes.
+    Entries to grey: Euler/Quaternion conversions (no std quaternion
+    type — see Wave 3 notes), Resample/Subdivide/Reverse/Trim curve
+    ops (no std ops), in-graph parametric dimple count (templates
+    are scaffolding, not node generation). Each reason must cite the
+    probe that deferred it, reusing the corpus verdict texts.
 
 ### Example-graph test corpus (owner-requested 2026-12-13)
 
