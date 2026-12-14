@@ -336,25 +336,17 @@ Candidates, in priority order:
    by existing fixtures.
 4. **Spring / coil.** Helix path swept with a circular profile. Stresses
    helix + sweep + curve queries — paths no current fixture exercises.
-   **Probe 2026-12-13: BLOCKED on profile/path queries.** Cached helix spec
-   is sketch-driven (initEntities/axis/edge/startPoint/endPoint queries,
-   height/revolutions quantities); sweep needs profiles + path queries.
-   No circular profile face source exists without cylinder/sketch
-   (Wave 3b gate). Revisit with the sketch subsystem.
-   **Spike update 2026-12-13:** Wave 3b changed the picture — the sweep
-   PROFILE side is now solved (bnSketchRegion of a bnSkCircle profile).
-   Helix spec read from cache: axisType SURFACE/AXIS/CIRCLE,
-   pathType TURNS/PITCH, endType HEIGHT/END_POINT, startType
-   START_ANGLE/START_POINT, revolutions/height quantities. Remaining
-   unknowns, all live-probe territory: (1) helix creation inputs from
-   our primitives — initEntities/startPoint/axis presumably take
-   sketch-entity queries (only qSketchRegion exists for regions; no
-   curated sketch-line/point entity query), or a SURFACE axis face
-   (qFacesParallelToDirection can isolate disc caps, not the
-   cylindrical side face a spring wraps); (2) the helix edge as sweep
-   path via qCreatedBy(helix, EDGE); (3) sweep profile orientation at
-   the helix start tangent. Spring stays blocked pending that probe;
-   do not guess the initEntities semantics from the spec alone.
+   **LIVE-PROVEN 2026-12-14** (spring-graph.test.ts + spring-graph.json
+   fixture + qa:spring harness; Parts 2 = disc + coil solid):
+   axisType SURFACE takes the cylindrical face in `entities`
+   (UI BTMIndividualQuery; FS-equivalent qCreatedBy(face) works) and
+   leaves `axis` empty — wiring the face into `axis` fails evaluation
+   (probes v1-v3). Sweep path = qCreatedBy(helix, EntityType.EDGE),
+   profile = bnSketchRegion of a small circle sketch at the helix
+   start rim point. Two generator bugs found en route: unitless
+   quantities emitted invalid `4 * ,` (bare-number emission fix) and
+   hidden-quantity zeroing must preserve explicit user values
+   (spec-default-only zeroing).
 5. **Pipe flange.** Disc with bolt-hole circle (circularPattern), centre
    bore and counterbore. The "ordinary manufacturable part" sanity graph:
    if this cannot be built parametrically, the library is not done.

@@ -179,6 +179,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm run qa:dice
 
+      - name: QA spring
+        if: ${{ !cancelled() }}
+        run: pnpm run qa:spring
+
       - name: Drag-create gestures check
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
