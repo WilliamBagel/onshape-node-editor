@@ -28,6 +28,19 @@ export interface UtilityStatementDef {
     fsFunction: string;
     /** Optional Phase-0 inline helper definition emitted once per graph. */
     helper?: { name: string; source: string };
+    /**
+     * Wave 3b: when set, the statement ASSIGNS its return value to a
+     * deterministic per-node variable (`sketch_<nodeId>`) instead of
+     * discarding it, and the node exposes an extra output port under
+     * `capture.key` carrying that variable (e.g. bnNewSketch ->
+     * newSketchOnPlane returns Sketch).
+     */
+    capture?: { key: string; type: string };
+}
+
+/** Deterministic captured-variable name for a statement node id. */
+export function captureVariableFor(nodeId: string): string {
+    return `sketch_${nodeId.replace(/[^A-Za-z0-9_]/g, "_")}`;
 }
 
 export class UtilityStatementNode extends OnshapeNode {
@@ -66,6 +79,9 @@ export class UtilityStatementNode extends OnshapeNode {
                 this.literals[portDef.name] = portDef.defaultLiteral;
             }
         }
+        if (def.capture != null) {
+            this.addOutput(def.capture.key, new OnshapeOutput(new OnshapeSocket(def.capture.type), def.capture.key));
+        }
         this.addOutput("context", new OnshapeOutput(new OnshapeSocket("Context"), "Context"));
         // #101: Id output echoing the exact id passed to this statement
         // (see CustomFeatureNode / graph-codegen).
@@ -76,7 +92,15 @@ export class UtilityStatementNode extends OnshapeNode {
     public data(inputs: Record<string, any>): Record<string, any> {
         const result = super.data(inputs) as Record<string, any>;
         result["id"] = { id: this.id, name: "id" };
+        if (this.def.capture != null) {
+            result[this.def.capture.key] = { id: this.id, name: this.def.capture.key };
+        }
         return result;
+    }
+
+    /** Wave 3b: capture output key, when this statement captures its return. */
+    public captureOutputKey(): string | undefined {
+        return this.def.capture?.key;
     }
 
     public getTitle(): string {
@@ -127,7 +151,8 @@ export class UtilityStatementNode extends OnshapeNode {
         const parts = this.def.definition.map(
             ({ key, mapKey }) => `"${mapKey}" : ${this.argumentFor(key, variableMapping)}`,
         );
-        return `${this.def.fsFunction}(${context}, ${id}, { ${parts.join(", ")} });`;
+        const call = `${this.def.fsFunction}(${context}, ${id}, { ${parts.join(", ")} });`;
+        return this.def.capture != null ? `var ${captureVariableFor(this.id)} = ${call}` : call;
     }
 
     public getFeatureScriptInfo(variableMapping: Record<string, string>): NodeFeaturescriptInfo {

@@ -433,7 +433,150 @@ const BN_GEOMETRY: UtilityOverride[] = [
         outputs: bnContextOut,
         tooltip: "Blender Scale Elements (uniform, about origin). Generated helper bnScaleElements wrapping opTransform+scaleUniformly.",
     },
+    {
+        utilityId: "bnNewSketch",
+        displayName: "bnNewSketch",
+        kind: "statement",
+        inputs: [
+            port("sketchPlane", "Plane", "Sketch plane (wire a plane() node)."),
+        ],
+        outputs: [
+            ...bnContextOut,
+            port("id", "Id", "Sketch feature id (wire into bnSketchRegion)."),
+            port("sketch", "Sketch", "Captured sketch; chain bnSk* builders from here."),
+        ],
+        tooltip: "New sketch on a plane. Capture statement: var sketch_<id> = newSketchOnPlane(context, id, { sketchPlane }) (Modeling/sketch).",
+    },
 ];
+
+/** Wave 3b sketch builders: Phase-0 value helpers returning the mutated
+ *  Sketch, so entity construction chains as dataflow. Entity ids are
+ *  editable string literals (unique per sketch). Signatures pinned from
+ *  fetched sketch.fs (skPoint:304, skLineSegment:325, skCircle:445,
+ *  skSolve:274) and query.fs (qSketchRegion:1790). */
+const bnSketchPort = port("sketch", "Sketch", "The sketch to add to.");
+const bnSketchOut: CatalogPort[] = [port("return", "Sketch", "The sketch (mutated).")];
+const bnEntityId = (name: string, fallback: string) =>
+    port(name, "String", "Sketch entity id (unique per sketch).", fallback);
+const bnCoord = (name: string, description: string) =>
+    port(name, "ValueWithUnits", description, "0 * millimeter");
+
+export const BN_SKETCH: UtilityOverride[] = [
+    {
+        utilityId: "bnSkPoint",
+        displayName: "bnSkPoint",
+        kind: "value",
+        inputs: [bnSketchPort, bnEntityId("pointId", '"point1"'), bnCoord("x", "X position."), bnCoord("y", "Y position.")],
+        outputs: bnSketchOut,
+        template: "bnSkPoint({sketch}, {pointId}, {x}, {y})",
+        helper: {
+            name: "bnSkPoint",
+            source: `function bnSkPoint(sketch is Sketch, pointId is string, x is Quantity, y is Quantity) returns Sketch
+{
+\tskPoint(sketch, pointId, {"position" : vector(x, y)});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a point to a sketch. Wraps skPoint(sketch, pointId, { position }) and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkLineSegment",
+        displayName: "bnSkLineSegment",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("lineId", '"line1"'),
+            bnCoord("startX", "Start X."), bnCoord("startY", "Start Y."),
+            bnCoord("endX", "End X."), bnCoord("endY", "End Y."),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkLineSegment({sketch}, {lineId}, {startX}, {startY}, {endX}, {endY})",
+        helper: {
+            name: "bnSkLineSegment",
+            source: `function bnSkLineSegment(sketch is Sketch, lineId is string, startX is Quantity, startY is Quantity, endX is Quantity, endY is Quantity) returns Sketch
+{
+\tskLineSegment(sketch, lineId, {"start" : vector(startX, startY), "end" : vector(endX, endY)});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a line segment to a sketch. Wraps skLineSegment(sketch, lineId, { start, end }) and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkCircle",
+        displayName: "bnSkCircle",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("circleId", '"circle1"'),
+            bnCoord("centerX", "Center X."), bnCoord("centerY", "Center Y."),
+            port("radius", "ValueWithUnits", "Circle radius.", "1 * millimeter"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkCircle({sketch}, {circleId}, {centerX}, {centerY}, {radius})",
+        helper: {
+            name: "bnSkCircle",
+            source: `function bnSkCircle(sketch is Sketch, circleId is string, centerX is Quantity, centerY is Quantity, radius is Quantity) returns Sketch
+{
+\tskCircle(sketch, circleId, {"center" : vector(centerX, centerY), "radius" : radius});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a circle to a sketch. Wraps skCircle(sketch, circleId, { center, radius }) and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkSolve",
+        displayName: "bnSkSolve",
+        kind: "value",
+        inputs: [bnSketchPort],
+        outputs: bnSketchOut,
+        template: "bnSkSolve({sketch})",
+        helper: {
+            name: "bnSkSolve",
+            source: `function bnSkSolve(sketch is Sketch) returns Sketch
+{
+\treturn skSolve(sketch);
+}`,
+        },
+        tooltip: "Solve a sketch (required before its entities exist). Wraps skSolve(sketch).",
+    },
+    {
+        utilityId: "bnSketchRegion",
+        displayName: "bnSketchRegion",
+        kind: "value",
+        inputs: [
+            port("sketch", "Sketch", "The solved sketch (consumed to force solve ordering)."),
+            port("featureId", "Id", "Sketch feature id (wire bnNewSketch id output)."),
+        ],
+        outputs: [port("return", "Query", "The sketch region query (e.g. extrude entities).")],
+        template: "bnSketchRegion({sketch}, {featureId})",
+        helper: {
+            name: "bnSketchRegion",
+            source: `function bnSketchRegion(sketch is Sketch, featureId is Id) returns Query
+{
+\treturn qSketchRegion(featureId);
+}`,
+        },
+        tooltip: "Sketch region query. Wraps qSketchRegion(featureId); the sketch input forces the bnSk* chain (incl. bnSkSolve) to emit first.",
+    },
+];
+
+/** Synthetic palette entries for the bn sketch builders. */
+export function bnSketchEntries(): CatalogEntry[] {
+    return BN_SKETCH.map((s) => ({
+        key: `${s.utilityId}::bn`,
+        name: s.utilityId,
+        category: "Sketch",
+        file: s.utilityId,
+        descriptor: "bn",
+        signature: s.tooltip,
+        description: s.tooltip,
+        kind: "value" as const,
+        nodeable: true,
+        utilityId: s.utilityId,
+        inputs: s.inputs,
+        outputs: s.outputs,
+    }));
+}
 
 /** Synthetic palette entries for the bn geometry statement nodes. */
 export function bnGeometryEntries(): CatalogEntry[] {
@@ -457,6 +600,7 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
     ...BN_SCALAR_OVERRIDES,
     ...BN_VECTOR_OVERRIDES,
     ...Object.fromEntries(BN_GEOMETRY.map((s) => [`${s.utilityId}::bn`, s])),
+    ...Object.fromEntries(BN_SKETCH.map((s) => [`${s.utilityId}::bn`, s])),
     'vector::': {
         utilityId: 'vector',
         displayName: 'vector',
@@ -582,6 +726,21 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         ],
         outputs: [port('return', 'Query', 'Union of the subqueries.', undefined, 'Query')],
         tooltip: 'Maps to FeatureScript qUnion(subqueries) (Modeling/query).',
+    },
+    // Scraped plane() entry is untyped; std signature pinned from
+    // sketch.fs @eg: plane(origin, normal) — e.g.
+    // plane(vector(0,0,0) * inch, vector(0,0,1)) for world XY.
+    'plane::': {
+        utilityId: 'plane',
+        displayName: 'plane',
+        kind: 'value',
+        inputs: [
+            port('origin', 'Vector', 'Plane origin.'),
+            port('normal', 'Vector', 'Plane normal direction.'),
+        ],
+        outputs: [port('return', 'Plane', 'The constructed plane.')],
+        template: 'plane({origin}, {normal})',
+        tooltip: 'Maps to FeatureScript plane(origin, normal) (Math).',
     },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',

@@ -37,6 +37,7 @@ export type CatalogValueType =
     | 'number'
     | 'Vector'
     | 'Plane'
+    | 'Sketch'
     | 'CoordSystem'
     | 'Line'
     | 'Matrix'

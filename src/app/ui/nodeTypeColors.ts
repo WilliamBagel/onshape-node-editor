@@ -70,6 +70,7 @@ export const NODE_CATEGORY_COLORS: Readonly<Record<string, string>> = {
     'Auto Input': '#64748B',
     // Blender-parity bn* vector helpers category.
     Vector: '#9A3412',
+    Sketch: '#A21CAF',
 };
 
 /** Neutral used when an element carries the attribute but no known category. */

@@ -106,6 +106,19 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
     },
     ports: UTILITY_BY_ID["opTransform"].inputs,
   },
+  bnNewSketch: {
+    def: {
+      utilityId: "bnNewSketch",
+      displayName: "bnNewSketch",
+      tooltip: "New sketch on a plane. Capture statement: var sketch_<id> = newSketchOnPlane(context, id, { sketchPlane }) (Modeling/sketch).",
+      definition: [
+        { key: "sketchPlane", mapKey: "sketchPlane" },
+      ],
+      fsFunction: "newSketchOnPlane",
+      capture: { key: "sketch", type: "Sketch" },
+    },
+    ports: UTILITY_BY_ID["bnNewSketch"].inputs,
+  },
   bnJoinGeometry: {
     def: {
       utilityId: "bnJoinGeometry",

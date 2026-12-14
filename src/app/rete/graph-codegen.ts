@@ -43,7 +43,7 @@ import type { NodeFeaturescriptInfo } from "../onshape-utils/featurestudiogenera
 import { findFeatureScriptStructureError } from "../onshape-utils/featurescriptstructure";
 import { GroupNode } from "./nodes/groupinstancenode";
 import { CustomFeatureNode } from "./nodes/customfeaturenode";
-import { UtilityStatementNode } from "./nodes/utilitystatementnode";
+import { UtilityStatementNode, captureVariableFor } from "./nodes/utilitystatementnode";
 
 /**
  * #101: codegen options. `autoIds` (wired live from the editor preference
@@ -586,6 +586,15 @@ export async function generateFeatureStudioSource(
             // expression consumers as external identifiers, so their
             // templates substitute the result expression verbatim.
             const producerNode = editor.getNode(variablePointer.id);
+            // Wave 3b: a capture statement's capture output resolves to its
+            // deterministic assigned variable (mirrors the group-result
+            // branch below); expression consumers substitute it verbatim.
+            if (producerNode instanceof UtilityStatementNode && producerNode.captureOutputKey() === variablePointer.name) {
+                const captureVar = captureVariableFor(producerNode.id);
+                variableMapping[key] = captureVar;
+                inputProducers[key] = captureVar;
+                continue;
+            }
             if (producerNode instanceof GroupNode && !groupUsesExpressionPath(producerNode.getDefinition())) {
                 const groupIdentifier = groupOutputIdentifier(producerNode, variablePointer.name);
                 variableMapping[key] = groupIdentifier;
