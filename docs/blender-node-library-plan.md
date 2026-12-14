@@ -256,9 +256,9 @@ generate the expected calls and the stubbed upload accepts the contents.
     the library document/element via API, or must the owner create it
     once in the UI and paste/bind its ids (setup step)? Extension
     OAuth scopes during drives hint UI-creation is the safe path.
-    (2) Sharing: a public library doc others can import vs per-user
-    private copies — versioned import pins make either work; public
-    is better UX, private is simpler permissions. (3) Cutover:
+    (2) Sharing: DECIDED 2026-12-13 (owner: "don't do private") —
+    one public library document everyone imports via versioned pins;
+    no per-user private copies. (3) Cutover:
     dual-path (inline fallback when unbound) doubles emission paths
     and test surface; recommend library-required with a loud setup
     error, inline kept only behind a dev flag during migration.
