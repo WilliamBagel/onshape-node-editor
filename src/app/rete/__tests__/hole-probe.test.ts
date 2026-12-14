@@ -71,12 +71,14 @@ describe("hole probe (corpus #5)", () => {
         const newSketch2 = utility("bnNewSketch"); newSketch2.id = "b666666666666666";
         const point = utility("bnSkPoint"); point.id = "c777777777777777";
         setLit(point, "pointId", '"hole1"'); setLit(point, "x", "0 * millimeter"); setLit(point, "y", "0 * millimeter");
+        const dotCirc = utility("bnSkCircle"); dotCirc.id = "c888888888888888";
+        setLit(dotCirc, "circleId", '"dot"'); setLit(dotCirc, "centerX", "0 * millimeter"); setLit(dotCirc, "centerY", "0 * millimeter"); setLit(dotCirc, "radius", "1 * millimeter");
         const solve2 = utility("bnSkSolve"); solve2.id = "d999999999999999";
 
         const qLoc = utility("qCreatedBy"); qLoc.id = "1818181818181818";
         setLit(qLoc, "entityType", "EntityType.VERTEX");
         const qScope = utility("qCreatedBy"); qScope.id = "1717171717171717";
-        setLit(qScope, "entityType", "EntityType.FACE");
+        setLit(qScope, "entityType", "EntityType.BODY");
 
         const hole = entryNode("hole") as CustomFeatureNode; hole.id = "1212121212121212";
         hole.updateParameter("featureName", "");
@@ -85,7 +87,7 @@ describe("hole probe (corpus #5)", () => {
 
         const end = new OutputFeatureNode(); end.id = "f000000000000000";
 
-        for (const n of [define, plane, origin, normal, newSketch, circle, solve, region, extrude, plane2, origin2, normal2, newSketch2, point, solve2, qLoc, qScope, hole, end]) {
+        for (const n of [define, plane, origin, normal, newSketch, circle, solve, region, extrude, plane2, origin2, normal2, newSketch2, point, dotCirc, solve2, qLoc, qScope, hole, end]) {
             await editor.addNode(n);
         }
         await connect(editor, origin, "return", plane, "origin");
@@ -103,7 +105,8 @@ describe("hole probe (corpus #5)", () => {
         await connect(editor, normal2, "return", plane2, "normal");
         await connect(editor, plane2, "return", newSketch2, "sketchPlane");
         await connect(editor, newSketch2, "sketch", point, "sketch");
-        await connect(editor, point, "return", solve2, "sketch");
+        await connect(editor, point, "return", dotCirc, "sketch");
+        await connect(editor, dotCirc, "return", solve2, "sketch");
         await connect(editor, newSketch2, "id", qLoc, "featureId");
         await connect(editor, extrude, "id", qScope, "featureId");
         await connect(editor, newSketch2, "context", hole, "context");
@@ -115,7 +118,10 @@ describe("hole probe (corpus #5)", () => {
         const seg = source.slice(source.indexOf("hole(context"), source.indexOf("hole(context") + 700);
         console.log("HOLESEG:", seg.slice(0, 700));
         expect(source).toContain("hole(context");
-        writeFileSync("/tmp/hole-v1.json", JSON.stringify(serializeGraph(editor)));
+        // LookupTablePath values are constructed via lookupTablePath(map)
+        // (std hole precondition: definition.ansiHoleTableEx is LookupTablePath).
+        expect(source).toContain('lookupTablePath({"size": "1/4 (0.25)", "holeType": "Drilled"})');
+        writeFileSync("/tmp/hole-v3.json", JSON.stringify(serializeGraph(editor)));
         console.log("WROTE /tmp/hole-v1.json");
     });
 });
