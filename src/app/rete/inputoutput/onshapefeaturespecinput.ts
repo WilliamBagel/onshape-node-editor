@@ -232,12 +232,30 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
         };
 
         for (const paramId in this.paramInputs) {
-            if (this.hiddenParameters[paramId] === true) {
-                continue;
-            }
+            // Emit EVERY spec parameter, including visibility-hidden
+            // ones: a BTMFeature always carries its full parameter
+            // set, and std's feature builders (extrude first) read
+            // keys such as booleanScope/defaultScope and the surface
+            // operation family unconditionally — omitting hidden keys
+            // fails evaluation (live-proven 2026-12-14: sketch extrudes
+            // inserted "successfully" per the synchronous response but
+            // regenerated in ERROR with Parts(0); UI-created extrude
+            // carries all 55 parameters). Visibility governs the
+            // editor UI only, never emission.
 
             const paramInput = this.paramInputs[paramId];
             if (!paramInput) { continue; };
+
+            // Hidden parameters with no stored value (e.g. a pattern's
+            // instanceFunction when patterning bodies) are omitted —
+            // the UI feature carries them valueless in that mode too.
+            // Visible unwired parameters still throw in computeValue.
+            if (this.hiddenParameters[paramId] === true && variableMapping[paramId] == null) {
+                const ctrl = (paramInput as any).control as OnshapeInputControl<any> | undefined;
+                if (ctrl?.getCurrentValue?.() == null) {
+                    continue;
+                }
+            }
 
             const computed = computeValue(paramId, paramInput);
             if (computed != null) {
