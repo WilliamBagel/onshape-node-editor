@@ -102,11 +102,12 @@ describe("valueTypeFromBTParameterSpec: every variant the app supports today", (
             "BTParameterSpecIcon-4779",
             "BTParameterSpecFeatureList-703",
             "BTParameterSpecReferencePartStudio-1256",
-            "BTParameterSpecLookupTablePath-761",
             "BTParameterSpecSomethingNew-9999",
         ]) {
             expect(valueTypeFromBTParameterSpec({ btType })).toEqual({ name: "unknown" });
         }
+        // LookupTablePath (hole tables) is modelled as a map value.
+        expect(valueTypeFromBTParameterSpec({ btType: "BTParameterSpecLookupTablePath-761" })).toEqual({ name: "map" });
     });
 });
 

@@ -167,6 +167,12 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             return `"${escapeFsString(String(spec.value ?? ""))}"`;
         } else if (spec.type === "Boolean") {
             return spec.value;
+        } else if (spec.type === "LookupTable") {
+            const table = (spec.value ?? {}) as Record<string, unknown>;
+            const entries = Object.entries(table)
+                .filter(([, v]) => v != null)
+                .map(([k, v]) => `"${escapeFsString(k)}": ${typeof v === "string" ? `"${escapeFsString(v)}"` : String(v)}`);
+            return `{${entries.join(", ")}}`;
         } else if (spec.type === "ParameterArray") {
             return arrayValueToFeaturescriptWithSpecs(spec as ParameterArrayType, memberSpecs);
         } else if (spec.type === "QueryList") {
@@ -176,7 +182,7 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
         }
         throw new Error(
             `Cannot generate FeatureScript: unsupported parameter type "${spec.type}" for parameter "${(spec as unknown as { parameterId?: string }).parameterId ?? '?'}" ` +
-            `(supported: ValueWithUnits, Enum, Boolean, String, ParameterArray, QueryList).`,
+            `(supported: ValueWithUnits, Enum, Boolean, String, ParameterArray, QueryList, LookupTable).`,
         );
     }
 
