@@ -265,7 +265,28 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
                 // feature carries inert zeros; std builders validate
                 // the inactive values too. Emit zero in the stored unit.
                 const specInfo = ctrl?.getSpec?.();
+                // Zero only spec-default values (factory junk). An
+                // explicit user value (panel edit / updateParameter)
+                // differs from the spec default and must be preserved
+                // even when the parameter is hidden-by-default (helix
+                // carries ALL parameters hidden from the factory;
+                // zeroing its height/startRadius broke evaluation).
+                const curQ = current as { value?: unknown; units?: unknown } | null;
+                const specDefault = (
+                    (this.featureSpec.parameters ?? []).find(
+                        (p) => p.parameterId === paramId
+                    ) as BTParameterSpec6 | undefined
+                )?.defaultValue as { value?: unknown; units?: unknown } | undefined;
+                const isSpecDefault =
+                    curQ != null &&
+                    specDefault != null &&
+                    typeof curQ.value === 'number' &&
+                    typeof specDefault.value === 'number' &&
+                    curQ.value === specDefault.value &&
+                    UnitUtil.normalize(String(curQ.units ?? '')) ===
+                        UnitUtil.normalize(String(specDefault.units ?? ''));
                 if (
+                    isSpecDefault &&
                     specInfo?.type === 'ValueWithUnits' &&
                     current != null && typeof current === 'object' && typeof (current as { value?: unknown }).value === 'number'
                 ) {
