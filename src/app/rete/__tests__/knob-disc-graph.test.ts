@@ -117,6 +117,10 @@ describe("knob disc (corpus #2 interim)", () => {
         // still emitted — std builders read the full parameter map.
         expect(source).toContain('"surfaceOperationType": NewSurfaceOperationType.NEW');
         expect(source).toContain('"thickness1": 0 * meter');
+        // skSolve is void in std call sites: bnSkSolve must call it as
+        // a statement and return the sketch, never its result.
+        expect(source).toContain("skSolve(sketch);");
+        expect(source).not.toContain("return skSolve(sketch);");
         expect(source.match(/function bnSkCircle/g)).toHaveLength(1);
         expect(source).toContain('"center" : vector(centerX, centerY), "radius" : radius');
     });
