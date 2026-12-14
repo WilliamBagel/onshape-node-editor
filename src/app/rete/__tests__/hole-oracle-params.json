@@ -1,0 +1,959 @@
+{
+ "isV2": {
+  "type": "BTMParameterBoolean",
+  "value": true
+ },
+ "holeVersion": {
+  "type": "BTMParameterEnum",
+  "value": "V3"
+ },
+ "initEntities": {
+  "type": "BTMParameterQueryList"
+ },
+ "featureName": {
+  "type": "BTMParameterString",
+  "value": "M5x0.80 THRU"
+ },
+ "threadStandard": {
+  "type": "BTMParameterEnum",
+  "value": "ISO"
+ },
+ "hasClearance": {
+  "type": "BTMParameterBoolean",
+  "value": true
+ },
+ "locationSignatures": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "[{\"direction\" : [0.0, 0.0, -1.0], \"origin\" : [0.009573525455047915 meter, 0.0 meter, 0.008 meter]}]"
+ },
+ "unitsSystem": {
+  "type": "BTMParameterEnum",
+  "value": "METRIC"
+ },
+ "styleV2": {
+  "type": "BTMParameterEnum",
+  "value": "SIMPLE"
+ },
+ "style": {
+  "type": "BTMParameterEnum",
+  "value": "SIMPLE"
+ },
+ "locations": {
+  "type": "BTMParameterQueryList"
+ },
+ "scope": {
+  "type": "BTMParameterQueryList"
+ },
+ "ansiHoleTableEx": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "fit",
+    "value": "Close"
+   },
+   {
+    "key": "holeType",
+    "value": "Tapped"
+   },
+   {
+    "key": "pitch",
+    "value": "32 tpi (UNC)"
+   },
+   {
+    "key": "size",
+    "value": "#6"
+   },
+   {
+    "key": "type",
+    "value": "Straight tap"
+   }
+  ]
+ },
+ "ansiHoleTable": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "size",
+    "value": "1/4 (0.25)"
+   },
+   {
+    "key": "holeType",
+    "value": "Drilled"
+   }
+  ]
+ },
+ "isoHoleTableEx": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "fit",
+    "value": "Close"
+   },
+   {
+    "key": "holeType",
+    "value": "Tapped"
+   },
+   {
+    "key": "pitch",
+    "value": "0.80 mm (Coarse)"
+   },
+   {
+    "key": "size",
+    "value": "M5"
+   },
+   {
+    "key": "type",
+    "value": "Straight tap"
+   }
+  ]
+ },
+ "isoHoleTable": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "size",
+    "value": "5"
+   },
+   {
+    "key": "holeType",
+    "value": "Drilled"
+   }
+  ]
+ },
+ "showThreadClassV2": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "ansiThreadClassV2": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "class",
+    "value": "2B"
+   }
+  ]
+ },
+ "isoThreadClassV2": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "class",
+    "value": "6H"
+   }
+  ]
+ },
+ "showTappedDepth": {
+  "type": "BTMParameterBoolean",
+  "value": true
+ },
+ "holeDiameterV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "5.3 mm"
+ },
+ "tapDrillDiameterV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "4.2 mm"
+ },
+ "holeDiameterV2": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "5.3 mm"
+ },
+ "holeDiameterV2Precision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "holeDiameterV2ToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "holeDiameterV2ToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterV2ToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterV2ToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDiameterV2ToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterV2ToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDiameterV2FitToleranceTable": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "fit",
+    "value": "User defined"
+   },
+   {
+    "key": "standard",
+    "value": "ISO"
+   },
+   {
+    "key": "shaftClass",
+    "value": "None"
+   },
+   {
+    "key": "holeClass",
+    "value": "A9"
+   }
+  ]
+ },
+ "holeDiameterV2holeClassToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterV2holeClassToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tapDrillDiameterV2": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "4.2 mm"
+ },
+ "tapDrillDiameterV2Precision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "tapDrillDiameterV2ToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "tapDrillDiameterV2ToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterV2ToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterV2ToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tapDrillDiameterV2ToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterV2ToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "startStyle": {
+  "type": "BTMParameterEnum",
+  "value": "PART"
+ },
+ "startBoundEntity": {
+  "type": "BTMParameterQueryList"
+ },
+ "endStyleV2": {
+  "type": "BTMParameterEnum",
+  "value": "THROUGH"
+ },
+ "endStyle": {
+  "type": "BTMParameterEnum",
+  "value": "THROUGH"
+ },
+ "oppositeDirection": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "endBoundEntity": {
+  "type": "BTMParameterQueryList"
+ },
+ "offset": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "offsetDistance": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.005 m"
+ },
+ "oppositeOffsetDirection": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "standardTappedOrClearance": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "standard",
+    "value": "Custom"
+   }
+  ]
+ },
+ "standardBlindInLast": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "standard",
+    "value": "Custom"
+   }
+  ]
+ },
+ "showThreadClass": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "ansiThreadClass": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "class",
+    "value": "2B"
+   }
+  ]
+ },
+ "isoThreadClass": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "class",
+    "value": "6H"
+   }
+  ]
+ },
+ "holeDiameter": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.0053 m"
+ },
+ "holeDiameterPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "holeDiameterToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "holeDiameterToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDiameterToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDiameterFitToleranceTable": {
+  "type": "BTMParameterLookupTablePath",
+  "value": [
+   {
+    "key": "fit",
+    "value": "User defined"
+   },
+   {
+    "key": "standard",
+    "value": "ISO"
+   },
+   {
+    "key": "shaftClass",
+    "value": "None"
+   },
+   {
+    "key": "holeClass",
+    "value": "A9"
+   }
+  ]
+ },
+ "holeDiameterholeClassToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDiameterholeClassToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cBoreDiameterV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "9.75 mm"
+ },
+ "cBoreDepthV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "5 mm"
+ },
+ "cBoreDiameter": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.00975 m"
+ },
+ "cBoreDiameterPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "cBoreDiameterToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "cBoreDiameterToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDiameterToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDiameterToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cBoreDiameterToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDiameterToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cBoreDepth": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.005 m"
+ },
+ "cBoreDepthPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "cBoreDepthToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "cBoreDepthToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDepthToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDepthToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cBoreDepthToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cBoreDepthToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cSinkDiameterV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "11.2 mm"
+ },
+ "cSinkAngleV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "90 degree"
+ },
+ "cSinkDiameter": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.0112 m"
+ },
+ "cSinkDiameterPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "cSinkDiameterToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "cSinkDiameterToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cSinkDiameterToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cSinkDiameterToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cSinkDiameterToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "cSinkDiameterToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "cSinkAngle": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "90 deg"
+ },
+ "cSinkAnglePrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "cSinkAngleToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "cSinkAngleToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "cSinkAngleToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "cSinkAngleToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-1 deg"
+ },
+ "cSinkAngleToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "cSinkAngleToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-1 deg"
+ },
+ "tapDrillDiameter": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.004200000000000001*m"
+ },
+ "tapDrillDiameterPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "tapDrillDiameterToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "tapDrillDiameterToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tapDrillDiameterToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tapDrillDiameterToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "majorDiameter": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "5 mm"
+ },
+ "isMultiple": {
+  "type": "BTMParameterBoolean",
+  "value": false
+ },
+ "holeDepthMultiple": {
+  "type": "BTMParameterString",
+  "value": "Multiple"
+ },
+ "holeDepthMultiplePrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "holeDepthMultipleToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "holeDepthMultipleToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthMultipleToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthMultipleToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDepthMultipleToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthMultipleToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDepthComputedV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.012 m"
+ },
+ "holeDepthComputed": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.012 m"
+ },
+ "holeDepthComputedPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "holeDepthComputedToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "holeDepthComputedToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthComputedToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthComputedToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDepthComputedToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthComputedToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDepthV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "5 mm"
+ },
+ "holeDepth": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.005 m"
+ },
+ "holeDepthPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "holeDepthToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "holeDepthToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "holeDepthToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "holeDepthToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tipAngleStyle": {
+  "type": "BTMParameterEnum",
+  "value": "DEGREE118"
+ },
+ "tipAngleV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "118 deg"
+ },
+ "tipAngle": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "118 deg"
+ },
+ "tipAnglePrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "tipAngleToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "tipAngleToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "tipAngleToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "tipAngleToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-1 deg"
+ },
+ "tipAngleToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1 deg"
+ },
+ "tipAngleToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-1 deg"
+ },
+ "isTappedThrough": {
+  "type": "BTMParameterBoolean",
+  "value": true
+ },
+ "tappedDepthV3": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.001 m"
+ },
+ "tappedDepth": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.001 m"
+ },
+ "tappedDepthPrecision": {
+  "type": "BTMParameterEnum",
+  "value": "DEFAULT"
+ },
+ "tappedDepthToleranceType": {
+  "type": "BTMParameterEnum",
+  "value": "NONE"
+ },
+ "tappedDepthToleranceBoundSymmetrical": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tappedDepthToleranceBoundDeviationUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tappedDepthToleranceBoundDeviationLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tappedDepthToleranceBoundLimitsUpper": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "0.1 m"
+ },
+ "tappedDepthToleranceBoundLimitsLower": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "-0.1 m"
+ },
+ "tappedAngle": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "1.789911 deg"
+ },
+ "tapClearance": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "3"
+ },
+ "toleranceMatching": {
+  "type": "BTMParameterQuantity",
+  "value": 0,
+  "units": "",
+  "expression": "{\"cBoreDepth\" : \"cBoreDepthV3\", \"cBoreDiameter\" : \"cBoreDiameterV3\", \"cSinkAngle\" : \"cSinkAngleV3\", \"cSinkDiameter\" : \"cSinkDiameterV3\", \"holeDepth\" : \"holeDepthV3\", \"holeDepthComputed\" : \"holeDepthComputedV3\", \"holeDiameter\" : \"holeDiameterV2\", \"holeDiameterV2\" : \"holeDiameterV3\", \"tapDrillDiameter\" : \"tapDrillDiameterV2\", \"tapDrillDiameterV2\" : \"tapDrillDiameterV3\", \"tappedDepth\" : \"tappedDepthV3\", \"tipAngle\" : \"tipAngleV3\"}"
+ }
+}
