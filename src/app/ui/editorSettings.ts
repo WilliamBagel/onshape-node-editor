@@ -84,7 +84,7 @@ export function validateSnapGridSize(value: unknown): number | null {
 }
 
 /** A command the app actually honours, with its default binding. */
-export type CommandId = 'build' | 'run' | 'upload' | 'save' | 'open' | 'settings' | 'fitView' | 'deleteSelected' | 'createFrame' | 'createGroup' | 'addNode' | 'debugGrid' | 'actionPalette' | 'copy' | 'paste' | 'undo' | 'redo';
+export type CommandId = 'build' | 'run' | 'upload' | 'save' | 'open' | 'settings' | 'fitView' | 'deleteSelected' | 'createFrame' | 'createGroup' | 'addNode' | 'debugGrid' | 'actionPalette' | 'copy' | 'paste' | 'undo' | 'redo' | 'organizeGraph';
 
 export interface CommandDefinition {
     id: CommandId;
@@ -105,6 +105,7 @@ export const COMMANDS: readonly CommandDefinition[] = [
     { id: 'copy', label: 'Copy', description: 'Copy the selected nodes and the wires between them.', defaultCombo: 'Ctrl+C' },
     { id: 'paste', label: 'Paste', description: 'Paste the copied nodes with fresh ids, offset from the originals.', defaultCombo: 'Ctrl+V' },
     { id: 'createFrame', label: 'Frame selected nodes', description: 'Wrap the selected nodes in a grouping frame (#13).', defaultCombo: 'Ctrl+G' },
+    { id: 'organizeGraph', label: 'Organize graph layout', description: 'Auto-arrange nodes into dependency columns for readability.', defaultCombo: 'Ctrl+Shift+O' },
     { id: 'createGroup', label: 'Create Group from Selection', description: 'Turn the selected nodes into a reusable node group; Tab enters it, Tab again exits.', defaultCombo: 'Ctrl+Shift+G' },
     { id: 'addNode', label: 'Add node', description: 'Open the catalog palette to add a node (#8).', defaultCombo: 'Shift+A' },
     { id: 'debugGrid', label: 'Debug grid', description: 'Toggle the debug grid (node-wrangler view of live values).', defaultCombo: 'Ctrl+D' },
@@ -128,6 +129,7 @@ export const DEFAULT_BINDINGS: ShortcutBindings = {
     copy: 'Ctrl+C',
     paste: 'Ctrl+V',
     createFrame: 'Ctrl+G',
+    organizeGraph: 'Ctrl+Shift+O',
     createGroup: 'Ctrl+Shift+G',
     addNode: 'Shift+A',
     debugGrid: 'Ctrl+D',

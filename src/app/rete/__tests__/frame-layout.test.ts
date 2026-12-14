@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
     BACKGROUND_Z_INDEX,
+    FRAME_HEADER_HEIGHT,
     FRAME_PADDING,
     FRAME_Z_INDEX,
+    collapsedFrameSize,
     computeFrameBounds,
+    computeOrganizeLayout,
+    frameDescendantIds,
     installFrameSizeSync,
     measureElementSize,
     pinFrameElement,
@@ -165,5 +169,59 @@ describe("installFrameSizeSync", () => {
         expect(child.height).toBe(420);
         expect(scopes.update).toHaveBeenCalledWith("frame");
         sync.dispose();
+    });
+});
+
+describe("collapsedFrameSize / frameDescendantIds", () => {
+    it("sizes a collapsed frame as header + one row per member", () => {
+        expect(collapsedFrameSize(0).height).toBe(FRAME_HEADER_HEIGHT + 8);
+        expect(collapsedFrameSize(3).height).toBe(FRAME_HEADER_HEIGHT + 3 * 22 + 8);
+        expect(collapsedFrameSize(3).width).toBe(280);
+    });
+
+    it("walks nested frames breadth-first, excluding the frame itself", () => {
+        const nodes = [
+            { id: "f1", group: null },
+            { id: "a", group: "f1" },
+            { id: "f2", group: "f1" },
+            { id: "b", group: "f2" },
+            { id: "outside", group: null },
+        ];
+        expect(frameDescendantIds(nodes, "f1")).toEqual(["a", "f2", "b"]);
+        expect(frameDescendantIds(nodes, "f2")).toEqual(["b"]);
+        expect(frameDescendantIds(nodes, "outside")).toEqual([]);
+    });
+});
+
+describe("computeOrganizeLayout", () => {
+    const node = (id: string, x: number, y: number, width = 200, height = 100) => ({ id, x, y, width, height });
+
+    it("places dependency chains into successive columns, stacked by y", () => {
+        const layout = computeOrganizeLayout(
+            [node("a", 900, 300), node("b", 100, 100), node("c", 500, 200), node("d", 50, 400)],
+            [
+                { source: "b", target: "c" },
+                { source: "c", target: "a" },
+            ],
+        );
+        expect(layout.get("b")?.x).toBe(80);
+        expect(layout.get("d")?.x).toBe(80); // unconnected stays in column 0
+        expect(layout.get("d")?.y).toBeGreaterThan(layout.get("b")!.y);
+        expect(layout.get("c")!.x).toBeGreaterThan(layout.get("b")!.x);
+        expect(layout.get("a")!.x).toBeGreaterThan(layout.get("c")!.x);
+    });
+
+    it("is finite on cycles", () => {
+        const layout = computeOrganizeLayout(
+            [node("a", 0, 0), node("b", 0, 200)],
+            [
+                { source: "a", target: "b" },
+                { source: "b", target: "a" },
+            ],
+        );
+        for (const pos of layout.values()) {
+            expect(Number.isFinite(pos.x)).toBe(true);
+            expect(Number.isFinite(pos.y)).toBe(true);
+        }
     });
 });

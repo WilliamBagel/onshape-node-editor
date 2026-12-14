@@ -10,6 +10,14 @@
     data-node-category="Frame"
   >
     <div class="frame-header">
+      <button
+        type="button"
+        class="frame-collapse-toggle"
+        :title="data.collapsed ? 'Expand frame' : 'Collapse frame'"
+        @pointerdown.stop
+        @click.stop="toggleCollapse"
+        @dblclick.stop
+      >{{ data.collapsed ? '▸' : '▾' }}</button>
       <span class="frame-accent" :style="{ backgroundColor: data.color }"></span>
       <span
         class="frame-title"
@@ -38,6 +46,15 @@
           @pointerdown.stop
         />
       </span>
+    </div>
+    <div v-if="data.collapsed" class="frame-stack" data-testid="frame-stack">
+      <div
+        v-for="(member, index) in data.collapsedMembers"
+        :key="`${index}-${member}`"
+        class="frame-stack-row"
+        :title="member"
+      >{{ member }}</div>
+      <div v-if="data.collapsedMembers.length === 0" class="frame-stack-row frame-stack-empty">(empty)</div>
     </div>
   </div>
 </template>
@@ -69,7 +86,12 @@ export default defineComponent({
       props.data.update();
     }
 
-    return { titleEditFocus, titleEditElem, endTitleEdit };
+    function toggleCollapse() {
+      props.data.setCollapsed(!props.data.collapsed);
+      props.data.update();
+    }
+
+    return { titleEditFocus, titleEditElem, endTitleEdit, toggleCollapse };
   },
 });
 </script>
@@ -153,5 +175,45 @@ export default defineComponent({
 
 .frame-node.selected {
   border-color: var(--accent);
+}
+
+.frame-collapse-toggle {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.frame-stack {
+  padding: 4px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.frame-stack-row {
+  height: 22px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  background: var(--surface-raised, transparent);
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.frame-stack-empty {
+  border-style: dashed;
 }
 </style>

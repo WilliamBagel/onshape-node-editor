@@ -632,6 +632,11 @@ export default defineComponent({
           }
           break;
         }
+        case 'organizeGraph': {
+          await this.controls?.organizeGraph();
+          this.featureStudioHost()?.reportMessage('Graph organized into dependency columns.');
+          break;
+        }
         case 'createGroup': await this.runCreateGroup(); break;
         case 'undo': {
           const done = (await this.controls?.undo()) ?? false;

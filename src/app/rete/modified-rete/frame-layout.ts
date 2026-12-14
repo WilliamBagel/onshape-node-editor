@@ -16,11 +16,13 @@
  *    `resizeParent`). A ResizeObserver/MutationObserver keeps the model
  *    in sync afterwards, so expanding a node inside a frame re-fits it.
  *
- *    Frame collapsing does not exist: frames always stay expanded and no
- *    code path hides descendants (`collapsed` is a legacy schema field,
- *    normalized to false on construction/fromJSON — see framenode.ts).
+ * 2. Collapsing (owner ask 2026-12-14): a collapsed frame hides its
+ *    descendants (editorbase sets `display:none` on descendant views)
+ *    and shrinks to `collapsedFrameSize` — header plus one stacked row
+ *    per member. The size sync below must not re-fit a collapsed frame
+ *    via the scopes plugin (it would regrow it around hidden children).
  *
- * 2. Layering: paint order in the area holder is not pure DOM order.
+ * 3. Layering: paint order in the area holder is not pure DOM order.
  *    The canvas background (`background.css`) carries `z-index: -1` and
  *    every connection SVG (`OutlineConnection.vue`) carries
  *    `z-index: -5`, while node wrappers default to `z-index: auto` (0).
@@ -42,6 +44,125 @@ export const FRAME_HEADER_HEIGHT = 30;
 /** Below the connection layer (-5), above the background (-10). */
 export const FRAME_Z_INDEX = -6;
 export const BACKGROUND_Z_INDEX = -10;
+
+/** Collapsed-frame geometry: fixed width, one row per member. */
+export const FRAME_COLLAPSED_WIDTH = 280;
+export const FRAME_COLLAPSED_ROW_HEIGHT = 22;
+export const FRAME_COLLAPSED_PADDING = 8;
+
+/** Size of a collapsed frame holding `memberCount` stacked rows. */
+export function collapsedFrameSize(memberCount: number): Size {
+    const rows = Math.max(0, memberCount);
+    return {
+        width: FRAME_COLLAPSED_WIDTH,
+        height: FRAME_HEADER_HEIGHT + rows * FRAME_COLLAPSED_ROW_HEIGHT + FRAME_COLLAPSED_PADDING,
+    };
+}
+
+/** All descendant ids of a frame (BFS through `group` pointers), frame excluded. */
+export function frameDescendantIds(
+    nodes: readonly { id: string; group: string | null }[],
+    frameId: string,
+): string[] {
+    const childrenByParent = new Map<string, string[]>();
+    for (const node of nodes) {
+        if (node.group != null) {
+            const siblings = childrenByParent.get(node.group) ?? [];
+            siblings.push(node.id);
+            childrenByParent.set(node.group, siblings);
+        }
+    }
+    const out: string[] = [];
+    const queue: string[] = [frameId];
+    const seen = new Set<string>([frameId]);
+    while (queue.length > 0) {
+        const parent = queue.shift() as string;
+        for (const childId of childrenByParent.get(parent) ?? []) {
+            if (seen.has(childId)) continue;
+            seen.add(childId);
+            out.push(childId);
+            queue.push(childId);
+        }
+    }
+    return out;
+}
+
+export interface OrganizeNodeLike {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+export interface OrganizeConnectionLike {
+    source: string;
+    target: string;
+}
+
+export interface OrganizeLayoutOptions {
+    originX?: number;
+    originY?: number;
+    columnGap?: number;
+    rowGap?: number;
+}
+
+/**
+ * Automatic graph layout (owner ask 2026-12-14): longest-path layering
+ * over the connection DAG — a node's column is the length of the
+ * longest incoming chain — then stack each column vertically in the
+ * node's current y order. Cycles stop after `nodes.length` relaxation
+ * passes (remaining nodes keep a finite depth). Frames are the
+ * caller's concern: pass only non-frame nodes here.
+ */
+export function computeOrganizeLayout(
+    nodes: readonly OrganizeNodeLike[],
+    connections: readonly OrganizeConnectionLike[],
+    options: OrganizeLayoutOptions = {},
+): Map<string, { x: number; y: number }> {
+    const originX = options.originX ?? 80;
+    const originY = options.originY ?? 80;
+    const columnGap = options.columnGap ?? 360;
+    const rowGap = options.rowGap ?? 28;
+    const ids = new Set(nodes.map((n) => n.id));
+    const depth = new Map<string, number>(nodes.map((n) => [n.id, 0] as const));
+    const edges = connections.filter((c) => ids.has(c.source) && ids.has(c.target));
+    for (let pass = 0; pass < nodes.length; pass++) {
+        let changed = false;
+        for (const edge of edges) {
+            const wanted = (depth.get(edge.source) ?? 0) + 1;
+            if (wanted > (depth.get(edge.target) ?? 0)) {
+                depth.set(edge.target, wanted);
+                changed = true;
+            }
+        }
+        if (!changed) break;
+    }
+    const columnWidth = new Map<number, number>();
+    for (const node of nodes) {
+        const d = depth.get(node.id) ?? 0;
+        columnWidth.set(d, Math.max(columnWidth.get(d) ?? 0, node.width));
+    }
+    const columns = new Map<number, OrganizeNodeLike[]>();
+    for (const node of nodes) {
+        const d = depth.get(node.id) ?? 0;
+        const column = columns.get(d) ?? [];
+        column.push(node);
+        columns.set(d, column);
+    }
+    const out = new Map<string, { x: number; y: number }>();
+    let x = originX;
+    for (const d of [...columns.keys()].sort((a, b) => a - b)) {
+        const column = [...(columns.get(d) ?? [])].sort((a, b) => a.y - b.y);
+        let y = originY;
+        for (const node of column) {
+            out.set(node.id, { x, y });
+            y += node.height + rowGap;
+        }
+        x += (columnWidth.get(d) ?? 220) + columnGap;
+    }
+    return out;
+}
 
 export interface Size {
     width: number;
@@ -187,6 +308,8 @@ export interface FrameRefitHost<Schemes extends BaseSchemes> {
     };
     scopes: { update(id: string): Promise<void> };
     isFrame(id: string): boolean;
+    /** Collapsed frames must not be re-fit around (hidden) children. */
+    isCollapsedFrame?(id: string): boolean;
 }
 
 /**
@@ -214,7 +337,7 @@ export function installFrameSizeSync<Schemes extends BaseSchemes>(
             return;
         }
         const parentId = node.group;
-        if (parentId != null && editor.getNode(parentId) != null) {
+        if (parentId != null && editor.getNode(parentId) != null && host.isCollapsedFrame?.(parentId) !== true) {
             void scopes.update(parentId);
         }
     };
