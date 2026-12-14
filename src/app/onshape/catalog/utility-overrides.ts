@@ -534,10 +534,15 @@ export const BN_SKETCH: UtilityOverride[] = [
             name: "bnSkSolve",
             source: `function bnSkSolve(sketch is Sketch) returns Sketch
 {
-\treturn skSolve(sketch);
+\t// skSolve is a statement in std (all call sites discard its
+\t// result; it registers entities in the context). Returning its
+\t// result here yielded undefined into the Sketch-typed downstream
+\t// port and failed evaluation (live-proven 2026-12-14).
+\tskSolve(sketch);
+\treturn sketch;
 }`,
         },
-        tooltip: "Solve a sketch (required before its entities exist). Wraps skSolve(sketch).",
+        tooltip: "Solve a sketch (required before its entities exist). Calls skSolve(sketch) as a statement, returns the sketch.",
     },
     {
         utilityId: "bnSketchRegion",
