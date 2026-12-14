@@ -647,4 +647,41 @@ export class OnshapeAPI {
         );
         return await result.value();
     }
+
+    /**
+     * Raw FeatureScript eval (debug grid): POSTs the eval call without
+     * the generated client's response deserialization. Live-proven
+     * 2026-12-14: the generated client drops/mangles the result map
+     * because the server returns fully-qualified `btType` names
+     * (`com.belmonttech.serialize.fsvalue.BTFSValueMap`) that the
+     * client's suffixed union discriminators don't match, so every
+     * evaluated value came back empty despite HTTP 200. The debug
+     * harness parses the raw JSON itself (`parseFSValue`).
+     */
+    public async evalFeatureScriptRaw(pe: {
+        did: string;
+        wvm: string;
+        wvmid: string;
+        eid: string;
+        bTFeatureScriptEvalCall2377?: Record<string, unknown>;
+    }): Promise<unknown> {
+        const cfg = this.configuration;
+        const token = await cfg.accessToken('OAuth2', ['OAuth2Read']);
+        const base = String(cfg.basePath ?? '').replace(/\/+$/, '');
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            Authorization: token,
+            ...((cfg as unknown as { headers?: Record<string, string> }).headers ?? {}),
+        };
+        const url = `${base}/partstudios/d/${pe.did}/${pe.wvm}/${pe.wvmid}/e/${pe.eid}/featurescript`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(pe.bTFeatureScriptEvalCall2377 ?? {}),
+        });
+        if (!response.ok) {
+            throw new Error(`evalFeatureScript failed: HTTP ${response.status}`);
+        }
+        return response.json();
+    }
 }
