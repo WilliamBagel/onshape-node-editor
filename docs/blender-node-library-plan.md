@@ -275,6 +275,13 @@ Candidates, in priority order:
    or loft between primitive-derived profiles, only if the cached specs
    expose workable profile/path queries without the deferred sketch
    subsystem.
+   **Probe 2026-12-13: BLOCKED, same gate.** Loft takes
+   sheetProfilesArray/wireProfilesArray (Query arrays); sweep takes
+   profiles + path Queries; revolve takes entities + axis Queries. There
+   is no in-graph face/edge selection utility curated (only qCreatedBy/
+   qUnion/qOwnedByBody), and no primitive face source to select from
+   without sketches. Revisit with Wave 3b (sketch profiles + face/edge
+   query utilities).
 
 Acceptance per example: build the graph programmatically through the
 catalog factory + cached resolver (the fixtures-wave method — no
