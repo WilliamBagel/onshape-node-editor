@@ -108,6 +108,11 @@ describe("knob disc (corpus #2 interim)", () => {
         expect(source).toContain("bnSkSolve(");
         expect(source).toMatch(/bnSketchRegion\(v\d+, id \+ "n_b555555555555555"\)/);
         expect(source).toContain('"depth": 8 * millimeter');
+        // std extrude boolean prep requires booleanScope+defaultScope
+        // keys even for NEW operations (visibility hides them in the
+        // UI; omitting them fails evaluation — live-proven 2026-12-14).
+        expect(source).toContain('"booleanScope": qUnion([])');
+        expect(source).toContain('"defaultScope": false');
         expect(source.match(/function bnSkCircle/g)).toHaveLength(1);
         expect(source).toContain('"center" : vector(centerX, centerY), "radius" : radius');
     });
