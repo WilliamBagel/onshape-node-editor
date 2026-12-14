@@ -6,6 +6,7 @@
  * while cylinder/box primitives and the sketch subsystem are absent
  * (see docs/blender-node-library-plan.md corpus probe notes).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
@@ -21,7 +22,7 @@ import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-f
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import { generateFeatureStudioSource } from "../graph-codegen";
-import { connectGraphNodes } from "../serialization/graph-serializer";
+import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 import type { ValueType } from "../../onshape-utils/valuetypes";
 
 const socketType = (input: { socket: OnshapeSocket }) => input.socket.valueType.name;
@@ -43,6 +44,8 @@ const hexId = (prefix: string, i: number) => `${prefix}${String(i).padStart(2, "
 /** 3x3 pip grid on the top face (z = half side) of a 30mm cube. */
 const PIPS: Array<[number, number, number]> = [];
 for (const x of [-10, 0, 10]) for (const y of [-10, 0, 10]) PIPS.push([x, y, 15]);
+
+const FIXTURE_PATH = "qa/fixtures/dice-graph.json";
 
 describe("dice (vent-plate interim) graph", () => {
     it("cube blank minus 9 grid cutters codegens", async () => {
@@ -128,5 +131,24 @@ describe("dice (vent-plate interim) graph", () => {
         expect(source.match(/opTransform\(context/g)).toHaveLength(PIPS.length);
         expect(source).toContain("qUnion(");
         expect(source).toContain('"operationType": BooleanOperationType.SUBTRACTION');
+    });
+
+    it("pinned fixture deserializes, builds, and round-trips", async () => {
+        const text = readFileSync(FIXTURE_PATH, "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toContain('"operationType": BooleanOperationType.SUBTRACTION');
+
+        const roundTrip = serializeGraph(editor);
+        const tuples = (g: ReturnType<typeof serializeGraph>) =>
+            (g.connections ?? []).map((c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`).sort();
+        expect(tuples(roundTrip)).toEqual(tuples(JSON.parse(text) as ReturnType<typeof serializeGraph>));
     });
 });
