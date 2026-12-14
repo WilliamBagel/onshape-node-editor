@@ -240,9 +240,24 @@ Candidates, in priority order:
 2. **Knurled knob / gear-like blank.** Cylinder with repeated tooth cuts or
    additions via circularPattern, centre hole, chamfer/fillet. Stresses
    circular patterns + booleans + hole features together.
+   **Probe 2026-12-13: BLOCKED on primitives.** The cached spec set (97
+   features) has NO cylinder and NO box — only cube (single sideLength),
+   sphere, cone-less primitives; round blanks would come from extrude/
+   revolve, which need sketch profiles (Wave 3b deferred subsystem).
+   circularPattern itself is nodeable with the fixture-proven shape
+   (entities=qCreatedBy(...), instanceFunction omitted), but without a
+   round blank there is nothing sensible to pattern. Revisit after
+   Wave 3b. Interim buildable variant: cube blank + subtractive cube
+   cutters (the golfball pattern with cubes) — see vent plate below.
 3. **Perforated vent plate / enclosure cover.** Plate with a two-axis hole
    field (nested linear patterns if supported), shell and fillets. Stresses
    nested patterns and query-based hole placement.
+   **Probe 2026-12-13:** no box/plate primitive (cube is equal-sided), so
+   the plate is a cube; square perforations via small cube cutters +
+   boolean SUBTRACTION (golfball pattern, linear placements) are buildable
+   today. Round holes via the hole feature remain unprobed (locations/
+   initEntities query wiring). Shell/fillet on a cube blank are covered
+   by existing fixtures.
 4. **Spring / coil.** Helix path swept with a circular profile. Stresses
    helix + sweep + curve queries — paths no current fixture exercises.
 5. **Pipe flange.** Disc with bolt-hole circle (circularPattern), centre
