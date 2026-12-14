@@ -822,9 +822,12 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         frame.collapsedMembers = descendants
             .map((id) => editor.getNode(id))
             .filter((node) => node != null && !(node instanceof FrameNode))
-            .map((node) => String((node as unknown as { label?: string; title?: string }).label
-                ?? (node as unknown as { title?: string }).title
-                ?? (node as { id: string }).id));
+            .map((node) => {
+                const candidate = node as unknown as { label?: unknown; title?: unknown; type?: unknown };
+                const text = [candidate.title, candidate.label, candidate.type]
+                    .find((v): v is string => typeof v === 'string' && v.trim() !== '');
+                return text ?? (node as { id: string }).id;
+            });
         if (frame.collapsed) {
             const size = collapsedFrameSize(frame.collapsedMembers.length);
             frame.width = size.width;
