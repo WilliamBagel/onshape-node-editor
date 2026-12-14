@@ -4,6 +4,7 @@
  * qUnion into booleanBodies SUBTRACTION with qCreatedBy(disc) targets —
  * the golfball pattern on a sketch-extruded blank.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
@@ -18,7 +19,7 @@ import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-f
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import { generateFeatureStudioSource } from "../graph-codegen";
-import { connectGraphNodes } from "../serialization/graph-serializer";
+import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 import { ArrayLiteralNode } from "../nodes/arraynodes";
 import type { ValueType } from "../../onshape-utils/valuetypes";
 
@@ -53,6 +54,8 @@ const TEETH: Array<[number, number, number]> = Array.from({ length: 12 }, (_, i)
     const a = (i * Math.PI) / 6;
     return [Number((15 * Math.cos(a)).toFixed(3)), Number((15 * Math.sin(a)).toFixed(3)), 4];
 });
+
+const FIXTURE_PATH = "qa/fixtures/knob-graph.json";
 
 describe("knob with teeth (corpus #2)", () => {
     it("bored disc minus 12 rim teeth codegens", async () => {
@@ -203,5 +206,24 @@ describe("knob with teeth (corpus #2)", () => {
         expect(source).toMatch(/booleanBodies\(context\d*,/);
         expect(source.match(/function bnSkCircle/g)).toHaveLength(1);
         expect(source).toContain('"center" : vector(centerX, centerY), "radius" : radius');
+    });
+
+    it("pinned fixture deserializes, builds, and round-trips", async () => {
+        const text = readFileSync(FIXTURE_PATH, "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toContain("opTransform(context");
+
+        const roundTrip = serializeGraph(editor);
+        const tuples = (g: ReturnType<typeof serializeGraph>) =>
+            (g.connections ?? []).map((c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`).sort();
+        expect(tuples(roundTrip)).toEqual(tuples(JSON.parse(text) as ReturnType<typeof serializeGraph>));
     });
 });
