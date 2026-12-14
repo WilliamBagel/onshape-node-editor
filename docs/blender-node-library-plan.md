@@ -193,6 +193,50 @@ generate the expected calls and the stubbed upload accepts the contents.
   newSketchOnPlane(...)), solve ordering across nodes, and entity-query
   wiring — a subsystem, not helpers. Do not ship a half-fit; design spike
   first (live probe: sketch rectangle -> extrude through generated graph).
+  **Wave 3b design spike 2026-12-13 (signatures pinned from fetched
+  sketch.fs/query.fs):**
+  - Capture mechanism: `UtilityStatementDef` gains optional
+    `capture?: { outputKey: string; type: string }`. When present,
+    graph-codegen allocates a sketch variable (e.g. `sketch0`),
+    registers it in variableMapping under `${nodeId}:${outputKey}`
+    (same channel as context/id outputs), and the statement emits
+    `var sketch0 = newSketchOnPlane(contextN, id + "n_...", {...});`
+    instead of a discard call. `NodeFeaturescriptInfo` stays
+    single-line; no pipeline change beyond allocation.
+  - `bnNewSketch`: capture statement over std `newSketchOnPlane`
+    (context,id,value) returning Sketch; single input `sketchPlane`
+    (Plane). Plane source: curated `plane(origin, normal)` override
+    (scraped entry is untyped; mirror the qUnion curation) —
+    `plane(vector(0,0,0)*millimeter, vector(0,0,1))` for world XY.
+  - Entity builders as Phase-0 value helpers returning the sketch
+    (mutation + `return sketch`): `bnSkPoint(sketch, pointId,
+    position)`, `bnSkLineSegment(sketch, lineId, start, end)`,
+    `bnSkCircle(sketch, circleId, center, radius)` with Vector2d
+    ports from existing vector() nodes; entity ids are editable
+    string-literal ports (must be unique per sketch — honest literals,
+    not auto-ids). Value shapes pinned: skPoint `{"position": v}`,
+    skLineSegment `{"start": v, "end": v}`, skCircle `{"center": v,
+    "radius": q}` (sketch.fs:304/325/445).
+  - `bnSkSolve(sketch)` helper = `return skSolve(sketch);`
+    (skSolve returns Sketch, sketch.fs:274).
+  - Consumption: curated `qSketchRegion(featureId)` override (Id ->
+    Query, query.fs:1790) wired from bnNewSketch's id output into
+    extrude `entities`. Solve-order enforcement: Build-time check over
+    the flattened pipeline — the chain from a bnNewSketch to its
+    qSketchRegion consumer must pass through bnSkSolve after the last
+    entity helper; v1 = named warning, refusal after live probe.
+  - First live-probe questions: (1) does an exact-coordinate closed
+    profile (4 bnSkLineSegment sharing endpoints) form a region after
+    solve, or is a bnSkCoincident helper required? (2) does
+    newSketchOnPlane with a Plane value record parameters cleanly
+    inside our defineFeature context chain? (3) sketch-then-solid
+    interleaving under one context chain.
+  - Corpus unblock mapping: #2 knob (circle profile -> extrude disc;
+    teeth still need subtractive cutters), #5 flange (disc + bolt
+    holes via sketch-point hole features or extrude-cut circles),
+    #6 loft (sketch-region profiles), #4 spring remains hardest
+    (helix is sketch-driven; sweep profile+path queries still need a
+    helix-edge source).
 - Wave 4 — publish + polish: promote inline helpers to the published
   blender.fs studio (Phase 1 import line present in generated source), grey
   out C/D palette entries with their reasons.
