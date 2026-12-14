@@ -91,6 +91,8 @@ export interface ExpressionPlan {
     letNames: Map<string, string>;
     /** Node ids removed by deduplication (aliased to a representative). */
     deduped: string[];
+    /** Every value node id -> its representative id (itself unless deduped). */
+    representativeOf: Map<string, string>;
 }
 
 /**
@@ -286,6 +288,7 @@ export function planExpressionBindings(
         bindings,
         letNames,
         deduped: orderedAll.filter((n) => representativeOf.get(n.nodeId) !== n.nodeId).map((n) => n.nodeId),
+        representativeOf,
     };
 }
 
@@ -315,9 +318,18 @@ function transitiveDependencies(
 ): string[] {
     const wanted = new Set<string>();
     const visit = (id: string) => {
-        const node = nodesById.get(id);
-        if (node == null || wanted.has(id)) return;
-        wanted.add(id);
+        // Resolve dedupe aliases to their representative: a statement may
+        // consume the deduped node while the representative (which sorts
+        // first topologically, possibly belonging to a LATER subtree) is
+        // the one in plan.ordered. Without this the binding is only
+        // emitted before the representative's own consumer — after the
+        // alias's first use (use-before-def in generated source;
+        // live-proven 2026-12-14: hole disc plane read v1 at line 41,
+        // assigned at line 104).
+        const rep = plan.representativeOf.get(id) ?? id;
+        const node = nodesById.get(rep);
+        if (node == null || wanted.has(rep)) return;
+        wanted.add(rep);
         for (const dep of expressionDependencies(node, new Set(nodesById.keys()))) {
             visit(dep);
         }

@@ -145,6 +145,33 @@ describe('assembleExpressionCode', () => {
         ]);
     });
 
+    it('emits a deduped binding before the alias consumer when the representative belongs to a later subtree', () => {
+        // Regression (live-proven 2026-12-14, hole corpus #5): two identical
+        // pure vector nodes; node-id order makes the LATER subtree's node
+        // ('1616...', plane2 normal) the dedupe representative, while the
+        // FIRST subtree's node ('a444...', disc plane normal) is the alias.
+        // The binding must be emitted before the first statement consuming
+        // either node — emitting it only before the representative's own
+        // consumer produced use-before-def (`plane(v5, v1)` before
+        // `var v1 = ...`) and a silently broken disc sketch.
+        const info = assembleExpressionCode(
+            [
+                value({ nodeId: 'a444444444444444', producer: 'vector', expression: 'vector(0, 0, 1)' }),
+                value({ nodeId: '1616161616161616', producer: 'vector', expression: 'vector(0, 0, 1)' }),
+            ],
+            [
+                { nodeId: 'disc', producer: 'custom-feature', info: { line: 'discPlane(v0);' }, consumes: ['a444444444444444'] },
+                { nodeId: 'later', producer: 'custom-feature', info: { line: 'laterPlane(v0);' }, consumes: ['1616161616161616'] },
+            ],
+        );
+        expect(info.map((i) => i.line)).toEqual([
+            '// vector',
+            'var v0 = vector(0, 0, 1);',
+            'discPlane(v0);',
+            'laterPlane(v0);',
+        ]);
+    });
+
     it('emits unconsumed bindings last, in topological order', () => {
         const info = assembleExpressionCode(
             [
