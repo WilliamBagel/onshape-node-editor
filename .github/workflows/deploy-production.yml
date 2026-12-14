@@ -163,6 +163,21 @@ jobs:
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:pattern-graph
+      - name: QA golfball
+        if: ${{ !cancelled() }}
+        run: pnpm run qa:golfball
+
+      - name: QA knob
+        if: ${{ !cancelled() }}
+        run: pnpm run qa:knob
+
+      - name: QA flange
+        if: ${{ !cancelled() }}
+        run: pnpm run qa:flange
+
+      - name: QA dice
+        if: ${{ !cancelled() }}
+        run: pnpm run qa:dice
 
       - name: Drag-create gestures check
         env:
