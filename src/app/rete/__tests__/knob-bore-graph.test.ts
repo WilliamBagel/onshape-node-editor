@@ -132,6 +132,12 @@ describe("knob with centre bore (corpus #2 interim)", () => {
         expect(source).toContain('"depth": 8 * millimeter');
         expect(source).toContain('bnSkCircle(sketch_b666666666666666, "bore", 0 * millimeter, 0 * millimeter, 4 * millimeter)');
         expect(source).toContain('"operationType": NewBodyOperationType.REMOVE');
+        // Live regression (2026-12-14): an unwired booleanScope emitted
+        // qUnion([]) + defaultScope=false, suppressing std scope
+        // heuristics and failing evaluation (BOOLEAN_NEED_ONE_SOLID).
+        // Both keys must be omitted when the scope is unwired.
+        expect(source).not.toContain('"booleanScope"');
+        expect(source).not.toContain('"defaultScope"');
         expect(source.match(/newSketchOnPlane\(context/g)).toHaveLength(2);
         expect(source.match(/function bnSkCircle/g)).toHaveLength(1);
         expect(source).toContain('"center" : vector(centerX, centerY), "radius" : radius');
