@@ -5,6 +5,7 @@
  * exact-coordinate closed profile forms a region is a live-probe
  * question (see docs/blender-node-library-plan.md Wave 3b spike).
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
@@ -19,7 +20,7 @@ import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-f
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import { generateFeatureStudioSource } from "../graph-codegen";
-import { connectGraphNodes } from "../serialization/graph-serializer";
+import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 
 const socketType = (input: { socket: OnshapeSocket }) => input.socket.valueType.name;
 
@@ -131,5 +132,26 @@ describe("sketch rectangle -> extrude (Wave 3b v1)", () => {
         // Helpers emitted once; entity value shapes pinned.
         expect(source.match(/function bnSkLineSegment/g)).toHaveLength(1);
         expect(source).toContain('"start" : vector(');
+    });
+
+    it("pinned fixture deserializes, builds, and round-trips", async () => {
+        const text = readFileSync("qa/fixtures/sketch-rectangle-graph.json", "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toMatch(/var sketch_\w+ = newSketchOnPlane\(context,/);
+        expect(source).toContain("bnSkSolve(");
+        expect(source).toContain("extrude(context");
+
+        const roundTrip = serializeGraph(editor);
+        const tuples = (g: ReturnType<typeof serializeGraph>) =>
+            (g.connections ?? []).map((c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`).sort();
+        expect(tuples(roundTrip)).toEqual(tuples(JSON.parse(text) as ReturnType<typeof serializeGraph>));
     });
 });
