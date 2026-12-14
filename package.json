@@ -55,7 +55,8 @@
     "qa:golfball": "node qa/harness/golfball-check.mjs",
     "qa:knob": "node qa/harness/knob-check.mjs",
     "qa:flange": "node qa/harness/flange-check.mjs",
-    "qa:dice": "node qa/harness/dice-check.mjs"
+    "qa:dice": "node qa/harness/dice-check.mjs",
+    "qa:spring": "node qa/harness/spring-check.mjs"
   },
   "dependencies": {
     "@rwh/keystrokes": "^1.5.6",
