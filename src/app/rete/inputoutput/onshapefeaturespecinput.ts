@@ -204,6 +204,33 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
     public getFeaturescript(variableMapping: Record<string, string>): string {
         const parameterValues: { [key: string]: string } = {};
 
+        const computeValue = (paramId: string, paramInput: OnshapeInput<any>): string | undefined => {
+            const referencedValue = variableMapping[paramId];
+            if (referencedValue != null) {
+                return referencedValue;
+            }
+            // this is not ideal, but need to get the spec to get correct featurescript
+            const control = (paramInput as any).control as OnshapeInputControl<any>;
+            if (control == null) {
+                return undefined;
+            }
+            const value = control.getCurrentValue?.();
+            const parameterInfo = Object.assign({}, control.getSpec()) as OnshapeType<any>;
+            parameterInfo.value = value;
+            const memberSpecs = getArrayMemberSpecs(
+                (this.featureSpec.parameters ?? []).find(
+                    (p) => p.parameterId === paramId
+                ) as BTParameterSpec6
+            );
+            if (value == null) {
+                throw new Error(
+                    `Cannot generate FeatureScript: parameter "${paramId}" is not connected and has no value. ` +
+                    `Wire it or set a literal value on the node.`,
+                );
+            }
+            return this.getSpecFeaturescript(parameterInfo, memberSpecs);
+        };
+
         for (const paramId in this.paramInputs) {
             if (this.hiddenParameters[paramId] === true) {
                 continue;
@@ -212,29 +239,27 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             const paramInput = this.paramInputs[paramId];
             if (!paramInput) { continue; };
 
-            const referencedValue = variableMapping[paramId];
+            const computed = computeValue(paramId, paramInput);
+            if (computed != null) {
+                parameterValues[paramId] = computed;
+            }
+        }
 
-            if (referencedValue != null) {
-                parameterValues[paramId] = referencedValue;
-            } else {
-                // this is not ideal, but need to get the spec to get correct featurescript
-                const control = (paramInput as any).control as OnshapeInputControl<any>;
-                if (control != null) {
-                    const value = control.getCurrentValue?.();
-                    const parameterInfo = Object.assign({}, control.getSpec()) as OnshapeType<any>;
-                    parameterInfo.value = value;
-                    const memberSpecs = getArrayMemberSpecs(
-                        (this.featureSpec.parameters ?? []).find(
-                            (p) => p.parameterId === paramId
-                        ) as BTParameterSpec6
-                    );
-                    if (value == null) {
-                            throw new Error(
-                                `Cannot generate FeatureScript: parameter "${paramId}" is not connected and has no value. ` +
-                                `Wire it or set a literal value on the node.`,
-                            );
-                        }
-                        parameterValues[paramId] = this.getSpecFeaturescript(parameterInfo, memberSpecs);
+        // booleanScope/defaultScope are core boolean-prep keys: std's
+        // extrude/boolean builders require them in the definition map
+        // even when the spec visibility condition hides them (NEW-body
+        // operations). Omitting them fails evaluation with
+        // featureState ERROR (live-proven on sketch extrudes,
+        // 2026-12-14: sketch-only graph inserts clean, adding the
+        // extrude fails). Always emit stored values when present.
+        for (const requiredId of ["booleanScope", "defaultScope"]) {
+            if (parameterValues[requiredId] === undefined) {
+                const requiredInput = this.paramInputs[requiredId];
+                if (requiredInput) {
+                    const computed = computeValue(requiredId, requiredInput);
+                    if (computed != null) {
+                        parameterValues[requiredId] = computed;
+                    }
                 }
             }
         }
