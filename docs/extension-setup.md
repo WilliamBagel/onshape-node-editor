@@ -83,7 +83,7 @@ it expects, not the registration.
 Both are hardcoded class fields in `src/app/app.ts`:
 
 ```
-src/app/app.ts:50  public myserver = 'https://onshape-node-editor-function.azurewebsites.net';
+src/app/app.ts:50  public myserver = 'https://onshape-node-editor-web.azurewebsites.net';
 src/app/app.ts:51  public myclient = 'https://williambagel.github.io/onshape-node-editor';
 ```
 
@@ -122,7 +122,7 @@ above. For a second environment (staging, a fork, a local tunnel):
 
 | | production (as committed) | any other environment |
 |---|---|---|
-| `myserver` (`src/app/app.ts:50`) | `https://onshape-node-editor-function.azurewebsites.net` | that environment's Web App server host |
+| `myserver` (`src/app/app.ts:50`) | `https://onshape-node-editor-web.azurewebsites.net` | that environment's Web App server host |
 | `myclient` (`src/app/app.ts:51`) | `https://williambagel.github.io/onshape-node-editor` | that environment's static site root |
 | `vite.config.ts:56` `base` | `/onshape-node-editor/` | must match the site's path component of `myclient` |
 | `public/redirect.html:17` | hardcodes `https://williambagel.github.io/onshape-node-editor/` | must be edited to the same `myclient` |
@@ -669,9 +669,9 @@ result, and the citation for why that is the expected result.
 | 9 | `git grep -n "process.env" -- src/server` | the 9 lines quoted in §4 | — |
 | 10 | `curl -s -o /dev/null -w '%{http_code}' -L https://williambagel.github.io/onshape-node-editor/` | `200` | verified in this session |
 | 11 | `curl -s -o /dev/null -w '%{http_code}' -L https://williambagel.github.io/onshape-node-editor/redirect.html` | `200` | verified in this session; file comes from `public/redirect.html` |
-| 12 | `curl -s -o /dev/null -w '%{http_code}' https://onshape-node-editor-function.azurewebsites.net/` | `200` (host is up) | pre-#28 check; proves the app exists, not that config is right. L3 re-verification after the Web App migration is a manual maintainer step (§8.3) |
+| 12 | `curl -s -o /dev/null -w '%{http_code}' https://onshape-node-editor-web.azurewebsites.net/` | `200` (host is up) | pre-#28 check; proves the app exists, not that config is right. L3 re-verification after the Web App migration is a manual maintainer step (§8.3) |
 | 13 | Open the extension from a Part Studio, DevTools → Network | `GET …/oauth?code=…&redirect_uri=…` → `200` with `access_token`, `refresh_token`, `expires_in`, `scope` | fields at `src/app/common/oauth.ts:28-34`; server at `src/server/oauth.ts:90-94` |
-| 14 | In the Network panel, the first API call after init | `GET https://onshape-node-editor-function.azurewebsites.net/api/documents/…` → `200`, response headers include `Proxy-Url` | `src/server/api.ts:154`; the call is `getDocument` from `src/app/app.ts:84` |
+| 14 | In the Network panel, the first API call after init | `GET https://onshape-node-editor-web.azurewebsites.net/api/documents/…` → `200`, response headers include `Proxy-Url` | `src/server/api.ts:154`; the call is `getDocument` from `src/app/app.ts:84` |
 | 15 | Console | `Post message received in application extension.` | `src/app/onshape-utils/clientmessaging.ts:138` — proves the iframe channel is live |
 | 16 | Console | a `something went wrong` after `UserInfo.init()` | `src/app/app.ts:47-50` — happens when `getUserSettings()` returns null on a fresh user; not a setup failure, the app continues |
 | 17 | Wait for token expiry (~1 h), or force `expires_token` into the past | **`400 missing refresh token`** — this is the known defect in §5.1, not a misconfiguration | `src/app/common/oauth.ts:72-74` vs `src/server/refresh.ts:37` |

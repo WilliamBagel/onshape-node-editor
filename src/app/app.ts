@@ -64,7 +64,7 @@ import { findFeatureScriptStructureError } from "./onshape-utils/featurescriptst
 import type { BTFeatureSpec129 } from "onshape-typescript-fetch";
 
 export class App extends BaseApp {
-    public myserver = 'https://onshape-node-editor-function.azurewebsites.net';
+    public myserver = 'https://onshape-node-editor-web.azurewebsites.net';
     public myclient = 'https://williambagel.github.io/onshape-node-editor';
     public developerMode = false;
     /**
