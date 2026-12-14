@@ -36,14 +36,27 @@ function entryNode(name: string): OnshapeNode {
     return createNodeFromCatalogEntry(e, cachedSpecResolver) as OnshapeNode;
 }
 
-const SURFACE: Array<[number, number, number]> = [
-    [21.35, 0, 0],
-    [0, 21.35, 0],
-    [12.33, 12.33, 12.33],
-];
+/** Fibonacci-sphere surface points (generator-side literals, corpus #1). */
+function fibonacciSurface(count: number, radius: number): Array<[number, number, number]> {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const out: Array<[number, number, number]> = [];
+    for (let i = 0; i < count; i++) {
+        const y = 1 - (i / Math.max(1, count - 1)) * 2;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = golden * i;
+        out.push([
+            Number((Math.cos(theta) * r * radius).toFixed(3)),
+            Number((Math.sin(theta) * r * radius).toFixed(3)),
+            Number((y * radius).toFixed(3)),
+        ]);
+    }
+    return out;
+}
+
+const SURFACE = fibonacciSurface(12, 21.35);
 
 describe("golfball multi-dimple graph", () => {
-    it("3 cutters + qUnion tools codegens", async () => {
+    it("12 Fibonacci cutters + qUnion tools codegens", async () => {
         const editor = new NodeEditor<Schemes>();
         const engine = new DataflowEngine<Schemes>();
         editor.use(engine);
@@ -83,7 +96,7 @@ describe("golfball multi-dimple graph", () => {
             prev = move;
         });
 
-        const queryArray = new ArrayLiteralNode({ name: "Query" } as ValueType, 3);
+        const queryArray = new ArrayLiteralNode({ name: "Query" } as ValueType, SURFACE.length);
         queryArray.id = "a000000000000001";
         all.push(queryArray);
 
@@ -105,7 +118,7 @@ describe("golfball multi-dimple graph", () => {
 
         await connect(editor, define, "context", ball, "context");
         let prevNode: OnshapeNode = ball;
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < SURFACE.length; i++) {
             const cutter = cutters[i]; const move = moves[i];
             const ident = all.find((n) => n.id === `e${i}44444444444444`)!;
             const vec = all.find((n) => n.id === `e${i}55555555555555`)!;
@@ -130,7 +143,7 @@ describe("golfball multi-dimple graph", () => {
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
         expect(source).toContain("qUnion(");
-        expect(source.match(/opTransform\(context/g)).toHaveLength(3);
+        expect(source.match(/opTransform\(context/g)).toHaveLength(SURFACE.length);
         expect(source).toContain('"operationType": BooleanOperationType.SUBTRACTION');
     });
 });
