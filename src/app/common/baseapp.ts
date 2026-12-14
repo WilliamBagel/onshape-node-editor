@@ -355,6 +355,10 @@ export class BaseApp {
 
         Promise.all(promises).then(() => {
             this.initApp();
-        })
+        }).catch((reason: unknown) => {
+            // Fail loud: a rejected auth/CSS step previously left the
+            // initializing spinner up forever with no explanation.
+            this.failApp(`Startup failed: ${reason instanceof Error ? reason.message : String(reason)}`);
+        });
     }
 }
