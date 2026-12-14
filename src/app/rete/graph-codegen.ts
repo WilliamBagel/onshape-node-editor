@@ -43,6 +43,9 @@ import type { NodeFeaturescriptInfo } from "../onshape-utils/featurestudiogenera
 import { findFeatureScriptStructureError } from "../onshape-utils/featurescriptstructure";
 import { GroupNode } from "./nodes/groupinstancenode";
 import { CustomFeatureNode } from "./nodes/customfeaturenode";
+import { ArrayLiteralNode } from "./nodes/arraynodes";
+import { arrayMemberValueToFeaturescript, getArrayMemberSpecs } from "../onshape-utils/parameterarray";
+import { getSpecFromFeatureSpec } from "../onshape-utils/bttypetools";
 import { UtilityStatementNode, captureVariableFor } from "./nodes/utilitystatementnode";
 
 /**
@@ -569,6 +572,55 @@ export async function generateFeatureStudioSource(
                 variableMapping[key] = expr;
                 inputProducers[key] = expr;
                 continue;
+            }
+            // ParameterArray params take arrays of member MAPS
+            // ({"sheetProfileEntities": q, ...}), never bare element
+            // arrays: an ArrayLiteralNode wired into one must be
+            // wrapped per-element at codegen (live-proven 2026-12-14:
+            // loft sheetProfilesArray [v8, v10] failed insert while
+            // the stored-value path emitted maps correctly). The
+            // driven query member takes the element expression; any
+            // other members take their spec defaults.
+            {
+                const consumerNode = editor.getNode(nodeId);
+                const producerCandidate = editor.getNode(variablePointer.id);
+                if (consumerNode instanceof CustomFeatureNode && producerCandidate instanceof ArrayLiteralNode) {
+                    const specInput = consumerNode.getDefinitionInput() as unknown as {
+                        paramInputs?: Record<string, { control?: { getSpec?: () => { type?: string } } }>;
+                        featureSpec?: { parameters?: { parameterId?: string }[] };
+                    };
+                    const paramInput = specInput?.paramInputs?.[key];
+                    if (paramInput?.control?.getSpec?.()?.type === "ParameterArray") {
+                        const featureSpec = specInput.featureSpec;
+                        const rawParam = (featureSpec?.parameters ?? []).find((pp) => pp.parameterId === key);
+                        const memberSpecs = rawParam ? getArrayMemberSpecs(rawParam as never) : [];
+                        if (memberSpecs.length > 0) {
+                            const drivenMember = memberSpecs.find((m) => String((m as { btType?: string }).btType ?? "").includes("Query")) ?? memberSpecs[0];
+                            const elementPtrs = Object.entries(nodeDataMap[variablePointer.id] ?? {})
+                                .filter(([ek]) => /^e\d+$/.test(ek))
+                                .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
+                                .map(([, v]) => v?.[0])
+                                .filter((ptr) => ptr != null);
+                            const items = elementPtrs.map((ptr) => {
+                                const elemExpr = expressionBindings.get(ptr.id)
+                                    ?? localVariableAllocator.lookup(ptr.name, ptr.id)
+                                    ?? genericProducerExpr(ptr);
+                                const entries = memberSpecs.map((member) => {
+                                    const memberId = (member as { parameterId?: string }).parameterId ?? "member";
+                                    if (member === drivenMember) {
+                                        return `"${memberId}": ${elemExpr}`;
+                                    }
+                                    const converted = getSpecFromFeatureSpec(member as never);
+                                    const def = (member as { defaultValue?: unknown }).defaultValue;
+                                    return `"${memberId}": ${arrayMemberValueToFeaturescript(converted, def)}`;
+                                });
+                                return `{${entries.join(", ")}}`;
+                            });
+                            variableMapping[key] = `[${items.join(", ")}]`;
+                            continue;
+                        }
+                    }
+                }
             }
             const hoisted = expressionBindings.get(variablePointer.id);
             if (hoisted != null) {
