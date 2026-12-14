@@ -1,7 +1,7 @@
 import { ClassicPreset } from 'rete';
 
 import { inject } from 'vue';
-import { assembleEditorControls, editorBase } from './editorbase';
+import { assembleEditorControls, editorBase, waitForPaintFrames } from './editorbase';
 import { OutputFeatureNode } from './nodes/outputfeaturenode';
 import { DefineFeatureNode } from './nodes/definefeaturenode';
 
@@ -79,13 +79,7 @@ export async function createEditor(container: HTMLElement, appOverride?: any) {
   // wait mirrors editorbase: Vue renders node views asynchronously, and
   // zoomAt measured before that first render sees every node stacked at
   // the origin and centres on that phantom box instead of the graph.
-  await new Promise<void>((resolve) => {
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    } else {
-      resolve();
-    }
-  });
+  await waitForPaintFrames();
   await fitView();
 
   // #98: window.editor is a dev/harness convenience, not a prod surface.
