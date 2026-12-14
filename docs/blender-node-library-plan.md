@@ -229,6 +229,14 @@ Candidates, in priority order:
    golfball pattern (and any real subtract/intersect graph), so this defect
    gates the fixture — filed as its own issue; fix before pinning. Dimple
    distribution (Fibonacci points vs rings) remains unprobed behind it.
+   **Update 2026-12-13:** blocker fixed (#104 post-order flatten) and
+   scaling proven: curated qUnion + ArrayLiteralNode<Query> union 12
+   Fibonacci-literal cutter placements (JS-side generator; graph grows
+   linearly per dimple). Parametric-in-graph dimple COUNT (generate
+   points inside the graph via MapArrayNode/templates) remains D —
+   templates are text scaffolding, not wired node generation. A real
+   ~300-dimple golfball via generator-built graph is untested for FS
+   performance; live L4 still pending Brave debug-port relaunch.
 2. **Knurled knob / gear-like blank.** Cylinder with repeated tooth cuts or
    additions via circularPattern, centre hole, chamfer/fillet. Stresses
    circular patterns + booleans + hole features together.
