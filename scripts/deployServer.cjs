@@ -54,6 +54,10 @@ if (install.status !== 0) {
 // (.env and friends) even if a stray file lands in dist/server.
 function assertNoDotfiles(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    // node_modules is npm-generated (packages legitimately contain
+    // .npmignore/.package-lock.json); the secret-dotfile risk this
+    // guards is staged files at the deploy root, so don't recurse there.
+    if (entry.name === 'node_modules' && entry.isDirectory()) continue;
     if (entry.name.startsWith('.')) {
       console.error(`Refusing to deploy: dotfile ${path.join(dir, entry.name)} is staged in ${serverDir}.`);
       process.exit(1);
