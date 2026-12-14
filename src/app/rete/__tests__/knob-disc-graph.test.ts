@@ -116,7 +116,7 @@ describe("knob disc (corpus #2 interim)", () => {
         // Emit-all (UI parity): hidden-by-visibility parameters are
         // still emitted — std builders read the full parameter map.
         expect(source).toContain('"surfaceOperationType": NewSurfaceOperationType.NEW');
-        expect(source).toContain('"thickness1":');
+        expect(source).toContain('"thickness1": 0 * meter');
         expect(source.match(/function bnSkCircle/g)).toHaveLength(1);
         expect(source).toContain('"center" : vector(centerX, centerY), "radius" : radius');
     });
