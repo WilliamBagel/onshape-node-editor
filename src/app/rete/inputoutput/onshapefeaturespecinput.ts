@@ -239,20 +239,6 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             }
         }
 
-        // An unwired booleanScope reaches here as qUnion([]) with
-        // defaultScope=false. Emitting that suppresses std's scope
-        // heuristics (specified-but-empty scope) and evaluation fails
-        // with BOOLEAN_NEED_ONE_SOLID (live-proven: knob bore extrude
-        // -> featureState ERROR, 2026-12-14). Omit both keys so std
-        // defines the scope, as the Onshape UI does for a fresh
-        // extrude/boolean. (UtilityStatementNode applies the same rule.)
-        if (parameterValues["booleanScope"] === "qUnion([])") {
-            delete parameterValues["booleanScope"];
-            if (String(parameterValues["defaultScope"]) === "false") {
-                delete parameterValues["defaultScope"];
-            }
-        }
-
         return [
             `{`,
             Object.entries(parameterValues)
