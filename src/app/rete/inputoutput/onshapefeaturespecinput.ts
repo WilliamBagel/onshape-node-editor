@@ -252,7 +252,29 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             // Visible unwired parameters still throw in computeValue.
             if (this.hiddenParameters[paramId] === true && variableMapping[paramId] == null) {
                 const ctrl = (paramInput as any).control as OnshapeInputControl<any> | undefined;
-                if (ctrl?.getCurrentValue?.() == null) {
+                const current = ctrl?.getCurrentValue?.();
+                if (current == null) {
+                    continue;
+                }
+                // Hidden quantities carry spec-authored example defaults
+                // (0.025 m offsets, 3 deg draft) where a UI-created
+                // feature carries inert zeros; std builders validate
+                // the inactive values too. Emit zero in the stored unit.
+                const specInfo = ctrl?.getSpec?.();
+                if (
+                    specInfo?.type === 'ValueWithUnits' &&
+                    current != null && typeof current === 'object' && typeof (current as { value?: unknown }).value === 'number'
+                ) {
+                    const zeroed = {
+                        ...specInfo,
+                        value: { value: 0, units: (current as { units?: unknown }).units },
+                    } as OnshapeType<any>;
+                    const memberSpecs = getArrayMemberSpecs(
+                        (this.featureSpec.parameters ?? []).find(
+                            (p) => p.parameterId === paramId
+                        ) as BTParameterSpec6
+                    );
+                    parameterValues[paramId] = this.getSpecFeaturescript(zeroed, memberSpecs);
                     continue;
                 }
             }
