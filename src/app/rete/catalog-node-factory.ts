@@ -323,6 +323,10 @@ export interface PaletteInsertable {
   /** Short meta label shown beside the name (kind / origin). */
   meta: string;
   entry?: CatalogEntry;
+  /** Wave 4 grey-out: when set the item renders disabled (reason as
+   *  tooltip) and choosing it creates nothing. Only catalog entries
+   *  carrying CatalogEntry.blockedReason get one. */
+  blockedReason?: string;
   arrayVariant?: ArrayNodeVariant;
   utilityId?: string;
   groupDefinitionId?: string;
@@ -355,6 +359,20 @@ export function buildPaletteInsertables(
     meta: entry.utilityId != null ? "utility" : entry.genericDefinition === true && !cachedTypes.has(entry.name) ? "statement · generic definition" : entry.kind,
     entry,
   }));
+  // Wave 4 grey-outs: deliberately deferred features shown disabled
+  // with their reason; merely-untyped scraped entries stay hidden.
+  for (const entry of entries) {
+    if (entry.blockedReason == null) continue;
+    items.push({
+      key: entry.key,
+      name: formatDisplayName(entry.name),
+      category: entry.category,
+      description: entry.description ?? "",
+      meta: entry.kind,
+      entry,
+      blockedReason: entry.blockedReason,
+    });
+  }
   const coveredUtilityIds = new Set(items.map(i => i.utilityId ?? i.entry?.utilityId).filter((id): id is string => id != null));
   for (const utilityId of listUtilityIds()) {
     if (coveredUtilityIds.has(utilityId)) continue;

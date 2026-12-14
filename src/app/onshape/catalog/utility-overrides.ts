@@ -578,6 +578,60 @@ export function bnSketchEntries(): CatalogEntry[] {
     }));
 }
 
+/** Greyed-out deferred Blender-parity features (Wave 4). Each reason
+ *  cites the probe that deferred it; the palette shows these disabled
+ *  with the reason instead of hiding them entirely. */
+const BN_BLOCKED: Array<{ name: string; category: string; reason: string }> = [
+    {
+        name: "bnEulerToQuaternion",
+        category: "Math",
+        reason: "Deferred: the standard library has no quaternion type or Euler conversions (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnQuaternionToEuler",
+        category: "Math",
+        reason: "Deferred: the standard library has no quaternion type or Euler conversions (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnResampleCurve",
+        category: "Modeling",
+        reason: "Deferred: no std resample operation exists (probed 2026-12-13); sweep-based mesh generation covers the probed cases.",
+    },
+    {
+        name: "bnSubdivideCurve",
+        category: "Modeling",
+        reason: "Deferred: no std subdivide operation exists (probed 2026-12-13); edit-curve surgery is research-grade.",
+    },
+    {
+        name: "bnReverseCurve",
+        category: "Modeling",
+        reason: "Deferred: no std curve-reverse operation exists (probed 2026-12-13).",
+    },
+    {
+        name: "bnTrimCurve",
+        category: "Modeling",
+        reason: "Deferred: no std curve-trim operation exists (probed 2026-12-13); bspline surgery is research-grade.",
+    },
+];
+
+/** Disabled palette entries for the deferred bn features above. */
+export function bnBlockedEntries(): CatalogEntry[] {
+    return BN_BLOCKED.map((b) => ({
+        key: `${b.name}::bn-blocked`,
+        name: b.name,
+        category: b.category,
+        file: b.name,
+        descriptor: "bn",
+        signature: "not available",
+        description: b.reason,
+        kind: "value" as const,
+        nodeable: false,
+        blockedReason: b.reason,
+        inputs: [],
+        outputs: [],
+    }));
+}
+
 /** Synthetic palette entries for the bn geometry statement nodes. */
 export function bnGeometryEntries(): CatalogEntry[] {
     return BN_GEOMETRY.map((s) => ({

@@ -92,6 +92,14 @@ describe("full insertable catalog (#73)", () => {
     expect(items.some(i => i.groupDefinitionId === "g1" && i.name === "My group" && i.category === "Group instance")).toBe(true);
   });
 
+  it("Wave 4 grey-outs: blockedReason entries appear disabled and stay uncreatable", () => {
+    const greyed: CatalogEntry = { ...statementEntry, key: "bnEulerToQuaternion::bn-blocked", name: "bnEulerToQuaternion", nodeable: false, blockedReason: "Deferred: no std quaternion type (probed)." };
+    const items = buildPaletteInsertables([valueEntry, greyed]);
+    const item = items.find(i => i.entry === greyed);
+    expect(item?.blockedReason).toContain("no std quaternion");
+    expect(createNodeFromCatalogEntry(greyed)).toBeNull();
+  });
+
   it("excludes non-nodeable catalog entries but keeps the non-catalog insertables", () => {
     const items = buildPaletteInsertables([valueEntry, statementEntry, blocked]);
     expect(items.some(i => i.entry === blocked)).toBe(false);

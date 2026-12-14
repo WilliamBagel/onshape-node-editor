@@ -34,7 +34,9 @@
             :ref="(el) => registerItem(row.item.key, el)"
             type="button"
             class="palette-item"
-            :class="{ 'palette-item--active': row.item.key === activeKey }"
+            :class="{ 'palette-item--active': row.item.key === activeKey, 'palette-item--blocked': row.item.blockedReason != null }"
+            :title="row.item.blockedReason ?? undefined"
+            :aria-disabled="row.item.blockedReason != null" 
             role="option"
             :aria-selected="row.item.key === activeKey"
             data-testid="node-palette-item"
@@ -224,7 +226,12 @@ function close() {
     }
   })
 }
-function choose(item: PaletteInsertable) { emit('select', item) }
+function choose(item: PaletteInsertable) {
+  // Greyed-out deferred features (Wave 4) are display-only: the reason
+  // is in the row title, and choosing one creates nothing.
+  if (item.blockedReason != null) return;
+  emit('select', item);
+}
 
 /**
  * Panel-level key handling: Escape closes from ANY focus inside the palette
@@ -279,6 +286,10 @@ function onPanelKeydown(event: KeyboardEvent) {
  * full-width row keeps its layout. #2f5f8f on white ≈ 6.7:1 contrast. */
 .palette-item:focus-visible { outline: 2px solid var(--accent-steel); outline-offset: -2px; }
 .palette-item--active .palette-item-name { color: var(--ink); opacity: 1; }
+/* Wave 4 grey-outs: disabled affordance without dimming text below
+   contrast (name struck through, not-allowed cursor; reason in title). */
+.palette-item--blocked { cursor: not-allowed; }
+.palette-item--blocked .palette-item-name { text-decoration: line-through; }
 .palette-item--active .palette-item-meta { color: var(--ink-soft); opacity: 1; }
 .palette-item--active .palette-item-type { color: var(--ink); opacity: 1; }
 .palette-item-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-value); color: var(--ink); }
