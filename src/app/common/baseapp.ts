@@ -178,8 +178,13 @@ export class BaseApp {
      * @returns
      */
     public insertOnshapeCSS(url: string): Promise<boolean> {
-        return new Promise<boolean>((resolve, reject) => {
-            this.getOnshapeFile(url).then((html: string) => {
+        return new Promise<boolean>((resolve) => {
+            // Never hang startup on CSS scraping: any failure resolves
+            // false and the app mounts unstyled rather than never.
+            const settleTimeout = setTimeout(() => resolve(false), 15_000);
+            const settle = (v: boolean) => { clearTimeout(settleTimeout); resolve(v); };
+            this.getOnshapeFile(url).catch((): string | undefined => { settle(false); return undefined; }).then((html) => {
+                if (html === undefined) return;
                 // Extract all the <link html elements from the file.
                 const re = new RegExp(/<link[^>]*>/g);
                 const found = html.match(re);
@@ -221,15 +226,20 @@ export class BaseApp {
                                         headElement.appendChild(cssLink);
 
                                         cssPromises.push(
-                                            new Promise((resolve, reject) => {
+                                            new Promise((resolve) => {
+                                                // CSS is cosmetic: settle on error too, or a
+                                                // failed stylesheet (e.g. getfile 403) hangs
+                                                // startup forever (live wedge 2026-12-13).
                                                 cssLink.onload = () => resolve();
+                                                cssLink.onerror = () => resolve();
                                             })
                                         );
                                     } else {
                                         // If it is the woolsthorpe general css file, fetch the css as text, the replace font references to
                                         // Try to load fonts from client source instead of from Onshape
-                                        cssPromises.push(new Promise((resolve, reject) => {
-                                            this.getOnshapeFile(`${this.server + css[1]}`).then((css) => {
+                                        cssPromises.push(new Promise((resolve) => {
+                                            this.getOnshapeFile(`${this.server + css[1]}`).catch((): string | undefined => { resolve(); return undefined; }).then((css) => {
+                                                if (css === undefined) return;
 
                                                 // Replace relative references in url() css function
                                                 // But include original path as fallback
@@ -244,19 +254,16 @@ export class BaseApp {
                                                 // Insert the element into the head of the IFrame
                                                 headElement.appendChild(cssLink);
 
-                                                cssLink.onload = () => {
-                                                    console.log("loaded", cssLink);
-                                                    resolve();
-                                                }
+                                                // <style> onload is unreliable; the content
+                                                // applies synchronously on append, so settle now.
+                                                resolve();
                                             });
                                         }));
                                     }
                                 }
                             }
                         });
-                        Promise.all(cssPromises).then(() => {
-                            resolve(true);
-                        });
+                        Promise.all(cssPromises).then(() => settle(true)).catch(() => settle(false));
                     }
                 }
             });
