@@ -8,11 +8,18 @@ import type {
 export const DEFAULT_FRAME_COLOR = "#2f5f8f";
 
 /**
- * #13 grouping v1: a frame is a plain rete node the scopes plugin can parent
+ * #13 grouping: a frame is a plain rete node the scopes plugin can parent
  * other nodes to, but it has no inputs/outputs, so the codegen flattening
  * (which walks connection parents from the output node) can never reach it —
  * frames are presentation only. `group` on a child node holds the frame's id;
  * a frame's own `group` is its parent frame's id (nested frames).
+ *
+ * Collapsing (owner ask 2026-12-14, reversing the earlier removal): a
+ * collapsed frame hides its descendants on the canvas (editorbase applies
+ * `display:none` to descendant node/connection elements) and shows the
+ * member titles stacked vertically in the frame body instead. Collapse is
+ * presentation-only too — serialization/codegen ignore it except that the
+ * flag itself round-trips.
  *
  * Frames serialize separately from the `nodes` array (see
  * `SerializedGraph.frames`); `FrameNode.fromJSON` rebuilds one.
@@ -23,24 +30,36 @@ export class FrameNode extends OnshapeNode {
     /** Header accent colour (hex). */
     public color: string = DEFAULT_FRAME_COLOR;
     /**
-     * Legacy compatibility field only. Frame collapsing was removed: frames
-     * always stay expanded so descendants can never be hidden. The field is
-     * kept so old serialized documents (`collapsed: true`) still parse, but
-     * every construction path normalizes it to false.
+     * Collapsed state: descendants are hidden on the canvas and the
+     * frame body shows the member stack (see `collapsedMembers`).
      */
     public collapsed: boolean = false;
+    /**
+     * Transient display titles of descendant non-frame nodes, refreshed
+     * by the editor when collapse state/graph membership changes; the
+     * view renders them stacked vertically while collapsed. Never
+     * serialized.
+     */
+    public collapsedMembers: string[] = [];
 
     /**
-     * Legacy canvas-side collapse hook. Never invoked: collapsing is
-     * disabled, so there is nothing for the canvas to hide or show. Kept so
-     * old programmatic callers fail quiet instead of throwing.
+     * Canvas-side collapse hook, wired by the editor (editorbase) to
+     * hide/show descendants. Keep null-safe for programmatic callers.
      */
     public onCollapsedChanged: ((collapsed: boolean) => void) | null = null;
+
+    /** Set collapse state and notify the canvas hook on change. */
+    public setCollapsed(collapsed: boolean): void {
+        if (this.collapsed === collapsed) {
+            return;
+        }
+        this.collapsed = collapsed;
+        this.onCollapsedChanged?.(collapsed);
+    }
 
     constructor(label: string = "Frame") {
         super("frame", label);
         this.label = label;
-        this.collapsed = false;
         this.width = 320;
         this.height = 200;
     }
@@ -56,9 +75,7 @@ export class FrameNode extends OnshapeNode {
             id: this.id,
             label: this.label,
             color: this.color,
-            // Frames can never be collapsed (collapse was removed); always
-            // serialize expanded so reloads cannot resurrect hidden nodes.
-            collapsed: false,
+            collapsed: this.collapsed,
             position: null,
             size: { width: this.width, height: this.height },
             group: this.group,
@@ -77,8 +94,7 @@ export class FrameNode extends OnshapeNode {
         } as SerializedNodeBase);
         node.label = data.label;
         node.color = data.color;
-        // Old documents may carry `collapsed: true`; they load expanded.
-        node.collapsed = false;
+        node.collapsed = data.collapsed === true;
         node.setTitle(data.label);
         return node;
     }

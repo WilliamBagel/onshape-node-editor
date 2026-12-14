@@ -20,8 +20,9 @@ import { FeatureSpecReference } from "../graph-schema-types";
  * FeatureScript must be byte-identical with and without frames. The
  * persistence contract is that `group` (the scopes plugin's `parent`) and the
  * frame's label/colour/position survive a save/load round trip. Frame
- * collapsing was removed: `collapsed` is a legacy schema field, always
- * normalized to false, so old documents with `collapsed: true` load expanded.
+ * collapsing was reintroduced (owner ask 2026-12-14): `collapsed`
+ * round-trips as a real field; old documents with `collapsed: true` load
+ * collapsed.
  *
  * What is NOT covered here: the DOM behaviour (drag the frame, the plugin
  * translates children whose `parent` is the frame's id). That needs a real
@@ -167,10 +168,9 @@ describe("frames (#13)", () => {
         expect(restored.id).toBe(frame!.id);
         expect(restored.label).toBe("Finishing");
         expect(restored.color).toBe("#b3402e");
-        // The frame was built with the legacy collapsed flag set; collapse
-        // was removed, so it loads expanded (flag false) and the grouped
-        // node is still there and still parented to the frame.
-        expect(restored.collapsed).toBe(false);
+        // The frame was built with the collapsed flag set; it round-trips
+        // as a real field and the grouped node stays parented to the frame.
+        expect(restored.collapsed).toBe(true);
         expect(restored.width).toBe(400);
 
         const restoredChamfer = fresh.getNodes().find((node) => node.id === chamfer.id);
@@ -252,16 +252,21 @@ describe("frames (#13)", () => {
         expect(source).toBe(plainSource);
     });
 
-    it("frames are never collapsed: construction normalizes to false", () => {
+    it("collapsed defaults false, round-trips, and setCollapsed notifies", () => {
         const frame = new FrameNode("F");
         expect(frame.collapsed).toBe(false);
-        // Even a legacy caller forcing the flag cannot make it stick when
-        // the frame is serialized: serialization always reports expanded.
-        frame.collapsed = true;
-        expect(frame.toFrameJSON().collapsed).toBe(false);
+        const seen: boolean[] = [];
+        frame.onCollapsedChanged = (v) => seen.push(v);
+        frame.setCollapsed(true);
+        expect(frame.collapsed).toBe(true);
+        expect(frame.toFrameJSON().collapsed).toBe(true);
+        frame.setCollapsed(true); // no change -> no notification
+        expect(seen).toEqual([true]);
+        frame.setCollapsed(false);
+        expect(seen).toEqual([true, false]);
     });
 
-    it("an old document with collapsed=true loads expanded", () => {
+    it("a document with collapsed=true loads collapsed", () => {
         const restored = FrameNode.fromJSON({
             id: "frame-1",
             label: "Legacy",
@@ -271,7 +276,7 @@ describe("frames (#13)", () => {
             size: { width: 320, height: 200 },
             group: null,
         });
-        expect(restored.collapsed).toBe(false);
+        expect(restored.collapsed).toBe(true);
         expect(restored.label).toBe("Legacy");
     });
 });

@@ -41,7 +41,7 @@ import { DataflowEngine } from 'rete-engine';
 import { FixSelector } from './modified-rete/fixselector';
 import { installNodeOrder, NodeOrderKeeper } from './modified-rete/nodeorder';
 import { installConnectionRaise, syncConnectionRaise } from './modified-rete/connection-raise';
-import { FRAME_HEADER_HEIGHT, FRAME_PADDING, areaZoom, computeFrameBounds, installFrameSizeSync, pinFrameElement, syncNodeSize } from './modified-rete/frame-layout';
+import { FRAME_HEADER_HEIGHT, FRAME_PADDING, areaZoom, collapsedFrameSize, computeFrameBounds, computeOrganizeLayout, frameDescendantIds, installFrameSizeSync, pinFrameElement, syncNodeSize } from './modified-rete/frame-layout';
 import { clampNodePlacement } from './modified-rete/node-placement';
 import { generateDebugEvaluation, generateFeatureStudioSource, describeGeneratedFeature, GeneratedFeatureDescription } from "./graph-codegen";
 import { deserializeGraphText, serializeGraph as serializeEditorGraph } from "./serialization/graph-serializer";
@@ -132,6 +132,8 @@ export type EditorControls = {
     createFrameFromSelection: () => Promise<FrameNode | null>
     /** #13: flip a frame's collapsed state; descendants hide/show in place. */
     toggleFrameCollapsed: (frameId: string) => Promise<void>
+    /** Automatic layout: longest-path columns, stacked vertically. */
+    organizeGraph: () => Promise<void>
     /** #14: Tab — enter the selected group instance, or exit one level. */
     toggleGroupEdit: () => Promise<string[]>
     /** #14: topbar breadcrumb — exit until `depth` levels remain (0 = top level). */
@@ -216,6 +218,8 @@ export type EditorBaseInfo = {
     createFrameFromSelection: () => Promise<FrameNode | null>
     /** #13: flip a frame's collapsed state; descendants hide/show in place. */
     toggleFrameCollapsed: (frameId: string) => Promise<void>
+    /** Automatic layout: longest-path columns, stacked vertically. */
+    organizeGraph: () => Promise<void>
     /** #14: Tab — enter the selected group instance, or exit one level. */
     toggleGroupEdit: () => Promise<string[]>
     /** #14: topbar breadcrumb — exit until `depth` levels remain (0 = top level). */
@@ -791,7 +795,69 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         editor: editor as never,
         scopes: scopes as never,
         isFrame: (id) => editor.getNodes().find((node) => node.id === id) instanceof FrameNode,
+        isCollapsedFrame: (id) => {
+            const node = editor.getNode(id);
+            return node instanceof FrameNode && node.collapsed;
+        },
     });
+
+    // Frame collapsing (owner ask 2026-12-14): hide/show descendants and
+    // shrink the frame to its member stack. Wired per frame on creation
+    // so deserialized collapsed frames apply as soon as views exist.
+    const applyFrameCollapse = (frame: FrameNode): void => {
+        const descendants = frameDescendantIds(editor.getNodes(), frame.id);
+        const hidden = new Set(descendants);
+        const display = frame.collapsed ? "none" : "";
+        for (const id of descendants) {
+            const element = area.nodeViews.get(id)?.element as HTMLElement | undefined;
+            if (element != null) element.style.display = display;
+        }
+        for (const connection of editor.getConnections()) {
+            if (hidden.has(connection.source) || hidden.has(connection.target)) {
+                const element = (area as unknown as { connectionViews: Map<string, { element: HTMLElement }> })
+                    .connectionViews.get(connection.id)?.element;
+                if (element != null) element.style.display = display;
+            }
+        }
+        frame.collapsedMembers = descendants
+            .map((id) => editor.getNode(id))
+            .filter((node) => node != null && !(node instanceof FrameNode))
+            .map((node) => String((node as unknown as { label?: string; title?: string }).label
+                ?? (node as unknown as { title?: string }).title
+                ?? (node as { id: string }).id));
+        if (frame.collapsed) {
+            const size = collapsedFrameSize(frame.collapsedMembers.length);
+            frame.width = size.width;
+            frame.height = size.height;
+        }
+        frame.update();
+        if (!frame.collapsed) {
+            void scopes.update(frame.id);
+        }
+    };
+    const wireFrameCollapse = (frame: FrameNode): void => {
+        frame.onCollapsedChanged = () => applyFrameCollapse(frame);
+        if (frame.collapsed) {
+            // Views may not exist yet on the creation tick; apply after paint.
+            const apply = (): void => applyFrameCollapse(frame);
+            if (typeof requestAnimationFrame === "function") {
+                requestAnimationFrame(() => requestAnimationFrame(apply));
+            } else {
+                void Promise.resolve().then(apply);
+            }
+        }
+    };
+    area.addPipe((context) => {
+        const signal = context as { type?: string; data?: { id?: string } };
+        if (signal.type === "nodecreated" && signal.data?.id != null) {
+            const node = editor.getNode(signal.data.id);
+            if (node instanceof FrameNode) wireFrameCollapse(node);
+        }
+        return context;
+    });
+    for (const node of editor.getNodes()) {
+        if (node instanceof FrameNode) wireFrameCollapse(node);
+    }
 
 
     // DataflowEngine listens for `nodecreated`, so it must be installed before
@@ -975,23 +1041,52 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
 
     // #13 frame helpers --------------------------------------------------
     //
-    // Frame collapsing was removed. Frames always stay expanded, so no code
-    // path here hides descendant node elements: old documents carrying
-    // `collapsed: true` normalize to false in `FrameNode.fromJSON`, and
-    // nothing else ever sets the flag. `toggleFrameCollapsed` is kept as a
-    // no-op for API compatibility and only forces the expanded state.
+    // Frame collapsing reintroduced (owner ask 2026-12-14): toggling
+    // flips the flag through `setCollapsed`, whose editor-wired hook
+    // hides/shows descendants and resizes the frame to its member stack.
 
     const toggleFrameCollapsed = async (frameId: string): Promise<void> => {
         const frame = editor.getNodes().find((node) => node.id === frameId);
         if (!(frame instanceof FrameNode)) {
             return;
         }
-        // Collapse is disabled; the frame stays expanded with visible
-        // descendants. Normalizing here covers legacy programmatic callers.
-        frame.collapsed = false;
-        const view = area.nodeViews.get(frame.id);
-        if (view != null) {
-            view.element.style.display = "";
+        frame.setCollapsed(!frame.collapsed);
+        frame.update();
+    };
+
+    /**
+     * Automatic graph layout (owner ask 2026-12-14): longest-path
+     * columns over the connection DAG (see `computeOrganizeLayout`),
+     * then re-fit frames. Frame nodes themselves are not moved.
+     */
+    const organizeGraph = async (): Promise<void> => {
+        const nodes = editor.getNodes().filter((node) => !(node instanceof FrameNode));
+        for (const node of nodes) {
+            syncNodeSize(node, area.nodeViews.get(node.id), areaZoom(area));
+        }
+        const layout = computeOrganizeLayout(
+            nodes.map((node) => {
+                const position = area.nodeViews.get(node.id)?.position ?? { x: 0, y: 0 };
+                return {
+                    id: node.id,
+                    x: position.x,
+                    y: position.y,
+                    width: node.width,
+                    height: node.height,
+                };
+            }),
+            editor.getConnections().map((c) => ({ source: c.source, target: c.target })),
+        );
+        for (const node of nodes) {
+            const target = layout.get(node.id);
+            if (target != null) {
+                await area.translate(node.id, target);
+            }
+        }
+        for (const node of editor.getNodes()) {
+            if (node instanceof FrameNode && !node.collapsed) {
+                await scopes.update(node.id);
+            }
         }
     };
 
@@ -2163,6 +2258,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         pasteClipboard,
         createFrameFromSelection,
         toggleFrameCollapsed,
+        organizeGraph,
         toggleGroupEdit,
         exitGroupTo,
         canToggleGroupEdit,

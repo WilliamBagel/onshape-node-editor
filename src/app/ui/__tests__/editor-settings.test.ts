@@ -119,7 +119,7 @@ describe('editorSettings: persistence', () => {
 
 describe('editorSettings: shortcut registry', () => {
   it('lists exactly the implemented commands, each with a unique default', () => {
-    expect(COMMANDS.map((c) => c.id)).toEqual(['build', 'run', 'upload', 'save', 'open', 'settings', 'fitView', 'deleteSelected', 'copy', 'paste', 'createFrame', 'createGroup', 'addNode', 'debugGrid', 'actionPalette', 'undo', 'redo']);
+    expect(COMMANDS.map((c) => c.id)).toEqual(['build', 'run', 'upload', 'save', 'open', 'settings', 'fitView', 'deleteSelected', 'copy', 'paste', 'createFrame', 'organizeGraph', 'createGroup', 'addNode', 'debugGrid', 'actionPalette', 'undo', 'redo']);
     expect(new Set(Object.values(DEFAULT_BINDINGS)).size).toBe(COMMANDS.length);
     expect(DEFAULT_BINDINGS.copy).toBe('Ctrl+C');
     expect(DEFAULT_BINDINGS.paste).toBe('Ctrl+V');
