@@ -224,7 +224,9 @@ export default defineComponent({
         emptyState(): ReturnType<typeof decideDebugGridEmptyState> {
             return decideDebugGridEmptyState({
                 hasTarget: this.target != null && this.api != null && this.nodes.length > 0,
-                hasMicroversion: this.microversion != null && this.microversion !== '',
+                // Any target wvm (w/v/m) is evaluable: the harness omits
+                // microversion pinning for workspace targets.
+                hasMicroversion: this.target != null,
                 selectionCount: this.selections.length,
                 rowCount: this.visibleRows.length,
                 evaluated: this.result != null,
@@ -270,8 +272,8 @@ export default defineComponent({
             if (!this.open || this.refreshing) return;
             const target = this.target;
             const api = this.api;
-            if (target == null || api == null || this.microversion == null || this.microversion === '' || this.nodes.length === 0) {
-                this.failure = 'No Part Studio target, microversion or node sources to evaluate.';
+            if (target == null || api == null || this.nodes.length === 0) {
+                this.failure = 'No Part Studio target or node sources to evaluate.';
                 return;
             }
             const requestId = ++requestSeq;

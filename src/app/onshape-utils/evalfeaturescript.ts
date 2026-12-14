@@ -427,24 +427,29 @@ export interface EvalFeatureScriptApiLike {
 export async function evaluateDebugScript(
     api: EvalFeatureScriptApiLike,
     target: FeatureStudioTarget,
-    microversion: string,
+    microversion: string | null,
     nodes: readonly DebugNodeSource[],
     selections: readonly DebugSelection[],
     options: EvaluateOptions = {},
 ): Promise<DebugEvalResult> {
     const { script, keys, truncatedSelections } = generateDebugScript(nodes, selections, options);
+    // Workspace/version targets (the panel's normal Run targets are
+    // always wvm 'w') carry no element microversion; the eval endpoint
+    // accepts the call without one (live-proven 2026-12-14 against a
+    // workspace target). Only pin microversions when we have one.
+    const hasMicroversion = microversion != null && microversion !== '';
     const request: EvalFeatureScriptRequestShape = {
         did: target.did,
         wvm: target.wvm,
         wvmid: target.wvmid,
         eid: target.eid,
-        elementMicroversionId: microversion,
+        ...(hasMicroversion ? { elementMicroversionId: microversion } : {}),
         bTFeatureScriptEvalCall2377: {
             libraryVersion: options.libraryVersion ?? DEFAULT_LIBRARY_VERSION,
             script,
             queries: {},
-            rejectMicroversionSkew: true,
-            sourceMicroversion: microversion,
+            rejectMicroversionSkew: hasMicroversion,
+            ...(hasMicroversion ? { sourceMicroversion: microversion } : {}),
         },
     };
 

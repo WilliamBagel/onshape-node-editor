@@ -131,6 +131,8 @@ export default defineComponent({
       /** #16: debug grid panel visibility plus a graph-change pulse the panel debounces. */
       debugGridOpen: false,
       debugGraphVersion: 0,
+      /** Bumped after the debug target auto-resolves, to refresh `debugTarget`. */
+      debugTargetTick: 0,
       debugGraphTimer: null as ReturnType<typeof setInterval> | null,
       debugGraphSignature: '',
       /** Documentation panel: visibility, plus the section/topic it opens at. */
@@ -175,6 +177,7 @@ export default defineComponent({
       return this.debugSources.selections;
     },
     debugTarget(): FeatureStudioTarget | null {
+      void this.debugTargetTick;
       return this.featureStudioHost()?.getPartStudioTarget() ?? null;
     },
     debugMicroversion(): string | null {
@@ -198,6 +201,13 @@ export default defineComponent({
         this.debugGraphTimer = null;
       }
       if (!open) return;
+      // No stored target yet: resolve the single Part Studio now so the
+      // grid can evaluate (workspace targets are fine — see harness).
+      if (this.featureStudioHost()?.getPartStudioTarget() == null) {
+        void Promise.resolve(this.featureStudioHost()?.resolveSinglePartStudioTarget())
+          .catch(() => undefined)
+          .finally(() => { this.debugTargetTick += 1; });
+      }
       this.debugGraphSignature = this.controls?.serializeGraph() ?? '';
       this.debugGraphTimer = setInterval(() => {
         const signature = this.controls?.serializeGraph() ?? '';
