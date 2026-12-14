@@ -268,6 +268,34 @@ describe('evaluateDebugScript', () => {
     });
 });
 
+describe('parseFSValue (live server shape)', () => {
+    // Live-proven 2026-12-14: fully-qualified btTypes without version
+    // suffixes, map as array of BTFSValueMapEntry with FQCN string keys.
+    it('parses the FQCN/array-entry map shape the server actually returns', () => {
+        const raw = {
+            btType: 'com.belmonttech.serialize.fsvalue.BTFSValueMap',
+            value: [
+                {
+                    btType: 'BTFSValueMapEntry-2077',
+                    key: { btType: 'com.belmonttech.serialize.fsvalue.BTFSValueString', typeTag: '', value: 'vector.v1' },
+                    value: { btType: 'com.belmonttech.serialize.fsvalue.BTFSValueOther', type: 'BUILTIN', typeTag: 'Vector' },
+                },
+                {
+                    btType: 'BTFSValueMapEntry-2077',
+                    key: { btType: 'com.belmonttech.serialize.fsvalue.BTFSValueString', typeTag: '', value: 'n' },
+                    value: { btType: 'com.belmonttech.serialize.fsvalue.BTFSValueNumber', value: 42 },
+                },
+            ],
+        };
+        const parsed = parseFSValue(raw);
+        expect(parsed.kind).toBe('map');
+        if (parsed.kind === 'map') {
+            expect(parsed.entries['vector.v1']).toEqual({ kind: 'other', type: 'BUILTIN' });
+            expect(parsed.entries['n']).toEqual({ kind: 'number', value: 42 });
+        }
+    });
+});
+
 describe('debugLinesFromSource / evaluateScriptLines', () => {
     const SOURCE = [
         'FeatureScript 2960;',
