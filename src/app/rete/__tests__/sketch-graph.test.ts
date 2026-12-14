@@ -128,6 +128,9 @@ describe("sketch rectangle -> extrude (Wave 3b v1)", () => {
         expect(source).toMatch(/bnSketchRegion\(v\d+, id \+ "n_b555555555555555"\)/);
         expect(source).toContain("return qSketchRegion(featureId);");
         expect(source).toContain("extrude(context");
+        // Regression (live-proven 2026-12-13): context is a by-name
+        // pass-through; an allocated rename (context0) is undeclared.
+        expect(source).not.toMatch(/\bcontext\d+\b/);
         expect(source).toContain('"depth": 10 * millimeter');
         // Helpers emitted once; entity value shapes pinned.
         expect(source.match(/function bnSkLineSegment/g)).toHaveLength(1);
