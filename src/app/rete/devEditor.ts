@@ -1,7 +1,7 @@
 import { ClassicPreset } from 'rete';
 
 import { CustomFeatureNode } from './nodes/customfeaturenode';
-import { assembleEditorControls, editorBase, EditorControls, StudioEvents } from './editorbase';
+import { assembleEditorControls, editorBase, EditorControls, StudioEvents, waitForPaintFrames } from './editorbase';
 import { DefineFeatureNode } from './nodes/definefeaturenode';
 import { OutputFeatureNode } from './nodes/outputfeaturenode';
 import { BTParameterSpecQuery174 } from 'onshape-typescript-fetch';
@@ -74,13 +74,7 @@ export async function createEditor(container: HTMLElement, appOverride?: any): P
   // x=16..900 placement overflows a 1024px viewport without it.
   // Double-rAF first, as in editor.ts: zoomAt must measure the rendered
   // node views, not the pre-render stack at the origin.
-  await new Promise<void>((resolve) => {
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    } else {
-      resolve();
-    }
-  });
+  await waitForPaintFrames();
   await fitView();
 
   (window as unknown as any)['editor'] = editor;

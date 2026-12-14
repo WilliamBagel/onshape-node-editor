@@ -64,7 +64,10 @@ import { DefineFeatureNode, type DefineFeatureState } from "./nodes/definefeatur
 import { AutoInputNode, AUTO_INPUT_OUTPUT_KEY } from "./nodes/autoinputnode";
 import { assertGroupableSelection, commonGroupParent, createGroupDefinition, extractBoundarySockets, wouldCreateGroupCycle, type GroupDefinition, type GroupSocketPatch } from "./groups/groupmodel";
 import { GroupEditorController, type GroupBoundaryState } from "./groups/group-editor";
+import { waitForPaintFrames } from './paintframes';
+export { waitForPaintFrames } from './paintframes';
 import { isAccumulateHeld, modifierCheckKey } from "./selection-modifiers";
+
 
 export { modifierCheckKey } from "./selection-modifiers";
 
@@ -916,9 +919,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         // chunk (#98) the first fit can measure unrendered nodes and the
         // camera ends up fitted to stale bounds (wires then sit a fixed
         // offset from their sockets). Let two frames land first.
-        await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        });
+        await waitForPaintFrames();
         await AreaExtensions.zoomAt(area, nodes);
         await settleConnections();
     };
@@ -1136,11 +1137,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         // connection views listen to; without it a restored wire can stay
         // offset until a node drag re-renders it.
         if (typeof document !== "undefined") {
-            if (typeof requestAnimationFrame === "function") {
-                await new Promise<void>((resolve) => {
-                    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-                });
-            }
+            await waitForPaintFrames();
             await connection.socketPositionWatcher.recalcAll();
         }
         // Old documents may carry collapsed frames; `FrameNode.fromJSON`
@@ -1355,11 +1352,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
     let boundaryChangedCb: (() => void) | null = null;
     const settleConnections = async (): Promise<void> => {
         if (typeof document === "undefined") return;
-        if (typeof requestAnimationFrame === "function") {
-            await new Promise<void>((resolve) => {
-                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-            });
-        }
+        await waitForPaintFrames();
         await connection.socketPositionWatcher.recalcAll();
     };
     const groupController = new GroupEditorController(editor, {
@@ -1953,13 +1946,17 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         }
     };
 
-    const nextFrame = (): Promise<void> => new Promise((resolve) => {
-        if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(() => resolve());
-        } else {
-            setTimeout(resolve, 50);
-        }
-    });
+    const nextFrame = (): Promise<void> => Promise.race([
+        new Promise<void>((resolve) => {
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(() => resolve());
+            } else {
+                setTimeout(resolve, 50);
+            }
+        }),
+        // Occluded frames may never fire rAF (see waitForPaintFrames).
+        new Promise<void>((resolve) => { setTimeout(resolve, 300); }),
+    ]);
 
     const placeNode = async (node: OnshapeNode | null, position?: { x: number; y: number }): Promise<OnshapeNode | null> => {
         if (node == null) return null;
