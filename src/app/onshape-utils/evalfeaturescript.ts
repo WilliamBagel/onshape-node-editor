@@ -377,6 +377,19 @@ function mapEntries(raw: Record<string, unknown>): Array<[string, unknown]> | un
     return undefined;
 }
 
+/**
+ * Normalise a `btType` to its bare class name. The live server returns
+ * fully-qualified names without version suffixes
+ * (`com.belmonttech.serialize.fsvalue.BTFSValueMap`, live-proven
+ * 2026-12-14), while the generated client types use suffixed forms
+ * (`BTFSValueMap-2062`) — accept both.
+ */
+function fsValueKind(btType: unknown): string {
+    if (typeof btType !== 'string') return '';
+    const base = btType.slice(btType.lastIndexOf('.') + 1);
+    return base.replace(/-\d+$/, '');
+}
+
 /** Parse one `BTFSValue` (typed by `btType`) into a bounded {@link EvalValue}. */
 export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue {
     const maxArrayItems = bounds.maxArrayItems ?? DEFAULT_MAX_ARRAY_ITEMS;
@@ -387,10 +400,10 @@ export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue 
         return { kind: 'unknown', preview: previewOf(raw, maxPreviewChars) };
     }
     const value = raw as Record<string, unknown>;
-    switch (value['btType']) {
-        case 'BTFSValueNumber-772':
+    switch (fsValueKind(value['btType'])) {
+        case 'BTFSValueNumber':
             return { kind: 'number', value: value['value'] as number };
-        case 'BTFSValueWithUnits-1817': {
+        case 'BTFSValueWithUnits': {
             const unitToPower = value['unitToPower'];
             return {
                 kind: 'units',
@@ -400,11 +413,11 @@ export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue 
                     : {}),
             };
         }
-        case 'BTFSValueString-1422':
+        case 'BTFSValueString':
             return { kind: 'string', value: value['value'] as string };
-        case 'BTFSValueBoolean-1195':
+        case 'BTFSValueBoolean':
             return { kind: 'boolean', value: value['value'] as boolean };
-        case 'BTFSValueArray-1499': {
+        case 'BTFSValueArray': {
             const items = Array.isArray(value['value']) ? (value['value'] as unknown[]) : [];
             return {
                 kind: 'array',
@@ -412,7 +425,7 @@ export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue 
                 truncated: items.length > maxArrayItems,
             };
         }
-        case 'BTFSValueMap-2062': {
+        case 'BTFSValueMap': {
             const entries = mapEntries(value);
             if (entries === undefined) {
                 return { kind: 'map', entries: {}, truncated: false, preview: previewOf(value, maxPreviewChars) };
@@ -434,12 +447,12 @@ export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue 
                 truncated: false,
             };
         }
-        case 'BTFSValueUndefined-2003':
+        case 'BTFSValueUndefined':
             return { kind: 'undefined' };
-        case 'BTFSValueTooBig-1247':
+        case 'BTFSValueTooBig':
             return { kind: 'too-big' };
-        case 'BTFSValueOther-1124':
-            return { kind: 'other', type: value['type'] as string | undefined };
+        case 'BTFSValueOther':
+            return { kind: 'other', type: (value['type'] ?? value['typeTag']) as string | undefined };
         default:
             return { kind: 'unknown', preview: previewOf(value, maxPreviewChars) };
     }
