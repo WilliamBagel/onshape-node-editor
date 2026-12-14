@@ -90,6 +90,14 @@ export interface CatalogEntry {
     genericDefinition?: boolean;
     /** Curated utility identity (issue #11), e.g. `vector`, `opTransform`. */
     utilityId?: string;
+    /**
+     * Deliberate grey-out (Wave 4): when set, the entry is NOT nodeable
+     * but IS shown in the palette disabled, with this reason as its
+     * tooltip — the Blender-parity features probed and deferred (no std
+     * quaternion type, no resample ops, ...). Merely-untyped scraped
+     * entries have no blockedReason and stay hidden.
+     */
+    blockedReason?: string;
     inputs: CatalogPort[];
     outputs: CatalogPort[];
 }

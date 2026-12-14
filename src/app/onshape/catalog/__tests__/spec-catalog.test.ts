@@ -59,8 +59,9 @@ describe('spec catalog (#7)', () => {
         // 1189 scraped name+descriptor entries + synthetic utility entries
         // (#11: instanceOnPoints; autoInput grey stand-in; 15 bn* Blender
         // parity scalar helpers, Wave 1 2026-12-13; bn geometry + Wave 3b
-        // bnNewSketch/bnSk* sketch builders, +6, 2026-12-13).
-        expect(defaultCatalog.entries.length).toBe(1224);
+        // bnNewSketch/bnSk* sketch builders, +6, 2026-12-13; Wave 4 greyed
+        // deferred features (blockedReason), +6, 2026-12-13).
+        expect(defaultCatalog.entries.length).toBe(1230);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });
