@@ -172,7 +172,7 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
             const entries = Object.entries(table)
                 .filter(([, v]) => v != null)
                 .map(([k, v]) => `"${escapeFsString(k)}": ${typeof v === "string" ? `"${escapeFsString(v)}"` : String(v)}`);
-            return `{${entries.join(", ")}}`;
+            return `lookupTablePath({${entries.join(", ")}})`;
         } else if (spec.type === "ParameterArray") {
             return arrayValueToFeaturescriptWithSpecs(spec as ParameterArrayType, memberSpecs);
         } else if (spec.type === "QueryList") {
