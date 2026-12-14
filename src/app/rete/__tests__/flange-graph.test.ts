@@ -5,6 +5,7 @@
  * profiles are Wave 3b sketches — no cylinder primitive needed.
  * Live region semantics pending the Brave probe.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NodeEditor } from "rete";
 import { DataflowEngine } from "rete-engine";
@@ -19,7 +20,7 @@ import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-f
 import { defaultCatalog } from "../../onshape/catalog/spec-catalog";
 import { cachedSpecResolver } from "../../onshape/feature-spec-cache";
 import { generateFeatureStudioSource } from "../graph-codegen";
-import { connectGraphNodes } from "../serialization/graph-serializer";
+import { applyGraph, connectGraphNodes, deserializeGraphText, serializeGraph } from "../serialization/graph-serializer";
 
 const socketType = (input: { socket: OnshapeSocket }) => input.socket.valueType.name;
 
@@ -58,6 +59,8 @@ const HOLES: Array<{ id: string; x: number; y: number; r: number }> = [
         };
     }),
 ];
+
+const FIXTURE_PATH = "qa/fixtures/flange-graph.json";
 
 describe("pipe flange (corpus #5)", () => {
     it("disc minus bore+bolt circle codegens", async () => {
@@ -154,5 +157,24 @@ describe("pipe flange (corpus #5)", () => {
         expect(source).toContain('"operationType": NewBodyOperationType.REMOVE');
         expect(source.match(/newSketchOnPlane\(context/g)).toHaveLength(2);
         expect(source.match(/extrude\(context/g)).toHaveLength(2);
+    });
+
+    it("pinned fixture deserializes, builds, and round-trips", async () => {
+        const text = readFileSync(FIXTURE_PATH, "utf8");
+        const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
+        if (result.ok === false) throw new Error(result.error);
+
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+        await applyGraph(editor, result.graph);
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        expect(source).toContain("NewBodyOperationType.REMOVE");
+
+        const roundTrip = serializeGraph(editor);
+        const tuples = (g: ReturnType<typeof serializeGraph>) =>
+            (g.connections ?? []).map((c) => `${c.source}:${c.sourceOutput}->${c.target}:${c.targetInput}`).sort();
+        expect(tuples(roundTrip)).toEqual(tuples(JSON.parse(text) as ReturnType<typeof serializeGraph>));
     });
 });
