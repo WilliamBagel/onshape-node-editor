@@ -23,7 +23,7 @@ so the file must be present *there* to load — new worktrees get it with the br
 ## Gates — run these in the tree you changed and paste the real output
 
 ```
-pnpm test                      # 1032 tests / 94 files expected green
+pnpm test                      # 1034 tests / 96 files expected green
 pnpm run type-check:gate       # "0/0/0" = pass
 pnpm run build:app && pnpm run build:server
 ```
