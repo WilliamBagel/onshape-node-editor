@@ -224,6 +224,21 @@ describe('evaluateDebugScript', () => {
         expect(result.request).toBe(calls[0]);
     });
 
+    it('omits microversion pinning for workspace targets (null microversion)', async () => {
+        // Live-proven shape (2026-12-14): the panel's Run targets are
+        // always wvm 'w' with no element microversion; the eval
+        // endpoint accepts the call without microversion fields.
+        const { api, calls } = stubApi(okResponse());
+        const result = await evaluateDebugScript(api, TARGET, null, NODES, SELECTIONS);
+
+        expect(calls).toHaveLength(1);
+        expect(calls[0].elementMicroversionId).toBeUndefined();
+        expect(calls[0].bTFeatureScriptEvalCall2377?.sourceMicroversion).toBeUndefined();
+        expect(calls[0].bTFeatureScriptEvalCall2377?.rejectMicroversionSkew).toBe(false);
+        expect(calls[0]).toMatchObject({ did: 'did-1', wvm: 'w', wvmid: 'ws-1', eid: 'ps-1' });
+        expect(result.errors).toEqual([]);
+    });
+
     it('reports an evaluation error against the producing node', async () => {
         const { api } = stubApi({
             btType: 'BTFeatureScriptEvalResponse-1859',
