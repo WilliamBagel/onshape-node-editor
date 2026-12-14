@@ -125,6 +125,8 @@ describe("knob with centre bore (corpus #2 interim)", () => {
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
 
+        // Empty scope + non-NEW operation => defaultScope=true (merge with all).
+        expect(source).toContain('"defaultScope": true');
         expect(source).toMatch(/var sketch_b555555555555555 = newSketchOnPlane\(context,/);
         expect(source).toContain('bnSkCircle(sketch_b555555555555555, "disc", 0 * millimeter, 0 * millimeter, 15 * millimeter)');
         expect(source).toContain("bnSkSolve(");
