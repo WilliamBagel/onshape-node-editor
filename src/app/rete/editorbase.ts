@@ -823,9 +823,9 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
             .map((id) => editor.getNode(id))
             .filter((node) => node != null && !(node instanceof FrameNode))
             .map((node) => {
-                const candidate = node as unknown as { label?: unknown; title?: unknown; type?: unknown };
-                const text = [candidate.title, candidate.label, candidate.type]
-                    .find((v): v is string => typeof v === 'string' && v.trim() !== '');
+                const candidate = node as unknown as { label?: unknown; title?: unknown; type?: unknown; functionName?: unknown; utilityId?: unknown };
+                const text = [candidate.title, candidate.functionName, candidate.label, candidate.utilityId, candidate.type]
+                    .find((v): v is string => typeof v === 'string' && v.trim() !== '' && v !== 'node');
                 return text ?? (node as { id: string }).id;
             });
         if (frame.collapsed) {
