@@ -183,7 +183,11 @@ describe("knob with teeth (corpus #2)", () => {
             prevTooth = move;
         }
         await connect(editor, prevTooth, "context", bool, "context");
-        await connect(editor, bore, "id", qDisc, "featureId");
+        // targets must be the body-CREATING feature (disc extrude);
+        // the bore is a REMOVE that creates no body, so
+        // qCreatedBy(bore) selects nothing (live-proven 2026-12-14:
+        // full knob red until rewired to the disc extrude).
+        await connect(editor, extrude, "id", qDisc, "featureId");
         await connect(editor, queryArray, "return", union, "subqueries");
         await connect(editor, qDisc, "return", bool, "targets");
         await connect(editor, union, "return", bool, "tools");
