@@ -601,6 +601,19 @@ export async function generateFeatureStudioSource(
                 inputProducers[key] = groupIdentifier;
                 continue;
             }
+            // `context` is an in-place pass-through (like group boundary
+            // context above): statement ops mutate the caller's context
+            // variable, so consumers read it BY NAME. The allocator still
+            // reserves context0/context1... for producers that declare it,
+            // but no binding ever assigns those names — reading them emits
+            // an undeclared identifier (live-proven 2026-12-13: sketch
+            // extrude emitted `extrude(context0, ...)` -> FS compile fail
+            // -> insert 409 "feature list becoming invalid").
+            if (variablePointer.name === "context") {
+                variableMapping[key] = "context";
+                inputProducers[key] = "context";
+                continue;
+            }
             // Look up the variable name from the source node's output
             const allocated = localVariableAllocator.lookup(variablePointer.name, variablePointer.id);
             if (allocated != null) {
