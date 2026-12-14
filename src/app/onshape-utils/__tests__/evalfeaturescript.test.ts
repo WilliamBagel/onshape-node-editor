@@ -290,7 +290,7 @@ describe('parseFSValue (live server shape)', () => {
         const parsed = parseFSValue(raw);
         expect(parsed.kind).toBe('map');
         if (parsed.kind === 'map') {
-            expect(parsed.entries['vector.v1']).toEqual({ kind: 'other', type: 'BUILTIN' });
+            expect(parsed.entries['vector.v1']).toEqual({ kind: 'other', type: 'Vector' });
             expect(parsed.entries['n']).toEqual({ kind: 'number', value: 42 });
         }
     });

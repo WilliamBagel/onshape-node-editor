@@ -452,7 +452,9 @@ export function parseFSValue(raw: unknown, bounds: ParseBounds = {}): EvalValue 
         case 'BTFSValueTooBig':
             return { kind: 'too-big' };
         case 'BTFSValueOther':
-            return { kind: 'other', type: (value['type'] ?? value['typeTag']) as string | undefined };
+            // Live shape: type is the envelope ('BUILTIN'), typeTag the
+            // real FS type ('Sketch', 'Vector', ...) — prefer typeTag.
+            return { kind: 'other', type: (value['typeTag'] ?? value['type']) as string | undefined };
         default:
             return { kind: 'unknown', preview: previewOf(value, maxPreviewChars) };
     }
