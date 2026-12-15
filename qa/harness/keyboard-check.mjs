@@ -105,19 +105,29 @@ try {
     await page.keyboard.press('Escape');
     await sleep(300);
 
-    // Same for a real <textarea>: the math field's source editor.
+    // Same for the structured math editor: the MathLive <math-field> is a
+    // typing target, so Backspace/Delete must edit the formula, not the graph.
     await addMathNode();
     const mathField = page.locator('[data-testid="math-field-rendered"]').first();
     await mathField.click();
-    const source = page.locator('[data-testid="math-field-source"]').first();
-    await source.waitFor({ state: 'visible', timeout: 5000 });
-    await source.fill('1 + 2');
+    const mf = page.locator('[data-testid="math-field-element"]').first();
+    await mf.waitFor({ state: 'visible', timeout: 10000 });
+    await mf.click();
+    await page.keyboard.type('1+2');
+    await sleep(300);
     await page.keyboard.press('Backspace');
     await page.keyboard.press('Delete');
-    await sleep(200);
-    check('Backspace/Delete edit the math textarea instead of deleting nodes',
-        (await nodeCount()) === before + 1 && (await source.inputValue()) === '1 + ',
-        `value="${await source.inputValue()}"`);
+    await sleep(300);
+    const mathState = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="math-field-element"]');
+        const node = (window.editor?.getNodes?.() ?? []).find((n) => n.type === 'math-expression');
+        let latex = null;
+        try { latex = el?.getValue?.('latex') ?? null; } catch { latex = null; }
+        return { latex, source: node?.source ?? null };
+    });
+    check('Backspace/Delete edit the math widget instead of deleting nodes',
+        (await nodeCount()) === before + 1 && mathState.source === '1 + 2' && mathState.latex === '1+',
+        JSON.stringify(mathState));
     await page.keyboard.press('Enter');
     await sleep(300);
     await shot('01-typing-targets');
