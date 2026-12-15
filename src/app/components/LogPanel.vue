@@ -25,7 +25,23 @@ import SvgIcon from './SvgIcon.vue'
 const props = defineProps<{ store: BuildLogStore }>()
 
 const entries = ref<readonly LogEntry[]>(props.store.entries)
-const collapsed = ref(false)
+/**
+ * Collapsed by default (owner 2026-12-15: the floating 520px panel sat
+ * over canvas nodes on every open). The header strip (counts included)
+ * stays visible; a new error entry auto-expands; the user's toggle is
+ * persisted. Collapse hides via max-height/overflow — NOT display:none —
+ * so log text stays in innerText for the CDP/harness drivers.
+ */
+const LOG_COLLAPSED_KEY = 'os-log-collapsed'
+const collapsed = ref(localStorage.getItem(LOG_COLLAPSED_KEY) !== 'false')
+function toggleCollapsed(): void {
+  collapsed.value = !collapsed.value
+  try {
+    localStorage.setItem(LOG_COLLAPSED_KEY, String(collapsed.value))
+  } catch {
+    // storage unavailable (private mode): toggle still works in-session
+  }
+}
 const filter = ref<LogSeverity>('info')
 /** Index (within the filtered list) of the entry whose detail is open. */
 const openDetail = ref<number | null>(null)
@@ -48,7 +64,11 @@ function scrollToNewest(): void {
 
 onMounted(() => {
   unsubscribe = props.store.subscribe((next) => {
+    const fresh = next.slice(entries.value.length)
     entries.value = next
+    if (fresh.some((entry) => entry.severity === 'error')) {
+      collapsed.value = false
+    }
     scrollToNewest()
   })
   scrollToNewest()
@@ -114,7 +134,7 @@ function severityClass(severity: LogSeverity): string {
     <header class="log-header">
       <button class="icon-btn" :aria-expanded="!collapsed" aria-label="Toggle build log"
         v-tooltip="{ label: collapsed ? 'Show log' : 'Hide log', description: 'Show or hide the build, upload and run log.' }"
-        @click="collapsed = !collapsed">
+        @click="toggleCollapsed">
         <SvgIcon class="chevron" :class="{ 'chevron--collapsed': collapsed }" href="#svg-icon-arrow-down" :size="12"
           aria-hidden="true" />
       </button>
@@ -144,7 +164,7 @@ function severityClass(severity: LogSeverity): string {
       </button>
     </header>
 
-    <div v-show="!collapsed" ref="listElement" class="log-body">
+    <div ref="listElement" class="log-body" :inert="collapsed">
       <p v-if="visible.length === 0" class="log-empty">
         {{ entries.length === 0 ? 'No build, upload or run output yet.' : 'Nothing at this severity.' }}
       </p>
@@ -319,6 +339,15 @@ function severityClass(severity: LogSeverity): string {
   overflow-y: auto;
   padding: 4px 0;
   background: var(--surface);
+  transition: max-height 0.15s ease, padding 0.15s ease;
+}
+
+/* Collapsed: header strip only. max-height/overflow (not display:none)
+   keeps entries in innerText for harness/CDP drivers that read the log. */
+.log-panel--collapsed .log-body {
+  max-height: 0;
+  overflow: hidden;
+  padding: 0;
 }
 
 .log-empty {
