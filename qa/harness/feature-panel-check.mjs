@@ -94,7 +94,9 @@ async function measureTypePicker(page, pickerTestId) {
     const root = document.querySelector(`[data-testid="${picker}"]`);
     const btnEl = root?.querySelector('button');
     const btnLabel = root?.querySelector('.type-picker-label');
-    const opt = root?.querySelector('[data-value="numberValueWithUnits"]');
+    // Wave 3a: the listbox teleports to <body> (overflow-clipping fix), so
+    // the option lives outside the picker root — query the document.
+    const opt = document.querySelector('.type-picker-listbox [data-value="numberValueWithUnits"]');
     const optLabel = opt?.querySelector('.type-picker-option-label');
     const dot = opt?.querySelector('.type-picker-dot');
     const cs = (el) => (el ? getComputedStyle(el) : null);

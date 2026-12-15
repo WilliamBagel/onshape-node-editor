@@ -59,7 +59,10 @@ function placeListbox(): void {
 }
 
 function onViewportChange(): void {
-  if (open.value) closePicker(false)
+  // Reposition rather than close: scrolling the host panel (or a
+  // scroll-into-view from automation) must not dismiss the picker —
+  // the fixed listbox simply follows its button.
+  if (open.value) placeListbox()
 }
 
 function openPicker(): void {

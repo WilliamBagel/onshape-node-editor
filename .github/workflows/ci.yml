@@ -202,6 +202,54 @@ jobs:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:build-validation
 
+      # Wave 5 (tests-review P0-1): the proven-live corpus harnesses run
+      # on PRs too, reusing the shared QA_URL server above — a browser-only
+      # loadGraph/build() breakage must not wait for the master push.
+      - name: Testcubechamfer fixture check
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:testcubechamfer
+
+      - name: Pattern graph check
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:pattern-graph
+
+      - name: QA golfball
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:golfball
+
+      - name: QA knob
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:knob
+
+      - name: QA flange
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:flange
+
+      - name: QA dice
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:dice
+
+      - name: QA spring
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:spring
+
+      - name: QA hole
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:hole
+
+      - name: Drag-create gestures check
+        env:
+          QA_URL: http://127.0.0.1:5173/onshape-node-editor/
+        run: pnpm run qa:drag-create
+
       - name: Defect checks (group wires + palette; advisory)
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
