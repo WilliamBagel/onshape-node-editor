@@ -65,7 +65,7 @@ describe('spec catalog (#7)', () => {
         // Wave 1 bn grey-outs for absent plan names, +10, 2026-12-15;
         // Wave 4b sketch builders (bnSkArc/Ellipse/EllipticalArc/Rectangle/
         // Polyline/RegularPolygon), +6, 2026-12-15).
-        expect(defaultCatalog.entries.length).toBe(1260);
+        expect(defaultCatalog.entries.length).toBe(1262);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });

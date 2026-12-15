@@ -1636,6 +1636,32 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evFaceCurvatureDerivative({context}, {"face" : {face}, "parameter" : {parameter}, "direction" : {direction}})',
         tooltip: 'Maps to FeatureScript evFaceCurvatureDerivative(context, arg) (Modeling/evaluate).',
     },
+    // Wave 4l: tolerance ev* reads (synthetic entries; see
+    // evToleranceEntries). Templates used when the node is constructed.
+    'evTolerances::': {
+        utilityId: 'evTolerances',
+        displayName: 'evTolerances',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Vertices or edges to check tolerances for.'),
+        ],
+        outputs: [port('return', 'map', 'Map of entity query to tolerance.')],
+        template: 'evTolerances({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evTolerances(context, arg) (Modeling/evaluate).',
+    },
+    'evMaxTolerance::': {
+        utilityId: 'evMaxTolerance',
+        displayName: 'evMaxTolerance',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Vertices or edges to check tolerances for.'),
+        ],
+        outputs: [port('return', 'map', 'Map with entity and tolerance of the worst offender.')],
+        template: 'evMaxTolerance({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evMaxTolerance(context, arg) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
@@ -1727,4 +1753,34 @@ export function instanceOnPointsEntry(): CatalogEntry {
         inputs: INSTANCE_ON_POINTS.inputs.map((p) => ({ ...p })),
         outputs: INSTANCE_ON_POINTS.outputs.map((p) => ({ ...p })),
     };
+}
+
+// Wave 4l: evTolerances/evMaxTolerance have NO scraped library entry
+// (evMaxTolerance is @internal; evTolerances has no returns clause), so
+// they are registered synthetically like instanceOnPoints. Arg shape
+// ({"entities": query}) and return maps verified live via the
+// featurescript eval endpoint 2026-12-15. An optional "accuracy" key is
+// tolerated by the native side but its type is unverified — not modelled.
+export function evToleranceEntries(): CatalogEntry[] {
+    const mk = (name: string, outDesc: string): CatalogEntry => ({
+        key: `${name}::utility`,
+        name,
+        category: 'Utility',
+        file: name,
+        descriptor: 'utility',
+        signature: `${name}(context, arg)`,
+        description: `Maps to FeatureScript ${name}(context, arg) (Modeling/evaluate).`,
+        kind: 'value',
+        nodeable: true,
+        utilityId: name,
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Vertices or edges to check tolerances for.'),
+        ],
+        outputs: [port('return', 'map', outDesc)],
+    });
+    return [
+        mk('evTolerances', 'Map of entity query to tolerance.'),
+        mk('evMaxTolerance', 'Map with entity and tolerance of the worst offender.'),
+    ];
 }
