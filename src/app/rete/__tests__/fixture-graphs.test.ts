@@ -77,13 +77,12 @@ const CASES: Array<{
         ],
     },
     {
-        name: "present-graph (gift box: walls + cavity subtraction + lid + ribbon straps)",
+        name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
-        nodes: 104,
-        connections: 181,
+        nodes: 97,
+        connections: 165,
         fragments: [
             "BooleanOperationType.UNION",
-            "BooleanOperationType.SUBTRACTION",
             "definition.ribbonWidth",
             "extrude(context,",
         ],
