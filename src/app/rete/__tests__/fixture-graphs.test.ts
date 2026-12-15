@@ -39,6 +39,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "knobpat-graph (knob disc+bore+1 cube -> circularPattern x12 about disc edge axis -> SUBTRACTION boolean)",
+        fixture: "qa/fixtures/knobpat-graph.json",
+        nodes: 59,
+        connections: 55,
+        fragments: [
+            "circularPattern(context,",
+            "qNthElement(",
+            "BooleanOperationType.SUBTRACTION",
+            "cube(context,",
+        ],
+    },
+    {
         name: "transform-graph (cube -> opTransform(transform(vector literals)))",
         fixture: "qa/fixtures/transform-graph.json",
         nodes: 7,
