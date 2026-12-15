@@ -636,6 +636,58 @@ const BN_BLOCKED: Array<{ name: string; category: string; reason: string }> = [
         category: "Modeling",
         reason: "Deferred: no std curve-trim operation exists (probed 2026-12-13); bspline surgery is research-grade.",
     },
+    // Wave 1 (2026-12-15): plan-promised names that were silently absent
+    // get honest grey-outs instead of missing palette entries.
+    {
+        name: "bnAxesToTransform",
+        category: "Vector",
+        reason: "Deferred: not yet implemented (Wave 4). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnCombineTransform",
+        category: "Vector",
+        reason: "Deferred: not yet implemented (Wave 4). Chain bnTransformPoint/bnTransformDirection instead.",
+    },
+    {
+        name: "bnSeparateTransform",
+        category: "Vector",
+        reason: "Deferred: not yet implemented (Wave 4).",
+    },
+    {
+        name: "bnEulerToTransform",
+        category: "Math",
+        reason: "Deferred: the standard library has no Euler type (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnTransformToEuler",
+        category: "Math",
+        reason: "Deferred: the standard library has no Euler type (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnQuaternionToTransform",
+        category: "Math",
+        reason: "Deferred: the standard library has no quaternion type (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnTransformToQuaternion",
+        category: "Math",
+        reason: "Deferred: the standard library has no quaternion type (probed 2026-12-13). Use bnAxisAngleToTransform.",
+    },
+    {
+        name: "bnVectorDistance",
+        category: "Vector",
+        reason: "Deferred: not yet implemented (Wave 4). Use bnVectorLength on a difference vector.",
+    },
+    {
+        name: "bnMod",
+        category: "Math",
+        reason: "Deferred: use bnModFloor/bnModTrunc, or a Math expression with %.",
+    },
+    {
+        name: "bnSkCoincident",
+        category: "Sketch",
+        reason: "Deferred: sketch constraint helpers beyond bnSkSolve are Wave 4.",
+    },
 ];
 
 /** Disabled palette entries for the deferred bn features above. */

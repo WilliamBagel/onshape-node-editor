@@ -246,6 +246,77 @@ export function buildCatalog(library: RawLibrary, classification: RawClassificat
             entries.push(bn);
             categorySet.add(bn.category);
         }
+        // Wave 1 (nodelib P0-1): cached BTFeatureSpec-129 specs with no
+        // scraped library entry are unreachable from the palette. The
+        // factory resolves the real spec by featureType (verified live
+        // 2026-12-15: every name below resolves in the std environment),
+        // so synthetic statement entries suffice. Tolerance/table/computed
+        // specs (angleTolerance, computeMass, cutlistTable,
+        // routingCurveTable, ...) are NOT statement features and stay out.
+        const SPEC_SYNTHETICS: ReadonlyArray<readonly [string, string]> = [
+            ['cPoint', 'Onshape features'],
+            ['derivedMirror', 'Onshape features'],
+            ['nameEntity', 'Onshape features'],
+            ['pcbEnd', 'PCB'],
+            ['pcbStart', 'PCB'],
+            ['sheetMetalCornerBreakAttributeBased', 'Sheet Metal'],
+            ['sheetMetalHem', 'Sheet Metal'],
+            ['sheetMetalJog', 'Sheet Metal'],
+            ['sheetMetalRecognize', 'Sheet Metal'],
+            ['sheetMetalRefold', 'Sheet Metal'],
+            ['sheetMetalRip', 'Sheet Metal'],
+            ['sheetMetalUnfold', 'Sheet Metal'],
+            ['variableStudioAssignVariable', 'Onshape features'],
+        ];
+        const trioPort = (name: string, valueType: CatalogPort['valueType'], description: string, scrapedType = ''): CatalogPort => ({
+            name,
+            valueType,
+            scrapedType,
+            description,
+        });
+        for (const [synName, synCategory] of SPEC_SYNTHETICS) {
+            if (entries.some((e) => e.name === synName)) continue;
+            entries.push({
+                key: `${synName}::`,
+                name: synName,
+                category: synCategory,
+                file: synName,
+                descriptor: '',
+                signature: `${synName}(context, id, definition)`,
+                description: `Cached std feature spec ${synName} (synthetic palette entry, Wave 1).`,
+                kind: 'statement',
+                nodeable: true,
+                genericDefinition: true,
+                inputs: [
+                    trioPort('context', 'Context', 'Feature context.'),
+                    trioPort('id', 'Id', 'Feature id.'),
+                    trioPort('definition', 'Unknown', 'Definition map (resolved from the cached spec).', 'map'),
+                ],
+                outputs: [trioPort('context', 'Context', 'Feature context.')],
+            });
+            categorySet.add(synCategory);
+        }
+        // Wave 1: scraped entries whose definition children failed the
+        // typed gate get the same cache-resolution treatment as patterns.
+        // newSketch/mateConnector stay out: they RETURN values (Sketch /
+        // Query) a statement node cannot carry — bnNewSketchOnPlane and
+        // the query helpers cover those shapes.
+        const FORCED_NODEABLE = new Set(['assignVariable', 'constrainedSurface', 'queryVariable']);
+        for (const entry of entries) {
+            if (FORCED_NODEABLE.has(entry.name)) {
+                entry.nodeable = true;
+            }
+        }
+        // Wave 1 (nodelib P1-6): loft between in-feature sketches cannot
+        // commit in Onshape (profile-query persistence wall, Dec-14
+        // verdict). Grey it out with the reason instead of presenting it
+        // as fully live; saved graphs using loft nodes still load.
+        for (const entry of entries) {
+            if (entry.name === 'loft') {
+                entry.blockedReason =
+                    'Parked: loft between in-feature sketches fails at Onshape commit (profile queries cannot serialize). See docs/large-review-plan-2026-12-15.md';
+            }
+        }
     }
 
     const byCategory = new Map<string, CatalogEntry[]>();
