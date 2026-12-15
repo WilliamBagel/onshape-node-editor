@@ -76,6 +76,18 @@ const CASES: Array<{
             "bnSkRectangle(",
         ],
     },
+    {
+        name: "present-graph (gift box: walls + cavity subtraction + lid + ribbon straps)",
+        fixture: "qa/fixtures/present-graph.json",
+        nodes: 100,
+        connections: 176,
+        fragments: [
+            "BooleanOperationType.UNION",
+            "BooleanOperationType.SUBTRACTION",
+            "definition.ribbonWidth",
+            "extrude(context,",
+        ],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
