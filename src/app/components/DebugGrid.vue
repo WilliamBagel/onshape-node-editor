@@ -566,7 +566,7 @@ export default defineComponent({
 .debug-grid-td {
   padding: 5px 8px;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .debug-grid-td--pin {
   width: 28px;
@@ -578,9 +578,14 @@ export default defineComponent({
 .debug-grid-td--value {
   font-family: var(--font-mono);
   font-size: var(--font-size-literal);
+  white-space: normal;
+  overflow-wrap: break-word;
+  max-width: 340px;
 }
 .debug-grid-td--errors {
   max-width: 240px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .debug-grid-pin {
   background: none;
