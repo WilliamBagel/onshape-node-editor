@@ -989,6 +989,9 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         return clones.size;
     };
 
+    /** Fit-on-open readability floor: never zoom out below this to fit. */
+    const MIN_FIT_ZOOM = 0.5;
+
     const fitView = async (): Promise<void> => {
         const nodes = editor.getNodes();
         if (nodes.length === 0) return;
@@ -998,6 +1001,16 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         // offset from their sockets). Let two frames land first.
         await waitForPaintFrames();
         await AreaExtensions.zoomAt(area, nodes);
+        // Readability floor (owner 2026-12-15, "some of that ui looks
+        // kinda bad"): fitting a wide graph (e.g. My Graph, ~2400 units
+        // across an ~800px panel) zoomed to 0.33, where port labels and
+        // help buttons were illegible. Never fit below 50% — the graph
+        // centres and overflows slightly instead; pan/zoom from there.
+        const k = area.area.transform.k;
+        if (Number.isFinite(k) && k > 0 && k < MIN_FIT_ZOOM) {
+            const rect = container.getBoundingClientRect();
+            await area.area.zoom(MIN_FIT_ZOOM, rect.width / 2, rect.height / 2);
+        }
         await settleConnections();
     };
 

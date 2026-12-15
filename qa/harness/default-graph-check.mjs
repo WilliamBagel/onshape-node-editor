@@ -114,8 +114,10 @@ if (inventory.error != null) {
             .map((n) => `${n.type}@${n.id}: ${n.validation ?? n.validationError}`).join('; ') || 'all ok');
 }
 
-// 7. Fit-on-open (#95): at a narrow 800x600 viewport, loading the wide
-// testcubechamfer fixture must fit every node inside the viewport.
+// 7. Fit-on-open (#95, readability floor 2026-12-15): at a narrow
+// 800x600 viewport, loading the wide testcubechamfer fixture must centre
+// the graph and never zoom below 0.5 (owner: full-fit at 0.33 was
+// illegible). Wide graphs may overflow the edges; pan from there.
 await page.setViewportSize({ width: 800, height: 600 });
 await page.waitForTimeout(400);
 const fixtureText = readFileSync('qa/fixtures/testcubechamfer-graph.json', 'utf8');
@@ -125,20 +127,26 @@ try {
 await page.waitForTimeout(2500);
 const fitReport = await page.evaluate(() => {
     const rects = [...document.querySelectorAll('.node')].map((el) => el.getBoundingClientRect());
+    const cam = document.querySelector('.rete [style*="transform"]');
+    const m = /scale\(([0-9.]+)\)/.exec(cam?.getAttribute('style') ?? '');
+    const minLeft = Math.min(...rects.map((r) => r.left));
+    const maxRight = Math.max(...rects.map((r) => r.right));
+    const minTop = Math.min(...rects.map((r) => r.top));
+    const maxBottom = Math.max(...rects.map((r) => r.bottom));
     return {
         count: rects.length,
-        maxRight: Math.max(...rects.map((r) => r.right)),
-        maxBottom: Math.max(...rects.map((r) => r.bottom)),
-        minLeft: Math.min(...rects.map((r) => r.left)),
+        scale: m ? Number(m[1]) : null,
+        centerX: (minLeft + maxRight) / 2,
+        centerY: (minTop + maxBottom) / 2,
         innerWidth: window.innerWidth,
         innerHeight: window.innerHeight,
     };
 });
-check('fit-on-open keeps every loaded node inside an 800x600 viewport',
+check('fit-on-open centres the graph and honours the 0.5 zoom floor',
     fitReport.count >= 5
-    && fitReport.maxRight <= fitReport.innerWidth + 4
-    && fitReport.maxBottom <= fitReport.innerHeight + 4
-    && fitReport.minLeft >= -4,
+    && fitReport.centerX >= 0 && fitReport.centerX <= fitReport.innerWidth
+    && fitReport.centerY >= 0 && fitReport.centerY <= fitReport.innerHeight
+    && fitReport.scale != null && fitReport.scale >= 0.49,
     JSON.stringify(fitReport));
 
 check('no console errors', consoleErrors.length === 0, consoleErrors.join('; ') || 'none');
