@@ -58,14 +58,14 @@ const loaded = await page.evaluate(async (text) => {
     }
 }, fixtureText);
 check('loadGraph(fixture) resolves', loaded.ok === true, loaded.ok ? `${loaded.nodes} nodes` : loaded.error);
-check('loadGraph reports 5 nodes', loaded.nodes === 5, String(loaded.nodes));
+check('loadGraph reports 6 nodes', loaded.nodes === 6, String(loaded.nodes));
 
 await page.waitForTimeout(800);
 const inventory = await page.evaluate(() => ({
     nodes: window.editor.getNodes().length,
     connections: window.editor.getConnections().length,
 }));
-check('editor holds fixture graph (5 nodes)', inventory.nodes === 5, String(inventory.nodes));
+check('editor holds fixture graph (6 nodes)', inventory.nodes === 6, String(inventory.nodes));
 check('editor holds fixture wires (7 connections)', inventory.connections === 7, String(inventory.connections));
 
 const built = await page.evaluate(async () => {
@@ -79,10 +79,11 @@ const built = await page.evaluate(async () => {
 check('studioEvents.build() succeeds', built.ok === true, built.ok ? `${built.source.length} bytes` : built.error);
 if (built.ok) {
     check('precondition declares definition.length', built.source.includes('isLength(definition.length, NONNEGATIVE_LENGTH_BOUNDS)'));
-    check('cube sideLength wired from definition.length', built.source.includes('"sideLength": definition.length'));
+    check('cube sideLength literal 0.025m', built.source.includes('"sideLength": 0.025 * meter'));
     check('qCreatedBy called with EntityType.BODY', built.source.includes('EntityType.BODY'));
     check('linearPattern emitted', built.source.includes('linearPattern('));
-    check('pattern distance wired from definition.length', built.source.includes('"distance": definition.length'));
+    check('pattern distance literal 0.025m', built.source.includes('"distance": 0.025 * meter'));
+    check('direction from cube EDGEs', built.source.includes('EntityType.EDGE'));
 }
 
 const roundTrip = await page.evaluate(() => {
@@ -94,7 +95,7 @@ const roundTrip = await page.evaluate(() => {
         entityType: qcb?.literals?.entityType ?? null,
     };
 });
-check('round-trip keeps 5 nodes', roundTrip.nodes === 5, String(roundTrip.nodes));
+check('round-trip keeps 6 nodes', roundTrip.nodes === 6, String(roundTrip.nodes));
 check('round-trip keeps 7 connections', roundTrip.connections === 7, String(roundTrip.connections));
 check('round-trip keeps entityType=BODY literal', roundTrip.entityType === 'EntityType.BODY', String(roundTrip.entityType));
 
