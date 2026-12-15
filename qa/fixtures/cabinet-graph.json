@@ -1632,17 +1632,6 @@
     },
     {
       "id": "0000000000003bba",
-      "kind": "math-expression",
-      "position": null,
-      "size": {
-        "width": 220,
-        "height": 150
-      },
-      "group": null,
-      "source": "height - 2 * thickness"
-    },
-    {
-      "id": "0000000000003ccb",
       "kind": "function",
       "position": null,
       "size": {
@@ -1690,7 +1679,7 @@
       }
     },
     {
-      "id": "0000000000003ddc",
+      "id": "0000000000003ccb",
       "kind": "function",
       "position": null,
       "size": {
@@ -1738,7 +1727,7 @@
       }
     },
     {
-      "id": "0000000000003eed",
+      "id": "0000000000003ddc",
       "kind": "function",
       "position": null,
       "size": {
@@ -1772,7 +1761,7 @@
       "utilityId": "plane"
     },
     {
-      "id": "0000000000003ffe",
+      "id": "0000000000003eed",
       "kind": "utility-statement",
       "position": null,
       "size": {
@@ -1783,7 +1772,7 @@
       "utilityId": "bnNewSketch"
     },
     {
-      "id": "000000000000410f",
+      "id": "0000000000003ffe",
       "kind": "function",
       "position": null,
       "size": {
@@ -1853,7 +1842,7 @@
       }
     },
     {
-      "id": "0000000000004220",
+      "id": "000000000000410f",
       "kind": "math-expression",
       "position": null,
       "size": {
@@ -1864,7 +1853,7 @@
       "source": "width - thickness"
     },
     {
-      "id": "0000000000004331",
+      "id": "0000000000004220",
       "kind": "function",
       "position": null,
       "size": {
@@ -1892,7 +1881,7 @@
       "utilityId": "bnSkSolve"
     },
     {
-      "id": "0000000000004442",
+      "id": "0000000000004331",
       "kind": "function",
       "position": null,
       "size": {
@@ -1926,7 +1915,7 @@
       "utilityId": "bnSketchRegion"
     },
     {
-      "id": "0000000000004553",
+      "id": "0000000000004442",
       "kind": "CustomFeature",
       "position": null,
       "size": {
@@ -2176,7 +2165,7 @@
       }
     },
     {
-      "id": "0000000000004664",
+      "id": "0000000000004553",
       "kind": "function",
       "position": null,
       "size": {
@@ -2224,7 +2213,7 @@
       }
     },
     {
-      "id": "0000000000004775",
+      "id": "0000000000004664",
       "kind": "math-expression",
       "position": null,
       "size": {
@@ -2235,7 +2224,7 @@
       "source": "thickness + (height - 2 * thickness) / 2"
     },
     {
-      "id": "0000000000004886",
+      "id": "0000000000004775",
       "kind": "function",
       "position": null,
       "size": {
@@ -2283,7 +2272,7 @@
       }
     },
     {
-      "id": "0000000000004997",
+      "id": "0000000000004886",
       "kind": "function",
       "position": null,
       "size": {
@@ -2317,7 +2306,7 @@
       "utilityId": "plane"
     },
     {
-      "id": "0000000000004aa8",
+      "id": "0000000000004997",
       "kind": "utility-statement",
       "position": null,
       "size": {
@@ -2328,7 +2317,7 @@
       "utilityId": "bnNewSketch"
     },
     {
-      "id": "0000000000004bb9",
+      "id": "0000000000004aa8",
       "kind": "function",
       "position": null,
       "size": {
@@ -2398,7 +2387,7 @@
       }
     },
     {
-      "id": "0000000000004cca",
+      "id": "0000000000004bb9",
       "kind": "math-expression",
       "position": null,
       "size": {
@@ -2409,7 +2398,7 @@
       "source": "depth - thickness"
     },
     {
-      "id": "0000000000004ddb",
+      "id": "0000000000004cca",
       "kind": "function",
       "position": null,
       "size": {
@@ -2437,7 +2426,7 @@
       "utilityId": "bnSkSolve"
     },
     {
-      "id": "0000000000004eec",
+      "id": "0000000000004ddb",
       "kind": "function",
       "position": null,
       "size": {
@@ -2471,7 +2460,7 @@
       "utilityId": "bnSketchRegion"
     },
     {
-      "id": "0000000000004ffd",
+      "id": "0000000000004eec",
       "kind": "CustomFeature",
       "position": null,
       "size": {
@@ -2721,7 +2710,7 @@
       }
     },
     {
-      "id": "000000000000510e",
+      "id": "0000000000004ffd",
       "kind": "function",
       "position": null,
       "size": {
@@ -2769,7 +2758,7 @@
       }
     },
     {
-      "id": "000000000000521f",
+      "id": "000000000000510e",
       "kind": "function",
       "position": null,
       "size": {
@@ -2817,7 +2806,7 @@
       }
     },
     {
-      "id": "0000000000005330",
+      "id": "000000000000521f",
       "kind": "function",
       "position": null,
       "size": {
@@ -2851,7 +2840,7 @@
       "utilityId": "plane"
     },
     {
-      "id": "0000000000005441",
+      "id": "0000000000005330",
       "kind": "utility-statement",
       "position": null,
       "size": {
@@ -2862,7 +2851,7 @@
       "utilityId": "bnNewSketch"
     },
     {
-      "id": "0000000000005552",
+      "id": "0000000000005441",
       "kind": "function",
       "position": null,
       "size": {
@@ -2932,7 +2921,7 @@
       }
     },
     {
-      "id": "0000000000005663",
+      "id": "0000000000005552",
       "kind": "function",
       "position": null,
       "size": {
@@ -2960,7 +2949,7 @@
       "utilityId": "bnSkSolve"
     },
     {
-      "id": "0000000000005774",
+      "id": "0000000000005663",
       "kind": "function",
       "position": null,
       "size": {
@@ -2994,7 +2983,7 @@
       "utilityId": "bnSketchRegion"
     },
     {
-      "id": "0000000000005885",
+      "id": "0000000000005774",
       "kind": "CustomFeature",
       "position": null,
       "size": {
@@ -3244,7 +3233,7 @@
       }
     },
     {
-      "id": "0000000000005996",
+      "id": "0000000000005885",
       "kind": "CustomFeature",
       "position": null,
       "size": {
@@ -3307,7 +3296,7 @@
       }
     },
     {
-      "id": "0000000000005aa7",
+      "id": "0000000000005996",
       "kind": "array-literal",
       "position": null,
       "size": {
@@ -3321,7 +3310,7 @@
       "count": 5
     },
     {
-      "id": "0000000000005bb8",
+      "id": "0000000000005aa7",
       "kind": "function",
       "position": null,
       "size": {
@@ -3347,6 +3336,44 @@
         }
       ],
       "utilityId": "qUnion"
+    },
+    {
+      "id": "0000000000005bb8",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
     },
     {
       "id": "0000000000005cc9",
@@ -3502,44 +3529,6 @@
     },
     {
       "id": "000000000000610d",
-      "kind": "function",
-      "position": null,
-      "size": {
-        "width": 220,
-        "height": 150
-      },
-      "group": null,
-      "functionName": "qCreatedBy",
-      "outputs": [
-        {
-          "name": "return",
-          "valueType": "Query",
-          "scrapedType": "Query",
-          "description": "Entities created by the feature."
-        }
-      ],
-      "inputs": [
-        {
-          "name": "featureId",
-          "valueType": "Id",
-          "scrapedType": "Id",
-          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
-        },
-        {
-          "name": "entityType",
-          "valueType": "Enum",
-          "scrapedType": "EntityType",
-          "description": "Entity type to query.",
-          "defaultLiteral": "EntityType.BODY"
-        }
-      ],
-      "utilityId": "qCreatedBy",
-      "literals": {
-        "entityType": "EntityType.BODY"
-      }
-    },
-    {
-      "id": "000000000000621e",
       "kind": "function",
       "position": null,
       "size": {
@@ -3837,260 +3826,272 @@
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.height",
-      "target": "0000000000003bba",
-      "targetInput": "height"
+      "target": "0000000000003aa9",
+      "targetInput": "depth"
     },
     {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000003bba",
-      "targetInput": "thickness"
+      "source": "0000000000003bba",
+      "sourceOutput": "return",
+      "target": "0000000000003ddc",
+      "targetInput": "origin"
     },
     {
       "source": "0000000000003ccb",
       "sourceOutput": "return",
-      "target": "0000000000003eed",
-      "targetInput": "origin"
-    },
-    {
-      "source": "0000000000003ddc",
-      "sourceOutput": "return",
-      "target": "0000000000003eed",
+      "target": "0000000000003ddc",
       "targetInput": "normal"
     },
     {
       "source": "0000000000003aa9",
       "sourceOutput": "context",
-      "target": "0000000000003ffe",
+      "target": "0000000000003eed",
       "targetInput": "context"
     },
     {
-      "source": "0000000000003eed",
+      "source": "0000000000003ddc",
       "sourceOutput": "return",
-      "target": "0000000000003ffe",
+      "target": "0000000000003eed",
       "targetInput": "sketchPlane"
     },
     {
-      "source": "0000000000003ffe",
+      "source": "0000000000003eed",
       "sourceOutput": "sketch",
-      "target": "000000000000410f",
+      "target": "0000000000003ffe",
       "targetInput": "sketch"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.width",
-      "target": "0000000000004220",
+      "target": "000000000000410f",
       "targetInput": "width"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.thickness",
-      "target": "0000000000004220",
+      "target": "000000000000410f",
       "targetInput": "thickness"
     },
     {
-      "source": "0000000000004220",
+      "source": "000000000000410f",
       "sourceOutput": "return",
-      "target": "000000000000410f",
+      "target": "0000000000003ffe",
       "targetInput": "firstX"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.width",
-      "target": "000000000000410f",
+      "target": "0000000000003ffe",
       "targetInput": "secondX"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.depth",
-      "target": "000000000000410f",
+      "target": "0000000000003ffe",
       "targetInput": "secondY"
     },
     {
-      "source": "000000000000410f",
+      "source": "0000000000003ffe",
+      "sourceOutput": "return",
+      "target": "0000000000004220",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004220",
       "sourceOutput": "return",
       "target": "0000000000004331",
       "targetInput": "sketch"
     },
     {
-      "source": "0000000000004331",
-      "sourceOutput": "return",
-      "target": "0000000000004442",
-      "targetInput": "sketch"
-    },
-    {
-      "source": "0000000000003ffe",
+      "source": "0000000000003eed",
       "sourceOutput": "id",
-      "target": "0000000000004442",
+      "target": "0000000000004331",
       "targetInput": "featureId"
     },
     {
-      "source": "0000000000003ffe",
+      "source": "0000000000003eed",
       "sourceOutput": "context",
-      "target": "0000000000004553",
+      "target": "0000000000004442",
       "targetInput": "context"
     },
     {
-      "source": "0000000000004442",
+      "source": "0000000000004331",
       "sourceOutput": "return",
-      "target": "0000000000004553",
+      "target": "0000000000004442",
       "targetInput": "entities"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.height",
-      "target": "0000000000004775",
+      "target": "0000000000004442",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "0000000000004664",
       "targetInput": "height"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.thickness",
-      "target": "0000000000004775",
-      "targetInput": "thickness"
-    },
-    {
-      "source": "0000000000004775",
-      "sourceOutput": "return",
       "target": "0000000000004664",
-      "targetInput": "z"
+      "targetInput": "thickness"
     },
     {
       "source": "0000000000004664",
       "sourceOutput": "return",
-      "target": "0000000000004997",
+      "target": "0000000000004553",
+      "targetInput": "z"
+    },
+    {
+      "source": "0000000000004553",
+      "sourceOutput": "return",
+      "target": "0000000000004886",
       "targetInput": "origin"
+    },
+    {
+      "source": "0000000000004775",
+      "sourceOutput": "return",
+      "target": "0000000000004886",
+      "targetInput": "normal"
+    },
+    {
+      "source": "0000000000004442",
+      "sourceOutput": "context",
+      "target": "0000000000004997",
+      "targetInput": "context"
     },
     {
       "source": "0000000000004886",
       "sourceOutput": "return",
       "target": "0000000000004997",
-      "targetInput": "normal"
-    },
-    {
-      "source": "0000000000004553",
-      "sourceOutput": "context",
-      "target": "0000000000004aa8",
-      "targetInput": "context"
+      "targetInput": "sketchPlane"
     },
     {
       "source": "0000000000004997",
-      "sourceOutput": "return",
+      "sourceOutput": "sketch",
       "target": "0000000000004aa8",
-      "targetInput": "sketchPlane"
-    },
-    {
-      "source": "0000000000004aa8",
-      "sourceOutput": "sketch",
-      "target": "0000000000004bb9",
       "targetInput": "sketch"
     },
     {
       "source": "a111111111111111",
-      "sourceOutput": "definition.depth",
-      "target": "0000000000004cca",
-      "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000004cca",
-      "targetInput": "thickness"
-    },
-    {
-      "source": "0000000000004cca",
-      "sourceOutput": "return",
-      "target": "0000000000004bb9",
-      "targetInput": "secondY"
-    },
-    {
-      "source": "0000000000004bb9",
-      "sourceOutput": "return",
-      "target": "0000000000004ddb",
-      "targetInput": "sketch"
-    },
-    {
-      "source": "0000000000004ddb",
-      "sourceOutput": "return",
-      "target": "0000000000004eec",
-      "targetInput": "sketch"
-    },
-    {
-      "source": "0000000000004aa8",
-      "sourceOutput": "id",
-      "target": "0000000000004eec",
-      "targetInput": "featureId"
-    },
-    {
-      "source": "0000000000004aa8",
-      "sourceOutput": "context",
-      "target": "0000000000004ffd",
-      "targetInput": "context"
-    },
-    {
-      "source": "0000000000004eec",
-      "sourceOutput": "return",
-      "target": "0000000000004ffd",
-      "targetInput": "entities"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000004ffd",
-      "targetInput": "depth"
-    },
-    {
-      "source": "000000000000510e",
-      "sourceOutput": "return",
-      "target": "0000000000005330",
-      "targetInput": "origin"
-    },
-    {
-      "source": "000000000000521f",
-      "sourceOutput": "return",
-      "target": "0000000000005330",
-      "targetInput": "normal"
-    },
-    {
-      "source": "0000000000004ffd",
-      "sourceOutput": "context",
-      "target": "0000000000005441",
-      "targetInput": "context"
-    },
-    {
-      "source": "0000000000005330",
-      "sourceOutput": "return",
-      "target": "0000000000005441",
-      "targetInput": "sketchPlane"
-    },
-    {
-      "source": "0000000000005441",
-      "sourceOutput": "sketch",
-      "target": "0000000000005552",
-      "targetInput": "sketch"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000005552",
-      "targetInput": "firstX"
-    },
-    {
-      "source": "0000000000004cca",
-      "sourceOutput": "return",
-      "target": "0000000000005552",
-      "targetInput": "firstY"
-    },
-    {
-      "source": "0000000000004220",
-      "sourceOutput": "return",
-      "target": "0000000000005552",
+      "sourceOutput": "definition.width",
+      "target": "0000000000004aa8",
       "targetInput": "secondX"
     },
     {
       "source": "a111111111111111",
       "sourceOutput": "definition.depth",
-      "target": "0000000000005552",
+      "target": "0000000000004bb9",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "0000000000004bb9",
+      "targetInput": "thickness"
+    },
+    {
+      "source": "0000000000004bb9",
+      "sourceOutput": "return",
+      "target": "0000000000004aa8",
       "targetInput": "secondY"
+    },
+    {
+      "source": "0000000000004aa8",
+      "sourceOutput": "return",
+      "target": "0000000000004cca",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004cca",
+      "sourceOutput": "return",
+      "target": "0000000000004ddb",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004997",
+      "sourceOutput": "id",
+      "target": "0000000000004ddb",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "0000000000004997",
+      "sourceOutput": "context",
+      "target": "0000000000004eec",
+      "targetInput": "context"
+    },
+    {
+      "source": "0000000000004ddb",
+      "sourceOutput": "return",
+      "target": "0000000000004eec",
+      "targetInput": "entities"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "0000000000004eec",
+      "targetInput": "depth"
+    },
+    {
+      "source": "0000000000004ffd",
+      "sourceOutput": "return",
+      "target": "000000000000521f",
+      "targetInput": "origin"
+    },
+    {
+      "source": "000000000000510e",
+      "sourceOutput": "return",
+      "target": "000000000000521f",
+      "targetInput": "normal"
+    },
+    {
+      "source": "0000000000004eec",
+      "sourceOutput": "context",
+      "target": "0000000000005330",
+      "targetInput": "context"
+    },
+    {
+      "source": "000000000000521f",
+      "sourceOutput": "return",
+      "target": "0000000000005330",
+      "targetInput": "sketchPlane"
+    },
+    {
+      "source": "0000000000005330",
+      "sourceOutput": "sketch",
+      "target": "0000000000005441",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "0000000000005441",
+      "targetInput": "firstX"
+    },
+    {
+      "source": "0000000000004bb9",
+      "sourceOutput": "return",
+      "target": "0000000000005441",
+      "targetInput": "firstY"
+    },
+    {
+      "source": "000000000000410f",
+      "sourceOutput": "return",
+      "target": "0000000000005441",
+      "targetInput": "secondX"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.depth",
+      "target": "0000000000005441",
+      "targetInput": "secondY"
+    },
+    {
+      "source": "0000000000005441",
+      "sourceOutput": "return",
+      "target": "0000000000005552",
+      "targetInput": "sketch"
     },
     {
       "source": "0000000000005552",
@@ -4099,49 +4100,61 @@
       "targetInput": "sketch"
     },
     {
-      "source": "0000000000005663",
-      "sourceOutput": "return",
-      "target": "0000000000005774",
-      "targetInput": "sketch"
-    },
-    {
-      "source": "0000000000005441",
+      "source": "0000000000005330",
       "sourceOutput": "id",
-      "target": "0000000000005774",
+      "target": "0000000000005663",
       "targetInput": "featureId"
     },
     {
-      "source": "0000000000005441",
+      "source": "0000000000005330",
       "sourceOutput": "context",
-      "target": "0000000000005885",
+      "target": "0000000000005774",
       "targetInput": "context"
     },
     {
-      "source": "0000000000005774",
+      "source": "0000000000005663",
       "sourceOutput": "return",
-      "target": "0000000000005885",
+      "target": "0000000000005774",
       "targetInput": "entities"
     },
     {
-      "source": "0000000000005885",
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "0000000000005774",
+      "targetInput": "depth"
+    },
+    {
+      "source": "0000000000005774",
       "sourceOutput": "context",
-      "target": "0000000000005996",
+      "target": "0000000000005885",
       "targetInput": "context"
+    },
+    {
+      "source": "0000000000005996",
+      "sourceOutput": "return",
+      "target": "0000000000005aa7",
+      "targetInput": "subqueries"
     },
     {
       "source": "0000000000005aa7",
       "sourceOutput": "return",
-      "target": "0000000000005bb8",
-      "targetInput": "subqueries"
-    },
-    {
-      "source": "0000000000005bb8",
-      "sourceOutput": "return",
-      "target": "0000000000005996",
+      "target": "0000000000005885",
       "targetInput": "tools"
     },
     {
       "source": "0000000000002888",
+      "sourceOutput": "id",
+      "target": "0000000000005bb8",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "0000000000005bb8",
+      "sourceOutput": "return",
+      "target": "0000000000005885",
+      "targetInput": "targets"
+    },
+    {
+      "source": "0000000000003221",
       "sourceOutput": "id",
       "target": "0000000000005cc9",
       "targetInput": "featureId"
@@ -4150,10 +4163,10 @@
       "source": "0000000000005cc9",
       "sourceOutput": "return",
       "target": "0000000000005996",
-      "targetInput": "targets"
+      "targetInput": "e0"
     },
     {
-      "source": "0000000000003221",
+      "source": "0000000000003aa9",
       "sourceOutput": "id",
       "target": "0000000000005dda",
       "targetInput": "featureId"
@@ -4161,11 +4174,11 @@
     {
       "source": "0000000000005dda",
       "sourceOutput": "return",
-      "target": "0000000000005aa7",
-      "targetInput": "e0"
+      "target": "0000000000005996",
+      "targetInput": "e1"
     },
     {
-      "source": "0000000000003aa9",
+      "source": "0000000000004442",
       "sourceOutput": "id",
       "target": "0000000000005eeb",
       "targetInput": "featureId"
@@ -4173,11 +4186,11 @@
     {
       "source": "0000000000005eeb",
       "sourceOutput": "return",
-      "target": "0000000000005aa7",
-      "targetInput": "e1"
+      "target": "0000000000005996",
+      "targetInput": "e2"
     },
     {
-      "source": "0000000000004553",
+      "source": "0000000000004eec",
       "sourceOutput": "id",
       "target": "0000000000005ffc",
       "targetInput": "featureId"
@@ -4185,11 +4198,11 @@
     {
       "source": "0000000000005ffc",
       "sourceOutput": "return",
-      "target": "0000000000005aa7",
-      "targetInput": "e2"
+      "target": "0000000000005996",
+      "targetInput": "e3"
     },
     {
-      "source": "0000000000004ffd",
+      "source": "0000000000005774",
       "sourceOutput": "id",
       "target": "000000000000610d",
       "targetInput": "featureId"
@@ -4197,50 +4210,14 @@
     {
       "source": "000000000000610d",
       "sourceOutput": "return",
-      "target": "0000000000005aa7",
-      "targetInput": "e3"
-    },
-    {
-      "source": "0000000000005885",
-      "sourceOutput": "id",
-      "target": "000000000000621e",
-      "targetInput": "featureId"
-    },
-    {
-      "source": "000000000000621e",
-      "sourceOutput": "return",
-      "target": "0000000000005aa7",
+      "target": "0000000000005996",
       "targetInput": "e4"
     },
     {
-      "source": "0000000000005996",
+      "source": "0000000000005885",
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.height",
-      "target": "0000000000003aa9",
-      "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.height",
-      "target": "0000000000004553",
-      "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.height",
-      "target": "0000000000005885",
-      "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.width",
-      "target": "0000000000004bb9",
-      "targetInput": "secondX"
     }
   ],
   "nodeOrder": [
@@ -4306,7 +4283,6 @@
     "0000000000005eeb",
     "0000000000005ffc",
     "000000000000610d",
-    "000000000000621e",
     "f000000000000000"
   ]
 }
