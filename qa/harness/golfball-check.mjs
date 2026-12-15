@@ -1,12 +1,15 @@
-// golfball-check: the one-dimple golfball prototype graph must keep
-// loading and building in the real editor. Pinned fixture:
-// qa/fixtures/golfball-graph.json (sphere blank minus a transformed
-// cutter sphere via booleanBodies SUBTRACTION with wired qCreatedBy
-// targets/tools — the pattern behind #104).
+// golfball-check: the 12-dimple golfball graph must keep loading
+// and building in the real editor. Pinned fixture:
+// qa/fixtures/golfball-graph.json (sphere blank minus 12 cutter
+// spheres at icosahedron vertices, each placed via opTransform
+// (knob-teeth chain), collected qUnion -> booleanBodies SUBTRACTION
+// tools with wired qCreatedBy targets — pattern behind #104).
+// Wave 4n fix (owner 2026-12-15): v1 had one cutter wired
+// UNtransformed (internal void, one visible dimple).
 //
 // Asserts:
-//   1. loadGraph(fixture) resolves with 11 nodes and no load error.
-//   2. The editor holds exactly the fixture's 11 nodes / 13 connections.
+//   1. loadGraph(fixture) resolves with 79 nodes and no load error.
+//   2. The editor holds exactly the fixture's 79 nodes / 103 connections.
 //   3. studioEvents.build() succeeds; the FeatureScript contains both
 //      sphere radii, the opTransform cutter placement, and the
 //      SUBTRACTION boolean with qCreatedBy queries.
@@ -55,15 +58,15 @@ const loaded = await page.evaluate(async (text) => {
     }
 }, fixtureText);
 check('loadGraph(fixture) resolves', loaded.ok === true, loaded.ok ? `${loaded.nodes} nodes` : loaded.error);
-check('loadGraph reports 11 nodes', loaded.nodes === 11, String(loaded.nodes));
+check('loadGraph reports 79 nodes', loaded.nodes === 79, String(loaded.nodes));
 
 await page.waitForTimeout(800);
 const inventory = await page.evaluate(() => ({
     nodes: window.editor.getNodes().length,
     connections: window.editor.getConnections().length,
 }));
-check('editor holds fixture graph (11 nodes)', inventory.nodes === 11, String(inventory.nodes));
-check('editor holds fixture wires (13 connections)', inventory.connections === 13, String(inventory.connections));
+check('editor holds fixture graph (79 nodes)', inventory.nodes === 79, String(inventory.nodes));
+check('editor holds fixture wires (103 connections)', inventory.connections === 103, String(inventory.connections));
 
 const built = await page.evaluate(async () => {
     try {
@@ -76,7 +79,8 @@ const built = await page.evaluate(async () => {
 check('studioEvents.build() succeeds', built.ok === true, built.ok ? `${built.source.length} bytes` : built.error);
 if (built.ok) {
     check('ball radius emitted', built.source.includes('21.35 * millimeter'));
-    check('cutter radius emitted', built.source.includes('3 * millimeter'));
+    check('cutter radius emitted', built.source.includes('3.5 * millimeter'));
+    check('12 dimple cutters placed', (built.source.match(/opTransform\(context,/g) || []).length >= 12, String((built.source.match(/opTransform\(context,/g) || []).length));
     check('cutter placed via opTransform', built.source.includes('opTransform(context,'));
     check('SUBTRACTION boolean emitted', built.source.includes('"operationType": BooleanOperationType.SUBTRACTION'));
     check('booleanBodies emitted', /booleanBodies\(context\d*,/.test(built.source));
@@ -87,8 +91,8 @@ const roundTrip = await page.evaluate(() => {
     const graph = JSON.parse(window.controls.serializeGraph());
     return { nodes: graph.nodes.length, connections: graph.connections.length };
 });
-check('round-trip keeps 11 nodes', roundTrip.nodes === 11, String(roundTrip.nodes));
-check('round-trip keeps 13 connections', roundTrip.connections === 13, String(roundTrip.connections));
+check('round-trip keeps 79 nodes', roundTrip.nodes === 79, String(roundTrip.nodes));
+check('round-trip keeps 103 connections', roundTrip.connections === 103, String(roundTrip.connections));
 
 await page.screenshot({ path: `${OUT}golfball.png` });
 check('no page errors', pageErrors.length === 0, pageErrors.join(' ;; ').slice(0, 300));
