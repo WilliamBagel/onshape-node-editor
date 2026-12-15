@@ -101,6 +101,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "phonestand-graph (base + back wall + front lip panels, UNION, parametric)",
+        fixture: "qa/fixtures/phonestand-graph.json",
+        nodes: 33,
+        connections: 52,
+        fragments: [
+            "export const phoneStand",
+            "BooleanOperationType.UNION",
+            "definition.lipHeight",
+            "definition.width",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,
