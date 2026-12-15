@@ -336,6 +336,147 @@ export type UploadOutcome =
     | { status: 'cancelled'; target: FeatureStudioTarget; diff: LineDiff }
     | { status: 'failed'; stage: UploadStage; message: string; httpStatus?: number };
 
+/* ------------------------------------------------------------------ *
+ * Source merge
+ * ------------------------------------------------------------------ */
+
+type SegmentKind = 'import' | 'defineFeature' | 'function' | 'other';
+
+interface SourceSegment {
+    kind: SegmentKind;
+    /** Exported const / function name for defineFeature / function segments. */
+    name?: string;
+    /** Segment text with trailing blank lines trimmed; internal text preserved. */
+    text: string;
+}
+
+const IMPORT_SEGMENT_PATTERN = /^(?:[A-Za-z_]\w*::)?import\(path :/;
+const DEFINE_FEATURE_PATTERN = /^export const (\w+)\s*=/;
+const FUNCTION_PATTERN = /^export function (\w+)\s*\(/;
+
+/**
+ * Split a source into top-level segments: a segment starts at a line
+ * beginning at column 0 (no leading whitespace) and includes following
+ * indented/blank lines until the next column-0 line. Trailing blank lines
+ * within each segment are trimmed; all other text is preserved byte-exact.
+ * Lines before the first column-0 line (if any) form a leading segment.
+ */
+function splitSourceSegments(source: string): SourceSegment[] {
+    const linesBySegment: string[][] = [];
+    for (const line of source.split('\n')) {
+        const isColumnZero = line.length > 0 && line[0] !== ' ' && line[0] !== '\t';
+        if (isColumnZero || linesBySegment.length === 0) {
+            linesBySegment.push([line]);
+        } else {
+            linesBySegment[linesBySegment.length - 1].push(line);
+        }
+    }
+
+    const segments: SourceSegment[] = [];
+    for (const lines of linesBySegment) {
+        while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+            lines.pop();
+        }
+        if (lines.length === 0) continue;
+        const text = lines.join('\n');
+        const firstLine = lines[0];
+        if (IMPORT_SEGMENT_PATTERN.test(firstLine)) {
+            segments.push({ kind: 'import', text });
+            continue;
+        }
+        const defineMatch = DEFINE_FEATURE_PATTERN.exec(firstLine);
+        if (defineMatch != null && text.includes('defineFeature(')) {
+            segments.push({ kind: 'defineFeature', name: defineMatch[1], text });
+            continue;
+        }
+        const functionMatch = FUNCTION_PATTERN.exec(firstLine);
+        if (functionMatch != null) {
+            segments.push({ kind: 'function', name: functionMatch[1], text });
+            continue;
+        }
+        segments.push({ kind: 'other', text });
+    }
+    return segments;
+}
+
+function hasUnbalancedBraces(segments: SourceSegment[]): boolean {
+    for (const segment of segments) {
+        let opens = 0;
+        let closes = 0;
+        for (const ch of segment.text) {
+            if (ch === '{') opens++;
+            else if (ch === '}') closes++;
+        }
+        if (opens !== closes) return true;
+    }
+    return false;
+}
+
+/**
+ * Merge `incoming` (freshly generated) into `existing` (the studio's current
+ * contents) so multiple generated features coexist in one Feature Studio.
+ *
+ * Returns null — caller falls back to overwrite — when either source has a
+ * segment with unbalanced braces, or when `incoming` has no defineFeature
+ * segment. Empty `existing` returns `incoming` unchanged.
+ *
+ * Emission order: imports (incoming first, then existing extras, deduped by
+ * trimmed text), function segments (alphabetical by name, incoming wins),
+ * defineFeature segments (alphabetical by exported const name, incoming
+ * wins, existing-only preserved), then 'other' segments from existing
+ * (exact-text deduped, original order) followed by new ones from incoming.
+ * Segments are joined with a single blank line and exactly one trailing
+ * newline. Idempotent: merge(merge(a, b), b) === merge(a, b).
+ */
+export function mergeFeatureStudioSources(existing: string, incoming: string): string | null {
+    if (existing === '') return incoming;
+
+    const existingSegments = splitSourceSegments(existing);
+    const incomingSegments = splitSourceSegments(incoming);
+
+    if (hasUnbalancedBraces(existingSegments) || hasUnbalancedBraces(incomingSegments)) {
+        return null;
+    }
+    if (!incomingSegments.some((segment) => segment.kind === 'defineFeature')) {
+        return null;
+    }
+
+    const importTexts: string[] = [];
+    const seenImports = new Set<string>();
+    for (const segment of [...incomingSegments, ...existingSegments]) {
+        if (segment.kind !== 'import') continue;
+        const key = segment.text.trim();
+        if (seenImports.has(key)) continue;
+        seenImports.add(key);
+        importTexts.push(segment.text);
+    }
+
+    const byName = (kind: SegmentKind): string[] => {
+        const byExistingName = new Map<string, string>();
+        for (const segment of existingSegments) {
+            if (segment.kind === kind && segment.name !== undefined) byExistingName.set(segment.name, segment.text);
+        }
+        for (const segment of incomingSegments) {
+            if (segment.kind === kind && segment.name !== undefined) byExistingName.set(segment.name, segment.text);
+        }
+        return [...byExistingName.keys()]
+            .sort()
+            .map((name) => byExistingName.get(name) as string);
+    };
+
+    const otherTexts: string[] = [];
+    const seenOthers = new Set<string>();
+    for (const segment of [...existingSegments, ...incomingSegments]) {
+        if (segment.kind !== 'other') continue;
+        if (seenOthers.has(segment.text)) continue;
+        seenOthers.add(segment.text);
+        otherTexts.push(segment.text);
+    }
+
+    const texts = [...importTexts, ...byName('function'), ...byName('defineFeature'), ...otherTexts];
+    return `${texts.join('\n\n')}\n`;
+}
+
 export interface FeatureStudioUploaderOptions {
     /** `OnshapeAPI.featureStudioApi`; `undefined` before `initAPIs()` has run. */
     api: FeatureStudioApiLike | undefined;
@@ -364,6 +505,13 @@ export interface FeatureStudioUploaderOptions {
         wvmid: string,
         eid: string,
     ) => Promise<string | { wvmid?: string; microversion: string } | null>;
+    /**
+     * Merge the incoming source into the studio's existing contents instead
+     * of overwriting (see `mergeFeatureStudioSources`). Defaults to true;
+     * set false for the legacy overwrite behavior. Falls back to overwrite
+     * when the merge returns null.
+     */
+    mergeWithExisting?: boolean;
 }
 
 export interface RefreshedImport {
@@ -560,9 +708,37 @@ export class FeatureStudioUploader {
             return { status: 'unchanged', target, contents: effectiveSource };
         }
 
+        // 2b. Merge into the existing contents when enabled (default) and the
+        //     merge produces something other than the incoming source alone.
+        //     A null merge (unbalanced braces / no defineFeature) falls back
+        //     to the plain overwrite below.
+        let writeSource = effectiveSource;
+        let mergedKeptCount: number | undefined;
+        let mergedTotalCount: number | undefined;
+        if (current !== '' && this.options.mergeWithExisting !== false) {
+            const merged = mergeFeatureStudioSources(current, effectiveSource);
+            if (merged !== null && merged !== effectiveSource) {
+                const existingNames = new Set(
+                    splitSourceSegments(current)
+                        .filter((segment) => segment.kind === 'defineFeature' && segment.name !== undefined)
+                        .map((segment) => segment.name as string),
+                );
+                const incomingNames = new Set(
+                    splitSourceSegments(effectiveSource)
+                        .filter((segment) => segment.kind === 'defineFeature' && segment.name !== undefined)
+                        .map((segment) => segment.name as string),
+                );
+                mergedKeptCount = [...existingNames].filter((name) => !incomingNames.has(name)).length;
+                mergedTotalCount = new Set([...existingNames, ...incomingNames]).size;
+                writeSource = merged;
+            }
+        }
+        const isMerge = mergedTotalCount !== undefined;
+
         // 3. A non-empty studio is diffed and confirmed before being overwritten.
+        //    When merging, the diff shows current -> merged, the true result.
         if (current !== '') {
-            const diff = diffLines(current, effectiveSource);
+            const diff = diffLines(current, writeSource);
             const accepted = await this.options.confirm(formatLineDiff(diff), diff);
             if (accepted !== true) {
                 this.options.notify('Upload cancelled; the Feature Studio was not modified.');
@@ -571,9 +747,9 @@ export class FeatureStudioUploader {
         }
 
         // 4. Write. `contents` is the generator's string (with any refreshed
-        //    import pins), unmodified otherwise.
+        //    import pins), unmodified otherwise — or the merged source when merging.
         try {
-            await api.updateFeatureStudioContents(buildUpdateContentsRequest(target, effectiveSource));
+            await api.updateFeatureStudioContents(buildUpdateContentsRequest(target, writeSource));
         } catch (error) {
             const description = await describeUpstreamFailure(error);
             this.options.notify(description.message);
@@ -585,11 +761,17 @@ export class FeatureStudioUploader {
             };
         }
 
-        const verb = created ? 'Created and wrote' : 'Wrote';
-        this.options.notify(
-            `${verb} ${effectiveSource.length} bytes to Feature Studio ${target.eid} (d/${target.did}/${target.wvm}/${target.wvmid}/e/${target.eid}).`,
-        );
-        return { status: 'uploaded', target, contents: effectiveSource, created };
+        if (isMerge) {
+            this.options.notify(
+                `Merged into Feature Studio ${target.eid}: kept ${mergedKeptCount} existing feature definition(s), wrote ${mergedTotalCount} feature definition(s) total (${writeSource.length} bytes).`,
+            );
+        } else {
+            const verb = created ? 'Created and wrote' : 'Wrote';
+            this.options.notify(
+                `${verb} ${writeSource.length} bytes to Feature Studio ${target.eid} (d/${target.did}/${target.wvm}/${target.wvmid}/e/${target.eid}).`,
+            );
+        }
+        return { status: 'uploaded', target, contents: writeSource, created };
     }
 
     private fail(stage: UploadStage, message: string): UploadOutcome {
