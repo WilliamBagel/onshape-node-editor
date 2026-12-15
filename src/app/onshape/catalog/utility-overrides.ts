@@ -545,6 +545,145 @@ export const BN_SKETCH: UtilityOverride[] = [
         tooltip: "Solve a sketch (required before its entities exist). Calls skSolve(sketch) as a statement, returns the sketch.",
     },
     {
+        utilityId: "bnSkArc",
+        displayName: "bnSkArc",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("arcId", '"arc1"'),
+            bnCoord("startX", "Start X."), bnCoord("startY", "Start Y."),
+            bnCoord("midX", "Mid (through) X."), bnCoord("midY", "Mid (through) Y."),
+            bnCoord("endX", "End X."), bnCoord("endY", "End Y."),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkArc({sketch}, {arcId}, {startX}, {startY}, {midX}, {midY}, {endX}, {endY})",
+        helper: {
+            name: "bnSkArc",
+            source: `function bnSkArc(sketch is Sketch, arcId is string, startX is ValueWithUnits, startY is ValueWithUnits, midX is ValueWithUnits, midY is ValueWithUnits, endX is ValueWithUnits, endY is ValueWithUnits) returns Sketch
+{
+\tskArc(sketch, arcId, {"start" : vector(startX, startY), "mid" : vector(midX, midY), "end" : vector(endX, endY)});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a circular arc through start/mid/end points. Wraps skArc and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkEllipse",
+        displayName: "bnSkEllipse",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("ellipseId", '"ellipse1"'),
+            bnCoord("centerX", "Center X."), bnCoord("centerY", "Center Y."),
+            port("majorRadius", "ValueWithUnits", "Major radius.", "10 * millimeter"),
+            port("minorRadius", "ValueWithUnits", "Minor radius.", "5 * millimeter"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkEllipse({sketch}, {ellipseId}, {centerX}, {centerY}, {majorRadius}, {minorRadius})",
+        helper: {
+            name: "bnSkEllipse",
+            source: `function bnSkEllipse(sketch is Sketch, ellipseId is string, centerX is ValueWithUnits, centerY is ValueWithUnits, majorRadius is ValueWithUnits, minorRadius is ValueWithUnits) returns Sketch
+{
+\tconst majorAxis = vector(centerX + majorRadius, centerY);
+\tskEllipse(sketch, ellipseId, {"center" : vector(centerX, centerY), "majorAxis" : majorAxis, "majorRadius" : majorRadius, "minorRadius" : minorRadius});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add an axis-aligned ellipse (major axis along +X from centre). Wraps skEllipse and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkEllipticalArc",
+        displayName: "bnSkEllipticalArc",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("arcId", '"arc1"'),
+            bnCoord("centerX", "Center X."), bnCoord("centerY", "Center Y."),
+            bnCoord("majorEndX", "Major-axis end X."), bnCoord("majorEndY", "Major-axis end Y."),
+            port("minorRadius", "ValueWithUnits", "Minor radius.", "5 * millimeter"),
+            port("majorRadius", "ValueWithUnits", "Major radius.", "10 * millimeter"),
+            port("startParameter", "number", "Start parameter (radians).", "0"),
+            port("endParameter", "number", "End parameter (radians).", "6.28318530718"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkEllipticalArc({sketch}, {arcId}, {centerX}, {centerY}, {majorEndX}, {majorEndY}, {minorRadius}, {majorRadius}, {startParameter}, {endParameter})",
+        helper: {
+            name: "bnSkEllipticalArc",
+            source: `function bnSkEllipticalArc(sketch is Sketch, arcId is string, centerX is ValueWithUnits, centerY is ValueWithUnits, majorEndX is ValueWithUnits, majorEndY is ValueWithUnits, minorRadius is ValueWithUnits, majorRadius is ValueWithUnits, startParameter is number, endParameter is number) returns Sketch
+{
+\tskEllipticalArc(sketch, arcId, {"center" : vector(centerX, centerY), "majorAxis" : vector(majorEndX, majorEndY), "minorRadius" : minorRadius, "majorRadius" : majorRadius, "startParameter" : startParameter, "endParameter" : endParameter});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add an elliptical arc between parameters. Wraps skEllipticalArc and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkRectangle",
+        displayName: "bnSkRectangle",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("rectangleId", '"rect1"'),
+            bnCoord("firstX", "First corner X."), bnCoord("firstY", "First corner Y."),
+            bnCoord("secondX", "Second corner X."), bnCoord("secondY", "Second corner Y."),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkRectangle({sketch}, {rectangleId}, {firstX}, {firstY}, {secondX}, {secondY})",
+        helper: {
+            name: "bnSkRectangle",
+            source: `function bnSkRectangle(sketch is Sketch, rectangleId is string, firstX is ValueWithUnits, firstY is ValueWithUnits, secondX is ValueWithUnits, secondY is ValueWithUnits) returns Sketch
+{
+\tskRectangle(sketch, rectangleId, {"firstCorner" : vector(firstX, firstY), "secondCorner" : vector(secondX, secondY)});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add an axis-aligned rectangle from two corners. Wraps skRectangle (four line segments) and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkPolyline",
+        displayName: "bnSkPolyline",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("polylineId", '"poly1"'),
+            port("points", "array", "Polyline vertices (Vector2d each).", "[vector(0 * millimeter, 0 * millimeter), vector(10 * millimeter, 0 * millimeter)]", "Vector"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkPolyline({sketch}, {polylineId}, {points})",
+        helper: {
+            name: "bnSkPolyline",
+            source: `function bnSkPolyline(sketch is Sketch, polylineId is string, points is array) returns Sketch
+{
+\tskPolyline(sketch, polylineId, {"points" : points});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a polyline through Vector points. Wraps skPolyline and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkRegularPolygon",
+        displayName: "bnSkRegularPolygon",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("polygonId", '"polygon1"'),
+            bnCoord("centerX", "Center X."), bnCoord("centerY", "Center Y."),
+            bnCoord("firstVertexX", "First vertex X."), bnCoord("firstVertexY", "First vertex Y."),
+            port("sides", "number", "Side count (integer > 2).", "6"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkRegularPolygon({sketch}, {polygonId}, {centerX}, {centerY}, {firstVertexX}, {firstVertexY}, {sides})",
+        helper: {
+            name: "bnSkRegularPolygon",
+            source: `function bnSkRegularPolygon(sketch is Sketch, polygonId is string, centerX is ValueWithUnits, centerY is ValueWithUnits, firstVertexX is ValueWithUnits, firstVertexY is ValueWithUnits, sides is number) returns Sketch
+{
+\tskRegularPolygon(sketch, polygonId, {"center" : vector(centerX, centerY), "firstVertex" : vector(firstVertexX, firstVertexY), "sides" : sides});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a regular polygon (centre + first vertex + side count). Wraps skRegularPolygon and returns the sketch.",
+    },
+    {
         utilityId: "bnSketchRegion",
         displayName: "bnSketchRegion",
         kind: "value",

@@ -137,6 +137,86 @@ describe("sketch rectangle -> extrude (Wave 3b v1)", () => {
         expect(source).toContain('"start" : vector(');
     });
 
+    // Wave 4b: the six new sketch builders chain like bnSkLineSegment and
+    // emit their std calls + helper definitions exactly once.
+    it("arc/ellipse/rectangle/polygon/polyline builders chain and emit", async () => {
+        const editor = new NodeEditor<Schemes>();
+        const engine = new DataflowEngine<Schemes>();
+        editor.use(engine);
+
+        const define = new DefineFeatureNode({ annotation: { type: "Feature Type Name", value: "SketchBox" }, preconditions: [] } as never);
+        define.id = "a111111111111111";
+        const plane = utility("plane");
+        plane.id = "a222222222222222";
+        const origin = entryNode("vector");
+        origin.id = "a333333333333333";
+        setLit(origin, "x", "0 * millimeter"); setLit(origin, "y", "0 * millimeter"); setLit(origin, "z", "0 * millimeter");
+        const normal = entryNode("vector");
+        normal.id = "a444444444444444";
+        setLit(normal, "x", "0 * millimeter"); setLit(normal, "y", "0 * millimeter"); setLit(normal, "z", "1 * millimeter");
+        const newSketch = utility("bnNewSketch");
+        newSketch.id = "b555555555555555";
+
+        const arc = utility("bnSkArc");
+        arc.id = "c111111111111111";
+        setLit(arc, "arcId", '"arc1"');
+        const ellipse = utility("bnSkEllipse");
+        ellipse.id = "c222222222222222";
+        setLit(ellipse, "ellipseId", '"ellipse1"');
+        const rect = utility("bnSkRectangle");
+        rect.id = "c333333333333333";
+        setLit(rect, "rectangleId", '"rect1"');
+        const polygon = utility("bnSkRegularPolygon");
+        polygon.id = "c444444444444444";
+        setLit(polygon, "polygonId", '"polygon1"');
+        const polyline = utility("bnSkPolyline");
+        polyline.id = "c555555555555555";
+        setLit(polyline, "polylineId", '"poly1"');
+        const solve = utility("bnSkSolve");
+        solve.id = "d777777777777777";
+        const region = utility("bnSketchRegion");
+        region.id = "d888888888888888";
+        const end = new OutputFeatureNode();
+        end.id = "f000000000000000";
+        const extrude = entryNode("extrude") as CustomFeatureNode;
+        extrude.id = "e999999999999999";
+        extrude.updateParameter("depth", { value: 10, units: "millimeter" });
+
+        for (const n of [define, plane, origin, normal, newSketch, arc, ellipse, rect, polygon, polyline, solve, region, extrude, end]) {
+            await editor.addNode(n);
+        }
+        await connect(editor, origin, "return", plane, "origin");
+        await connect(editor, normal, "return", plane, "normal");
+        await connect(editor, define, "context", newSketch, "context");
+        await connect(editor, plane, "return", newSketch, "sketchPlane");
+        const chain: OnshapeNode[] = [arc, ellipse, rect, polygon, polyline];
+        let prev: OnshapeNode = newSketch;
+        let prevKey = "sketch";
+        for (const node of chain) {
+            await connect(editor, prev, prevKey, node, "sketch");
+            prev = node;
+            prevKey = "return";
+        }
+        await connect(editor, prev, "return", solve, "sketch");
+        await connect(editor, solve, "return", region, "sketch");
+        await connect(editor, newSketch, "id", region, "featureId");
+        await connect(editor, newSketch, "context", extrude, "context");
+        await connect(editor, region, "return", extrude, "entities");
+        await connect(editor, extrude, "context", end, "context");
+
+        const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
+        for (const name of ["bnSkArc", "bnSkEllipse", "bnSkRectangle", "bnSkRegularPolygon", "bnSkPolyline"]) {
+            expect(source.match(new RegExp(`function ${name}`, "g"))).toHaveLength(1);
+            expect(source).toContain(`${name}(`);
+        }
+        expect(source).toContain("skArc(sketch, arcId,");
+        expect(source).toContain("skEllipse(sketch, ellipseId,");
+        expect(source).toContain("skRectangle(sketch, rectangleId,");
+        expect(source).toContain("skRegularPolygon(sketch, polygonId,");
+        expect(source).toContain("skPolyline(sketch, polylineId,");
+        expect(source).toContain("bnSkSolve(");
+    });
+
     it("pinned fixture deserializes, builds, and round-trips", async () => {
         const text = readFileSync("qa/fixtures/sketch-rectangle-graph.json", "utf8");
         const result = deserializeGraphText(text, { resolveSpec: cachedSpecResolver });
