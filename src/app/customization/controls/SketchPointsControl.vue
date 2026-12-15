@@ -33,17 +33,25 @@
       <line x1="-35" y1="0" x2="35" y2="0" class="sketch-pad-axis" />
       <line x1="0" y1="-26" x2="0" y2="26" class="sketch-pad-axis" />
       <path v-if="previewPath" :d="previewPath" class="sketch-pad-path" />
-      <circle
-        v-for="(p, i) in points"
-        :key="i"
-        :cx="p.x"
-        :cy="p.y"
-        r="1.3"
-        class="sketch-pad-point"
-        :data-index="i"
-        @pointerdown.stop="onPointDown($event, i)"
-        @contextmenu.stop.prevent="deletePoint(i)"
-      />
+      <g v-for="(p, i) in points" :key="i">
+        <circle
+          :cx="p.x"
+          :cy="p.y"
+          r="1.3"
+          class="sketch-pad-point"
+        />
+        <!-- Fat invisible hit target: the visible r=1.3 dot is ~4px on
+             screen, too small to grab reliably (Front 3 pad polish). -->
+        <circle
+          :cx="p.x"
+          :cy="p.y"
+          r="3.5"
+          class="sketch-pad-hit"
+          :data-index="i"
+          @pointerdown.stop="onPointDown($event, i)"
+          @contextmenu.stop.prevent="deletePoint(i)"
+        />
+      </g>
     </svg>
   </div>
 </template>
@@ -52,6 +60,7 @@
 import { computed, ref } from 'vue';
 import type { OnshapeInputControl } from '../../rete/controls/onshapeinputcontrol';
 import type { SketchPadPoint, SketchPadValue } from '../../rete/nodes/functionnode';
+import { clampSketchPadPoint } from '../../rete/nodes/functionnode';
 
 const props = defineProps<{
   control: OnshapeInputControl<any>;
@@ -86,7 +95,9 @@ function eventToSketchPoint(event: PointerEvent): SketchPadPoint | undefined {
   const ctm = svg.getScreenCTM();
   if (ctm == null) return undefined;
   const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
-  return { x: snap(pt.x), y: snap(-pt.y) };
+  // Clamp to the pad bounds: clicks/drags in the letterboxed margin map
+  // outside the viewBox and would otherwise emit invisible points.
+  return clampSketchPadPoint({ x: snap(pt.x), y: snap(-pt.y) });
 }
 
 function onBackgroundDown(event: PointerEvent): void {
@@ -265,6 +276,12 @@ function catmullRom(pts: SketchPadPoint[], isClosed: boolean, perSeg: number): S
   fill: gold;
   stroke: black;
   stroke-width: 0.25;
+  pointer-events: none;
+}
+
+.sketch-pad-hit {
+  fill: transparent;
+  stroke: none;
   cursor: grab;
 }
 </style>

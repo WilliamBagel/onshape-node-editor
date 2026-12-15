@@ -10,7 +10,7 @@ import { Schemes, Connection } from "../types";
 import { StyleSettings } from "../stylesettings";
 import { DefineFeatureNode } from "../nodes/definefeaturenode";
 import { OutputFeatureNode } from "../nodes/outputfeaturenode";
-import { FunctionNode, formatSketchPointsLiteral, parseSketchPointsLiteral } from "../nodes/functionnode";
+import { FunctionNode, SKETCH_PAD_HALF_HEIGHT, SKETCH_PAD_HALF_WIDTH, clampSketchPadPoint, formatSketchPointsLiteral, parseSketchPointsLiteral } from "../nodes/functionnode";
 import type { CustomFeatureNode } from "../nodes/customfeaturenode";
 import type { OnshapeNode } from "../nodes/onshapenode";
 import { createNodeFromCatalogEntry, createUtilityNode } from "../catalog-node-factory";
@@ -49,6 +49,15 @@ function pointsControl(node: OnshapeNode): any {
 }
 
 describe("sketch pad (Wave 4n)", () => {
+    it("clampSketchPadPoint bounds points to the pad viewBox (Front 3 polish)", () => {
+        expect(SKETCH_PAD_HALF_WIDTH).toBe(35);
+        expect(SKETCH_PAD_HALF_HEIGHT).toBe(26);
+        expect(clampSketchPadPoint({ x: 120, y: -90 })).toEqual({ x: 35, y: -26 });
+        expect(clampSketchPadPoint({ x: -120, y: 90 })).toEqual({ x: -35, y: 26 });
+        expect(clampSketchPadPoint({ x: 3.5, y: -2 })).toEqual({ x: 3.5, y: -2 });
+        expect(clampSketchPadPoint({ x: 35, y: 26 })).toEqual({ x: 35, y: 26 });
+    });
+
     it("bnSkFitSpline/bnSkBezier/bnSkPolyline are nodeable with seeded SketchPoints pads", () => {
         for (const id of ["bnSkFitSpline", "bnSkBezier", "bnSkPolyline"]) {
             const node = utility(id) as unknown as FunctionNode;

@@ -59,6 +59,23 @@ function parseVectorLiteral(text: string): Record<"x" | "y" | "z", { value: numb
 export interface SketchPadPoint { x: number; y: number; }
 export interface SketchPadValue { points: SketchPadPoint[]; closed: boolean; }
 
+/**
+ * Pad drawing bounds in sketch mm — must match SketchPointsControl's
+ * viewBox (-35 -26 70 52). Pointer positions are clamped to these so a
+ * click or drag in the SVG's letterboxed margin (preserveAspectRatio
+ * "meet") can never place an off-pad point that renders invisibly yet
+ * still emits into FeatureScript (Front 3 pad polish, 2026-12-15).
+ */
+export const SKETCH_PAD_HALF_WIDTH = 35;
+export const SKETCH_PAD_HALF_HEIGHT = 26;
+
+export function clampSketchPadPoint(p: SketchPadPoint): SketchPadPoint {
+  return {
+    x: Math.max(-SKETCH_PAD_HALF_WIDTH, Math.min(SKETCH_PAD_HALF_WIDTH, p.x)),
+    y: Math.max(-SKETCH_PAD_HALF_HEIGHT, Math.min(SKETCH_PAD_HALF_HEIGHT, p.y)),
+  };
+}
+
 const MM_PER_UNIT: Record<string, number> = { millimeter: 1, mm: 1, centimeter: 10, cm: 10, meter: 1000, m: 1000, inch: 25.4, in: 25.4 };
 
 export function sketchPadModeForUtility(utilityId: string | undefined): string | undefined {
