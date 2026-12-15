@@ -130,6 +130,7 @@ function locate(nodeId: string): void {
 
 .drc-label {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .drc-count {

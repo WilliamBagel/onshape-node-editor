@@ -4,7 +4,10 @@
     {
       "id": "a111111111111111",
       "kind": "define-feature",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -37,7 +40,10 @@
     {
       "id": "b222222222222222",
       "kind": "CustomFeature",
-      "position": null,
+      "position": {
+        "x": 320,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -64,7 +70,10 @@
     {
       "id": "c333333333333333",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 640,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -102,7 +111,10 @@
     {
       "id": "d444444444444444",
       "kind": "CustomFeature",
-      "position": null,
+      "position": {
+        "x": 960,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -174,7 +186,10 @@
     {
       "id": "e555555555555555",
       "kind": "output-feature",
-      "position": null,
+      "position": {
+        "x": 1280,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
