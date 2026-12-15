@@ -227,6 +227,47 @@
         "height": 150
       },
       "group": null
+    },
+    {
+      "id": "f666666666666666",
+      "kind": "function",
+      "position": {
+        "x": 640,
+        "y": 180
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.EDGE"
+      }
     }
   ],
   "connections": [
@@ -235,12 +276,6 @@
       "sourceOutput": "context",
       "target": "b222222222222222",
       "targetInput": "context"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.length",
-      "target": "b222222222222222",
-      "targetInput": "sideLength"
     },
     {
       "source": "b222222222222222",
@@ -255,12 +290,6 @@
       "targetInput": "entities"
     },
     {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.length",
-      "target": "d444444444444444",
-      "targetInput": "distance"
-    },
-    {
       "source": "b222222222222222",
       "sourceOutput": "context",
       "target": "d444444444444444",
@@ -271,6 +300,18 @@
       "sourceOutput": "context",
       "target": "e555555555555555",
       "targetInput": "context"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "id",
+      "target": "f666666666666666",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "f666666666666666",
+      "sourceOutput": "return",
+      "target": "d444444444444444",
+      "targetInput": "directionOne"
     }
   ],
   "nodeOrder": [
@@ -278,6 +319,7 @@
     "b222222222222222",
     "c333333333333333",
     "d444444444444444",
-    "e555555555555555"
+    "e555555555555555",
+    "f666666666666666"
   ]
 }
