@@ -67,7 +67,7 @@ const CASES: Array<{
         name: "cabinet-graph (parametric carcass: 6 sketch-extrude panels -> boolean UNION)",
         fixture: "qa/fixtures/cabinet-graph.json",
         nodes: 64,
-        connections: 113,
+        connections: 109,
         fragments: [
             "BooleanOperationType.UNION",
             "definition.width",

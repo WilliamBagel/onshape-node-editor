@@ -3763,12 +3763,6 @@
       "targetInput": "depth"
     },
     {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000003332",
-      "targetInput": "z"
-    },
-    {
       "source": "0000000000003332",
       "sourceOutput": "return",
       "target": "0000000000003554",
@@ -3851,18 +3845,6 @@
       "sourceOutput": "definition.thickness",
       "target": "0000000000003bba",
       "targetInput": "thickness"
-    },
-    {
-      "source": "0000000000003bba",
-      "sourceOutput": "return",
-      "target": "0000000000003aa9",
-      "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000003ccb",
-      "targetInput": "z"
     },
     {
       "source": "0000000000003ccb",
@@ -3955,12 +3937,6 @@
       "targetInput": "entities"
     },
     {
-      "source": "0000000000003bba",
-      "sourceOutput": "return",
-      "target": "0000000000004553",
-      "targetInput": "depth"
-    },
-    {
       "source": "a111111111111111",
       "sourceOutput": "definition.height",
       "target": "0000000000004775",
@@ -4007,18 +3983,6 @@
       "sourceOutput": "sketch",
       "target": "0000000000004bb9",
       "targetInput": "sketch"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "0000000000004bb9",
-      "targetInput": "firstX"
-    },
-    {
-      "source": "0000000000004220",
-      "sourceOutput": "return",
-      "target": "0000000000004bb9",
-      "targetInput": "secondX"
     },
     {
       "source": "a111111111111111",
@@ -4073,12 +4037,6 @@
       "sourceOutput": "definition.thickness",
       "target": "0000000000004ffd",
       "targetInput": "depth"
-    },
-    {
-      "source": "a111111111111111",
-      "sourceOutput": "definition.thickness",
-      "target": "000000000000510e",
-      "targetInput": "z"
     },
     {
       "source": "000000000000510e",
@@ -4163,12 +4121,6 @@
       "sourceOutput": "return",
       "target": "0000000000005885",
       "targetInput": "entities"
-    },
-    {
-      "source": "0000000000003bba",
-      "sourceOutput": "return",
-      "target": "0000000000005885",
-      "targetInput": "depth"
     },
     {
       "source": "0000000000005885",
@@ -4265,6 +4217,30 @@
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "0000000000003aa9",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "0000000000004553",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "0000000000005885",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.width",
+      "target": "0000000000004bb9",
+      "targetInput": "secondX"
     }
   ],
   "nodeOrder": [
