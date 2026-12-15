@@ -1851,6 +1851,85 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evOffsetDetection({context}, {"bodies" : {bodies}, "offsetTolerance" : {offsetTolerance}})',
         tooltip: 'Maps to FeatureScript evOffsetDetection(context, definition) (Modeling/evaluate).',
     },
+    // Attribute/variable family (owner 2026-12-15): setAttribute was
+    // classified statement but unnodeable (definition is map, no id arg),
+    // so naming/tagging entities was impossible from the palette. Std
+    // signatures pinned from attributes.fs / context.fs / query.fs;
+    // statement forms go through UtilityStatementNode includeId:false
+    // (setAttribute) / positionalArgs (setVariable) defs in the factory.
+    'setAttribute::': {
+        utilityId: 'setAttribute',
+        displayName: 'setAttribute',
+        kind: 'statement',
+        inputs: [
+            port('entities', 'Query', 'Entities to attach the attribute to.', 'qNothing()', 'Query'),
+            port('name', 'String', 'Attribute name.', '""', 'string'),
+            port('attribute', 'Unknown', 'Attribute value (any type; wire any output or set a literal).', '{}'),
+        ],
+        outputs: [port('context', 'Context', 'The context after the operation.')],
+        tooltip: 'Maps to FeatureScript setAttribute(context, { entities, name, attribute }) (Modeling/attributes).',
+    },
+    'setVariable::': {
+        utilityId: 'setVariable',
+        displayName: 'setVariable',
+        kind: 'statement',
+        inputs: [
+            port('name', 'String', 'Variable name.', '""', 'string'),
+            port('value', 'Unknown', 'Variable value (any type; wire any output or set a literal).', '{}'),
+            port('description', 'String', 'Variable description.', '""', 'string'),
+        ],
+        outputs: [port('context', 'Context', 'The context after the operation.')],
+        tooltip: 'Maps to FeatureScript setVariable(context, name, value, description) (Modeling/context).',
+    },
+    'getAttribute::': {
+        utilityId: 'getAttribute',
+        displayName: 'getAttribute',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entity', 'Query', 'Entity to read the attribute from (first match wins).', 'qNothing()', 'Query'),
+            port('name', 'String', 'Attribute name.', '""', 'string'),
+        ],
+        outputs: [port('return', 'Unknown', 'Attribute value, or undefined when unset.')],
+        template: 'getAttribute({context}, {"entity" : {entity}, "name" : {name}})',
+        tooltip: 'Maps to FeatureScript getAttribute(context, { entity, name }) (Modeling/attributes).',
+    },
+    'getAttributes::': {
+        utilityId: 'getAttributes',
+        displayName: 'getAttributes',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities to read attributes from.', 'qNothing()', 'Query'),
+        ],
+        outputs: [port('return', 'array', 'All unique attribute values on the entities.')],
+        template: 'getAttributes({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript getAttributes(context, { entities }) (Modeling/attributes).',
+    },
+    'getAllAttributes::': {
+        utilityId: 'getAllAttributes',
+        displayName: 'getAllAttributes',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entity', 'Query', 'Entity whose named attributes to read.', 'qNothing()', 'Query'),
+        ],
+        outputs: [port('return', 'map', 'Map of attribute name to value.')],
+        template: 'getAllAttributes({context}, {"entity" : {entity}})',
+        tooltip: 'Maps to FeatureScript getAllAttributes(context, { entity }) (Modeling/attributes).',
+    },
+    'qHasAttributeWithValueMatching::': {
+        utilityId: 'qHasAttributeWithValueMatching',
+        displayName: 'qHasAttributeWithValueMatching',
+        kind: 'value',
+        inputs: [
+            port('name', 'String', 'Attribute name to match.', '""', 'string'),
+            port('attributePattern', 'map', 'Map pattern the attribute value must match.', '{}', 'map'),
+        ],
+        outputs: [port('return', 'Query', 'Query filter matching the attribute pattern.', undefined, 'Query')],
+        template: 'qHasAttributeWithValueMatching({name}, {attributePattern})',
+        tooltip: 'Maps to FeatureScript qHasAttributeWithValueMatching(name, attributePattern) filter (Modeling/query).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',

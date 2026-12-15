@@ -329,7 +329,7 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
 }
 
 .graph-switcher:hover {
-  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
+  background: var(--hover-tint);
   color: var(--text-primary);
 }
 

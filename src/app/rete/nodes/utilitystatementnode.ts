@@ -29,6 +29,19 @@ export interface UtilityStatementDef {
     /** Optional Phase-0 inline helper definition emitted once per graph. */
     helper?: { name: string; source: string };
     /**
+     * When false, the statement takes NO `id` argument (std functions like
+     * setAttribute/setVariable whose signature is (context, definition)
+     * or purely positional): no id input/output is created and the call
+     * omits the id. Default true (feature ops).
+     */
+    includeId?: boolean;
+    /**
+     * Positional argument input keys, in call order, after context (and
+     * id when included). When set, emission is `fn(context, a, b, …)`
+     * instead of the definition-map form (e.g. setVariable).
+     */
+    positionalArgs?: string[];
+    /**
      * Wave 3b: when set, the statement ASSIGNS its return value to a
      * deterministic per-node variable (`sketch_<nodeId>`) instead of
      * discarding it, and the node exposes an extra output port under
@@ -64,13 +77,15 @@ export class UtilityStatementNode extends OnshapeNode {
             { type: "Context", value: "Context" } as never,
         );
         this.addInput("context", contextInput);
-        const idInput = new OnshapeInput(
-            new OnshapeSocket("Id"),
-            "Id",
-            "Id",
-            { type: "Context", value: "_0" } as never,
-        );
-        this.addInput("id", idInput);
+        if (def.includeId !== false) {
+            const idInput = new OnshapeInput(
+                new OnshapeSocket("Id"),
+                "Id",
+                "Id",
+                { type: "Context", value: "_0" } as never,
+            );
+            this.addInput("id", idInput);
+        }
 
         for (const portDef of ports) {
             const key = portDef.name;
@@ -84,14 +99,19 @@ export class UtilityStatementNode extends OnshapeNode {
         }
         this.addOutput("context", new OnshapeOutput(new OnshapeSocket("Context"), "Context"));
         // #101: Id output echoing the exact id passed to this statement
-        // (see CustomFeatureNode / graph-codegen).
-        this.addOutput("id", new OnshapeOutput(new OnshapeSocket("Id"), "Id"));
+        // (see CustomFeatureNode / graph-codegen). Absent for id-less std
+        // statements (setAttribute/setVariable) which create no feature.
+        if (def.includeId !== false) {
+            this.addOutput("id", new OnshapeOutput(new OnshapeSocket("Id"), "Id"));
+        }
     }
 
     /** #101: the Id output points at this node (see CustomFeatureNode). */
     public data(inputs: Record<string, any>): Record<string, any> {
         const result = super.data(inputs) as Record<string, any>;
-        result["id"] = { id: this.id, name: "id" };
+        if (this.def.includeId !== false) {
+            result["id"] = { id: this.id, name: "id" };
+        }
         if (this.def.capture != null) {
             result[this.def.capture.key] = { id: this.id, name: this.def.capture.key };
         }
@@ -147,11 +167,17 @@ export class UtilityStatementNode extends OnshapeNode {
 
     public getFeaturescript(variableMapping: Record<string, string>): string {
         const context = variableMapping["context"] ?? "context";
-        const id = variableMapping["id"] ?? "id";
-        const parts = this.def.definition.map(
-            ({ key, mapKey }) => `"${mapKey}" : ${this.argumentFor(key, variableMapping)}`,
-        );
-        const call = `${this.def.fsFunction}(${context}, ${id}, { ${parts.join(", ")} });`;
+        const head = this.def.includeId === false ? context : `${context}, ${variableMapping["id"] ?? "id"}`;
+        let call: string;
+        if (this.def.positionalArgs != null) {
+            const args = this.def.positionalArgs.map((key) => this.argumentFor(key, variableMapping));
+            call = `${this.def.fsFunction}(${head}, ${args.join(", ")});`;
+        } else {
+            const parts = this.def.definition.map(
+                ({ key, mapKey }) => `"${mapKey}" : ${this.argumentFor(key, variableMapping)}`,
+            );
+            call = `${this.def.fsFunction}(${head}, { ${parts.join(", ")} });`;
+        }
         return this.def.capture != null ? `var ${captureVariableFor(this.id)} = ${call}` : call;
     }
 

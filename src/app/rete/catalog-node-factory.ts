@@ -144,6 +144,33 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
     },
     ports: UTILITY_BY_ID["bnDeleteGeometry"].inputs,
   },
+    setAttribute: {
+    def: {
+      utilityId: "setAttribute",
+      displayName: "setAttribute",
+      tooltip: "Name/tag entities. Maps to FeatureScript setAttribute(context, { entities, name, attribute }) (Modeling/attributes) — no id argument.",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+        { key: "name", mapKey: "name" },
+        { key: "attribute", mapKey: "attribute" },
+      ],
+      fsFunction: "setAttribute",
+      includeId: false,
+    },
+    ports: UTILITY_BY_ID["setAttribute"].inputs,
+  },
+  setVariable: {
+    def: {
+      utilityId: "setVariable",
+      displayName: "setVariable",
+      tooltip: "Attach a named variable to the context. Maps to FeatureScript setVariable(context, name, value, description) (Modeling/context) — no id argument.",
+      definition: [],
+      fsFunction: "setVariable",
+      includeId: false,
+      positionalArgs: ["name", "value", "description"],
+    },
+    ports: UTILITY_BY_ID["setVariable"].inputs,
+  },
   bnDeleteFaces: {
     def: {
       utilityId: "bnDeleteFaces",
