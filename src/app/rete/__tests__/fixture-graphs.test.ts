@@ -102,6 +102,13 @@ const CASES: Array<{
         connections: 30,
         fragments: ["loft(context,", "bnSkFitSpline("],
     },
+    {
+        name: "loftcircle-graph (loft between two circle profiles; factory loft defaults)",
+        fixture: "qa/fixtures/loftcircle-graph.json",
+        nodes: 18,
+        connections: 21,
+        fragments: ["loft(context,", "bnSkCircle("],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
