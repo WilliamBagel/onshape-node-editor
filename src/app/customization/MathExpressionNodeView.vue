@@ -880,6 +880,16 @@ export default defineComponent({
   color: var(--text-primary);
 }
 
+/* Hide MathLive's in-field keyboard/menu toggle buttons: they crowd the
+ * caret at the right edge of a narrow node field, and the node editor is
+ * a physical-keyboard surface. (Parts are MathLive's documented styling
+ * hook for shadow-DOM internals.) */
+.math-live-editor :deep(math-field::part(keyboard-toggle)),
+.math-live-editor :deep(math-field::part(virtual-keyboard-toggle)),
+.math-live-editor :deep(math-field::part(menu-toggle)) {
+  display: none;
+}
+
 .math-error {
   color: var(--danger);
   font-size: var(--font-size-meta);
