@@ -1054,6 +1054,9 @@ describe('describeGeneratedFeature', () => {
 
         expect(description.ok).toBe(true);
         if (description.ok !== true) throw new Error('expected ok');
+        // Insert featureType is the exported const name (spec key), with
+        // the std-collision suffix applied (live 2026-12-15).
+        expect(description.featureType).toBe('tableFeature');
         expect(description.parameters.width).toEqual({ type: 'ValueWithUnits', value: { value: 1200, units: 'millimeter' } });
         expect(description.parameters.enabled).toEqual({ type: 'Boolean', value: true });
         // No declared default: neutral fallback unchanged.

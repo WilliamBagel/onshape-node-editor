@@ -43,6 +43,23 @@ const PRECONDITION_IS_TYPES = new Set<string>([
     "BTParameterSpecQuery-174",
 ]);
 
+/**
+ * The exported const (and Onshape feature-spec) name for a Define
+ * Feature title: camelized, with a `Feature` suffix when the base name
+ * would shadow a std feature/utility function the body may call —
+ * `table` (table.fs utility) and the feature-type names (cachedFeatureTypes,
+ * e.g. `loft`) are reserved. Insert must send THIS name as featureType:
+ * Onshape keys specs by const name, so sending the unsuffixed `table`
+ * for a `tableFeature` definition leaves the spec unresolved and the
+ * kernel rejects the feature (live-proven 2026-12-15).
+ */
+export function featureConstNameForTitle(title: string): string {
+    const baseName = toFsIdentifier(camelize(title), 'myFeature');
+    const reservedStdNames = new Set(cachedFeatureTypes().map((ft) => toFsIdentifier(camelize(ft), ft)));
+    reservedStdNames.add('table');
+    return reservedStdNames.has(baseName) ? `${baseName}Feature` : baseName;
+}
+
 export function valueTypeToBtType(valueType: string): string {
     return PARAMETER_BT_TYPE[valueType] ?? "BTParameterSpecString-175";
 }
@@ -527,15 +544,7 @@ export class DefineFeatureNode extends OnshapeNode {
         // — a self-reference that fails FS compilation (live-proven
         // 2026-12-14). Suffix reserved std names; the const name is
         // internal (identity is the Feature Type Name annotation).
-        const baseName = toFsIdentifier(camelize(this.getTitle()), 'myFeature');
-        const reservedStdNames = new Set(cachedFeatureTypes().map((ft) => toFsIdentifier(camelize(ft), ft)));
-        // table.fs exports a utility `table()` (not a feature type, so it
-        // is absent from cachedFeatureTypes): a feature titled "Table"
-        // emitted `export const table`, shadowing std table() and failing
-        // FS compilation — every insert into the studio then 409s
-        // "feature list becoming invalid" (live-proven 2026-12-15).
-        reservedStdNames.add('table');
-        const constName = reservedStdNames.has(baseName) ? `${baseName}Feature` : baseName;
+        const constName = featureConstNameForTitle(this.getTitle());
 
         return [
             `annotation { "${escapeFsString(this.annotation.type)}" : "${escapeFsString(this.annotation.value || this.title)}" }`,

@@ -13,7 +13,7 @@ import { ReteOnshapeNodeProcessor } from "./rete-onshape-nodeprocessor";
 import { FeatureStudioGenerator } from "../onshape-utils/featurestudiogenerator";
 import { TopLevelVariableDefintion, VariablePointer } from "./nodes/onshapenode";
 import { assembleFeatureScriptInfo, PipelineNodeInfo } from "./pipelineinfo";
-import { DefineFeatureNode } from "./nodes/definefeaturenode";
+import { DefineFeatureNode, featureConstNameForTitle } from "./nodes/definefeaturenode";
 import { camelize } from "../utils/stringutils";
 import { QuantityUtil } from "../onshape-types-utils/quantityutil";
 import { UnitUtil } from "../onshape-types-utils/unitutil";
@@ -925,10 +925,13 @@ export function describeGeneratedFeature(nodes: readonly OnshapeNode[]): Generat
 
     const node = defineNodes[0];
     const featureName = node.getTitle();
-    const featureType = camelize(featureName);
-    if (featureType === '') {
+    if (camelize(featureName) === '') {
         return { ok: false, message: 'Nothing to run: the Define Feature node has no feature type name.' };
     }
+    // Onshape keys specs by the exported const name; for titles that
+    // collide with std names the const carries a `Feature` suffix
+    // (table -> tableFeature) and the insert must send that name.
+    const featureType = featureConstNameForTitle(featureName);
 
     const parameters: ParameterValues = {};
     for (const precondition of node.getPreconditions()) {
