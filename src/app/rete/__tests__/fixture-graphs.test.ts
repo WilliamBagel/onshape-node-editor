@@ -79,8 +79,8 @@ const CASES: Array<{
     {
         name: "present-graph (gift box: walls + cavity subtraction + lid + ribbon straps)",
         fixture: "qa/fixtures/present-graph.json",
-        nodes: 100,
-        connections: 176,
+        nodes: 104,
+        connections: 181,
         fragments: [
             "BooleanOperationType.UNION",
             "BooleanOperationType.SUBTRACTION",
