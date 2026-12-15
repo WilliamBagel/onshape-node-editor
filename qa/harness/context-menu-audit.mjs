@@ -21,18 +21,23 @@
 //               internal wire, repeated cascade, math-expression node, frame
 //               and group-boundary skip, paste from an edge menu, selection.
 //
-// The dev server is started on port 5241 if nothing is listening there, and
-// stopped again on exit. Report + screenshots: tmp/qa-runs/context-menu-audit/.
+// The dev server comes from the shared lib/dev-server.mjs helper (port
+// 5241, or QA_URL when the workflow provides one — the same contract as
+// every other harness; CONTEXT_MENU_AUDIT_URL is still honoured as an
+// alias for QA_URL). Report + screenshots: tmp/qa-runs/context-menu-audit/.
 //
 // Usage: pnpm qa:context-menu-audit
-//        CONTEXT_MENU_AUDIT_URL=http://127.0.0.1:5241/onshape-node-editor/ pnpm qa:context-menu-audit
+//        QA_URL=http://127.0.0.1:5173/onshape-node-editor/ pnpm qa:context-menu-audit
 import { chromium } from 'playwright-core';
-import { spawn, execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { ownOutputDir } from './own-output.mjs';
+import { ensureServer } from './lib/dev-server.mjs';
 
-const URL = process.env.CONTEXT_MENU_AUDIT_URL ?? 'http://127.0.0.1:5241/onshape-node-editor/';
-const PORT = '5241';
+if (process.env.QA_URL == null && process.env.CONTEXT_MENU_AUDIT_URL != null) {
+    process.env.QA_URL = process.env.CONTEXT_MENU_AUDIT_URL;
+}
+const server = await ensureServer({ port: 5241, label: 'context-menu-audit' });
+const URL = server.url;
 const OUT = 'tmp/qa-runs/context-menu-audit/';
 const OFFSET = 24;
 
@@ -46,57 +51,6 @@ function check(name, ok, detail = '') {
 
 ownOutputDir(OUT);
 
-async function reachable() {
-    try {
-        const res = await fetch(URL, { method: 'GET' });
-        return res.ok;
-    } catch {
-        return false;
-    }
-}
-
-let server = null;
-const shutdown = () => {
-    if (server && server.exitCode == null && server.signalCode == null) {
-        try { process.kill(-server.pid, 'SIGTERM'); } catch { server.kill('SIGTERM'); }
-        server = null;
-    }
-};
-process.on('exit', shutdown);
-process.on('SIGINT', () => { shutdown(); process.exit(130); });
-process.on('SIGTERM', () => { shutdown(); process.exit(143); });
-
-async function startServer() {
-    console.log(`starting dev server on port ${PORT} (cwd ${process.cwd()})…`);
-    server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', PORT, '--host', '127.0.0.1', '--strictPort'], {
-        cwd: process.cwd(),
-        stdio: 'ignore',
-        detached: true,
-    });
-    server.on('error', (err) => console.error('dev server failed:', err.message));
-    let up = false;
-    for (let i = 0; i < 80 && !up; i += 1) {
-        await sleep(500);
-        up = await reachable();
-    }
-    if (!up) {
-        console.error(`FAIL  dev server did not become reachable at ${URL}`);
-        shutdown();
-        process.exit(1);
-    }
-}
-
-const EXTERNAL_URL = process.env.CONTEXT_MENU_AUDIT_URL != null;
-
-if (!EXTERNAL_URL) {
-    // Always own 5241: stop any foreign listener (another checkout's server)
-    // and start ours, so the audit can never run against different code.
-    try { execFileSync('fuser', ['-k', `${PORT}/tcp`], { stdio: 'ignore' }); } catch { /* no listener */ }
-    for (let i = 0; i < 40 && (await reachable()); i += 1) await sleep(250);
-    await startServer();
-} else {
-    console.log(`auditing external server ${URL}`);
-}
 
 const browser = await chromium.launch({
     headless: true,
@@ -759,12 +713,12 @@ try {
     writeFileSync(`${OUT}report.json`, JSON.stringify(report, null, 2));
     console.log(`\n${report.ok ? 'OK' : 'FAILED'} — ${checks.filter((item) => item.ok).length}/${checks.length} checks, ${report.final.nodes.length} nodes, ${report.final.connections.length} wire(s)`);
     await browser.close();
-    shutdown();
+    server.stop();
     process.exit(report.ok ? 0 : 1);
 } catch (error) {
     console.error('context-menu-audit crashed:', error);
     writeFileSync(`${OUT}report.json`, JSON.stringify({ ok: false, checks, consoleErrors, pageErrors, crash: String(error?.stack ?? error) }, null, 2));
     await browser.close().catch(() => {});
-    shutdown();
+    server.stop();
     process.exit(1);
 }
