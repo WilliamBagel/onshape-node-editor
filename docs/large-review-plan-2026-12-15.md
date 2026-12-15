@@ -134,3 +134,19 @@ Remaining: live CDP spot-verify of wave 3b/4a surfaces, master FF
 batch + AGENTS.md test-count line, remaining ev* (41), annotations
 query-type residual (wave 4 ledger item), settings-dialog owner
 sign-off, loft parked (persistent-sketch node type, L).
+
+Supplement 2026-12-15 ~06:25Z — Feature Studio coexistence limit
+----------------------------------------------------------------
+Live-proven constraint (evArea drive + Knob re-drive): Upload writes
+the generator's whole source to the bound Feature Studio
+(featurestudioupload.ts, overwrite step; no merge). One FS element
+therefore holds ONE generated feature definition at a time; Part
+Studio features whose definitions were overwritten fail regen with
+"No matching function for ...::name(Context, Id{array}, map)".
+Interim default (owner decision asked, timed out unanswered):
+accept one-live-definition-per-FS; re-run Upload+Run to switch.
+Document FS 28bb currently defines `knob` only; tree cleaned to
+working features only. Future options if owner chooses: upload-merge
+(append feature + dedupe helpers/imports) or per-graph FS elements.
+Wave 4d/4e ev* entries were live-spot-proven via evArea (SketchBox
+drive, featureStatus OK) before overwrite.
