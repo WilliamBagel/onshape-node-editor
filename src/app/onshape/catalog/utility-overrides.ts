@@ -1087,6 +1087,82 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         outputs: [port('return', 'array', 'Evaluated entities.')],
         tooltip: 'Maps to FeatureScript evaluateQuery(context, query) (Modeling/query).',
     },
+    // Wave 4d (nodelib P1-1 subset): curated ev* read nodes. std shape is
+    // uniformly (context, arg is map); each entry pins its arg keys from
+    // evaluate.fs preconditions. Remaining ev* stay palette-hidden.
+    'evArea::': {
+        utilityId: 'evArea',
+        displayName: 'evArea',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities to measure (faces).'),
+        ],
+        outputs: [port('return', 'ValueWithUnits', 'Total face area (approximate).')],
+        template: 'evArea({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evArea(context, arg) (Modeling/evaluate).',
+    },
+    'evLength::': {
+        utilityId: 'evLength',
+        displayName: 'evLength',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities to measure (edges).'),
+        ],
+        outputs: [port('return', 'ValueWithUnits', 'Total edge length (approximate).')],
+        template: 'evLength({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evLength(context, arg) (Modeling/evaluate).',
+    },
+    'evVolume::': {
+        utilityId: 'evVolume',
+        displayName: 'evVolume',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities to measure (bodies).'),
+        ],
+        outputs: [port('return', 'ValueWithUnits', 'Total solid volume (approximate).')],
+        template: 'evVolume({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evVolume(context, arg) (Modeling/evaluate).',
+    },
+    'evApproximateCentroid::': {
+        utilityId: 'evApproximateCentroid',
+        displayName: 'evApproximateCentroid',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities whose centroid is wanted.'),
+        ],
+        outputs: [port('return', 'Vector', 'Approximate centroid.')],
+        template: 'evApproximateCentroid({context}, {"entities" : {entities}})',
+        tooltip: 'Maps to FeatureScript evApproximateCentroid(context, arg) (Modeling/evaluate).',
+    },
+    'evApproximateMassProperties::': {
+        utilityId: 'evApproximateMassProperties',
+        displayName: 'evApproximateMassProperties',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('entities', 'Query', 'Entities to weigh.'),
+            port('density', 'ValueWithUnits', 'Material density.', '1000 * kilogram / meter^3'),
+        ],
+        outputs: [port('return', 'MassProperties', 'Approximate mass properties (mass, centroid, inertia).')],
+        template: 'evApproximateMassProperties({context}, {"entities" : {entities}, "density" : {density}})',
+        tooltip: 'Maps to FeatureScript evApproximateMassProperties(context, arg) (Modeling/evaluate).',
+    },
+    'evBox3d::': {
+        utilityId: 'evBox3d',
+        displayName: 'evBox3d',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('topology', 'Query', 'Topology to bound.'),
+        ],
+        outputs: [port('return', 'Box3d', 'Bounding box.')],
+        template: 'evBox3d({context}, {"topology" : {topology}})',
+        tooltip: 'Maps to FeatureScript evBox3d(context, arg) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',

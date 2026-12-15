@@ -42,6 +42,8 @@ export type CatalogValueType =
     | 'Line'
     | 'Matrix'
     | 'Transform'
+    | 'MassProperties'
+    | 'Box3d'
     | 'Query'
     /** `array` of an element the catalog does not further type (e.g. `array<Transform>`). */
     | 'array'
