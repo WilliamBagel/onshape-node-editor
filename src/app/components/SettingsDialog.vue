@@ -275,8 +275,7 @@ export default defineComponent({
   margin: 2px 0;
   font-size: var(--font-size-meta);
   line-height: var(--line-height-body);
-  color: var(--ink);
-  opacity: 0.6;
+  color: var(--ink-soft);
 }
 .settings-check {
   width: 16px; height: 16px; flex: none;
@@ -314,6 +313,9 @@ export default defineComponent({
 }
 .settings-shortcut-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .settings-keycap {
+  box-sizing: border-box;
+  min-width: 92px;
+  text-align: center;
   font-family: var(--font-mono); font-size: var(--font-size-meta);
   padding: 2px 6px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap);
   background: var(--surface-panel); color: var(--ink);
@@ -327,7 +329,7 @@ export default defineComponent({
 }
 .settings-btn:hover { border-color: var(--hairline-strong); }
 .settings-btn:focus-visible { outline: 2px solid var(--accent-steel); outline-offset: 1px; }
-.settings-btn--ghost { font-weight: 400; opacity: 0.6; }
+.settings-btn--ghost { font-weight: 400; }
 .settings-btn--ghost:hover { opacity: 1; }
 .settings-error { margin: 6px 0 0; font-size: var(--font-size-meta); color: var(--error); }
 .settings-footer { display: flex; justify-content: flex-start; padding-top: 12px; }
