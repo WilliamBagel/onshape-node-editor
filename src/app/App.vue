@@ -141,6 +141,9 @@ export default defineComponent({
       docsTopic: undefined as string | undefined,
       /** Documentation: unsubscribe for the node help request bus. */
       docHelpUnsubscribe: null as (() => void) | null,
+      /** Empty-canvas hint: live node count (null until first poll). */
+      canvasNodeCount: null as number | null,
+      canvasCountTimer: null as ReturnType<typeof setInterval> | null,
       /**
        * #73: live shortcut bindings for the keycap chips (bottom bar, action
        * palette header and rows). This must be *reactive state fed by a
@@ -251,6 +254,15 @@ export default defineComponent({
     // Documentation: node cards request their topic through a small
     // module-level bus (they are rendered by rete, not as App children).
     this.docHelpUnsubscribe = onDocHelp((request: DocHelpRequest) => this.openDocs(request));
+    // Empty-canvas hint: poll the live node count (debugSources reads the
+    // editor directly) so the hint appears/disappears within a second of
+    // the graph becoming empty or populated, without a structure-event bus.
+    this.canvasCountTimer = setInterval(() => {
+      const count = this.controls?.debugSources?.().nodes.length;
+      if (typeof count === 'number' && count !== this.canvasNodeCount) {
+        this.canvasNodeCount = count;
+      }
+    }, 1000);
     // Blender-style: selecting a group's Start/End card opens the config
     // panel. Subscribes to the shared `selectedNodeIds` ref (no document
     // listeners); selecting an unrelated node never opens the panel.
@@ -298,6 +310,10 @@ export default defineComponent({
     this.settingsUnsubscribe = null;
     this.docHelpUnsubscribe?.();
     this.docHelpUnsubscribe = null;
+    if (this.canvasCountTimer !== null) {
+      clearInterval(this.canvasCountTimer);
+      this.canvasCountTimer = null;
+    }
   },
   methods: {
     onDragGestureMessage(event: Event): void {
@@ -861,6 +877,10 @@ export default defineComponent({
     @run-target="runSelectPartStudioTarget" @locate-node="runLocateNode" @create-group="runCreateGroup" @toggle-group-config="toggleGroupConfigPanel" @toggle-feature-config="toggleFeatureConfigPanel"
     @help="openDocs()" @exit-group="runToggleGroupEdit" @exit-group-to="runExitGroupTo" />
   <main class="rete" ref="rete"></main>
+  <div v-if="canvasNodeCount === 0" class="canvas-empty-hint" data-testid="canvas-empty-hint">
+    Empty graph — press <kbd>Shift+A</kbd> to add a node, drag a wire onto
+    empty canvas, or use Open to load a saved graph.
+  </div>
   <!-- Slim rail tabs: explicit, always-visible affordances for the two config
        panels, shown only when the matching panel is closed. -->
   <button
@@ -941,6 +961,33 @@ header {
   text-align: left;
   border: none;
   line-height: 1;
+}
+
+/* Empty-canvas hint: guidance over the void, never blocking interaction. */
+.canvas-empty-hint {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-card);
+  padding: 10px 14px;
+  max-width: 80vw;
+  text-align: center;
+}
+
+.canvas-empty-hint kbd {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-keycap);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-keycap);
+  padding: 1px 4px;
 }
 
 /* Slim panel rails: explicit text affordances for the two config panels,
