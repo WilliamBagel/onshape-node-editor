@@ -10,6 +10,7 @@
  * on Start/End Feature cards (group-editor.ts converts placeholder drags
  * into real boundary sockets); this node is the top-level feature version.
  */
+import { ClassicPreset } from "rete";
 import { OnshapeNode } from "./onshapenode";
 import { OnshapeOutput } from "../inputoutput/onshapeoutput";
 import { OnshapeSocket } from "../onshapesockets";
@@ -19,6 +20,10 @@ import type { NodeFeaturescriptInfo } from "../../onshape-utils/featurestudiogen
 import type { SerializedAutoInputNode } from "../serialization/graph-schema-types";
 
 export const AUTO_INPUT_OUTPUT_KEY = "out";
+/** Wave 4a: typed-source input socket — wiring a typed output into it
+ *  binds the node (Blender-style), even when the node was palette-placed
+ *  rather than drag-created. */
+export const AUTO_INPUT_VALUE_KEY = "value";
 
 export class AutoInputNode extends OnshapeNode {
     public boundParamKey: string | null = null;
@@ -26,6 +31,7 @@ export class AutoInputNode extends OnshapeNode {
 
     constructor() {
         super("auto-input", "Auto Input");
+        this.addInput(AUTO_INPUT_VALUE_KEY, new ClassicPreset.Input(new OnshapeSocket("unknown"), "value"));
         this.addOutput(AUTO_INPUT_OUTPUT_KEY, new OnshapeOutput(new OnshapeSocket("unknown"), "out"));
     }
 
@@ -60,7 +66,7 @@ export class AutoInputNode extends OnshapeNode {
         if (this.boundParamKey == null) {
             throw new Error(
                 `Auto Input "${this.getTitle()}" is not bound to a feature parameter yet: ` +
-                `drag a connection onto it and it becomes an input feature parameter of that connection's type, ` +
+                `drag a connection onto it (or wire a typed output into its "value" input) and it becomes an input feature parameter of that connection's type, ` +
                 `or delete the node.`,
             );
         }
