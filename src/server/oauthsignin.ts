@@ -48,6 +48,19 @@ export default async function (request: HttpRequest, _context?: any): Promise<Ht
     return { status: 400, body: 'redirectOnshapeUri not allowed' };
   }
 
+  // Bounce leg: Onshape returned here with ?code=... after authorize.
+  // Hand the code back to the Onshape page (the extension panel picks
+  // it up from there). Without this leg the handler re-authorizes
+  // forever and a spent/expired panel code can never be replaced.
+  const code = qs ? qs.get('code') : undefined;
+  if (code) {
+    const sep = redirectOnshapeUri.includes('?') ? '&' : '?';
+    return {
+      status: 302,
+      headers: { Location: `${redirectOnshapeUri}${sep}code=${encodeURIComponent(code)}` },
+    };
+  }
+
   // #51: misconfiguration fails fast instead of minting a bogus authorize URL.
   if (!CLIENT_ID) {
     return { status: 500, body: 'server configuration error' };

@@ -131,6 +131,17 @@ describe("oauthsignin (#51)", () => {
     expect(nested.searchParams.get("redirectOnshapeUri")).toBe(evil);
   });
 
+  it("bounces the authorize code back to the Onshape page", async () => {
+    const res = await oauthsignin(makeRequest({
+      method: "GET",
+      query: "redirectOnshapeUri=" + encodeURIComponent("https://cad.onshape.com/documents/d/w/w/e/e") + "&code=fresh123",
+      url: "http://localhost/oauthsignin?code=fresh123",
+      headers: { host: "localhost" },
+    }));
+    expect(res.status).toBe(302);
+    expect(res.headers?.["Location"]).toBe("https://cad.onshape.com/documents/d/w/w/e/e?code=fresh123");
+  });
+
   it("fails fast (500) on invalid SERVER_BASE_URL instead of Host fallback", async () => {
     process.env.SERVER_BASE_URL = "http://app.example.com";
     try {
