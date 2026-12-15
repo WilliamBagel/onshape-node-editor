@@ -1314,6 +1314,51 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evCurveDefinition({context}, {"edge" : {edge}, "returnBSplinesAsOther" : {returnBSplinesAsOther}})',
         tooltip: 'Maps to FeatureScript evCurveDefinition(context, arg) (Modeling/evaluate).',
     },
+    // Wave 4f (nodelib P1-1 continued): parameter-bearing ev* reads.
+    // evDistance sides are polymorphic in std; curated as Query/Query.
+    'evEdgeTangentLine::': {
+        utilityId: 'evEdgeTangentLine',
+        displayName: 'evEdgeTangentLine',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('edge', 'Query', 'Edge to evaluate.'),
+            port('parameter', 'number', 'Point along the curve, 0..1.', '0.5'),
+        ],
+        outputs: [port('return', 'Line', 'Tangent line at the parameter.')],
+        template: 'evEdgeTangentLine({context}, {"edge" : {edge}, "parameter" : {parameter}})',
+        tooltip: 'Maps to FeatureScript evEdgeTangentLine(context, arg) (Modeling/evaluate).',
+    },
+    'evDistance::': {
+        utilityId: 'evDistance',
+        displayName: 'evDistance',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('side0', 'Query', 'First side (query form).'),
+            port('side1', 'Query', 'Second side (query form).'),
+            port('extendSide0', 'Boolean', 'Extend first-side edges/faces (default false).', 'false'),
+            port('extendSide1', 'Boolean', 'Extend second-side edges/faces (default false).', 'false'),
+            port('maximum', 'Boolean', 'Maximum instead of minimum distance (default false).', 'false'),
+        ],
+        outputs: [port('return', 'DistanceResult', 'Minimum distance result.')],
+        template: 'evDistance({context}, {"side0" : {side0}, "side1" : {side1}, "extendSide0" : {extendSide0}, "extendSide1" : {extendSide1}, "maximum" : {maximum}})',
+        tooltip: 'Maps to FeatureScript evDistance(context, arg) with Query sides (Modeling/evaluate).',
+    },
+    'evFaceTangentPlanes::': {
+        utilityId: 'evFaceTangentPlanes',
+        displayName: 'evFaceTangentPlanes',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('face', 'Query', 'Face to evaluate.'),
+            port('parameters', 'array', 'Surface parameters (array of Vector).'),
+            port('returnUndefinedOutsideFace', 'Boolean', 'Return undefined outside the face (default false).', 'false'),
+        ],
+        outputs: [port('return', 'array', 'Tangent planes at the parameters.')],
+        template: 'evFaceTangentPlanes({context}, {"face" : {face}, "parameters" : {parameters}, "returnUndefinedOutsideFace" : {returnUndefinedOutsideFace}})',
+        tooltip: 'Maps to FeatureScript evFaceTangentPlanes(context, arg) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
