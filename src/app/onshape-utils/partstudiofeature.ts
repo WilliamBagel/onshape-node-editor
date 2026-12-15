@@ -1040,17 +1040,24 @@ export class PartStudioFeatureInserter {
 
         const match = this.findSpec(specs?.featureSpecs, insertion.featureType);
         if (match == null) {
-            // Namespace fallback: user-document studios can return an
-            // empty specs list even when the feature exists and compiles
-            // (live-proven), so synthesize the local namespace from the
-            // element's microversion and let the insert POST arbitrate.
-            const synthesized = await this.synthesizeLocalNamespace(defining);
-            if (synthesized != null) {
-                return { status: 'resolved', namespace: synthesized };
-            }
             const available = (specs?.featureSpecs ?? [])
                 .map((spec) => spec?.featureType)
                 .filter((featureType): featureType is string => typeof featureType === 'string' && featureType !== '');
+            // Namespace fallback ONLY for the empty-specs quirk above:
+            // user-document studios can return an empty specs list even
+            // when the feature exists and compiles (live-proven), so
+            // synthesize from the element microversion and let the insert
+            // POST arbitrate. When specs DO list features, the list is
+            // authoritative — a missing featureType means the graph was
+            // never Uploaded; synthesizing here inserted a blind feature
+            // call that the kernel rejected with a confusing ERROR
+            // (live-proven 2026-12-15, attrtest RUN_ONLY drives).
+            if (available.length === 0) {
+                const synthesized = await this.synthesizeLocalNamespace(defining);
+                if (synthesized != null) {
+                    return { status: 'resolved', namespace: synthesized };
+                }
+            }
             return {
                 status: 'unresolved',
                 stage: 'namespace',

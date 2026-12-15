@@ -715,6 +715,31 @@ describe('PartStudioFeatureInserter', () => {
         expect(feature?.featureType).toBe('myNewFeature');
     });
 
+    it('does not synthesize a namespace when specs list other features but not this one (never-uploaded graph)', async () => {
+        const api = makePartStudioApi();
+        const specs = makeSpecsApi({
+            getFeatureStudioSpecs: vi.fn(async () => ({
+                btType: 'BTFeatureSpecsResponse-664',
+                featureSpecs: [{ btType: 'BTFeatureSpec-129', featureType: 'somethingElse', namespace: 'e1::m2' }],
+            })),
+        });
+        const documentApi: PartStudioDocumentApi = {
+            getElementsInDocument: vi.fn(async () => [
+                { id: DEFINING.eid, microversionId: STUDIO_MICROVERSION } as never,
+            ]),
+        };
+        const { inserter, messages } = makeInserter({ partStudioApi: api, featureStudioApi: specs, documentApi });
+
+        const outcome = await inserter.insert(INSERTION);
+
+        expect(outcome.status).toBe('failed');
+        if (outcome.status !== 'failed') throw new Error('expected failed');
+        expect(outcome.stage).toBe('namespace');
+        expect(outcome.message).toContain('myNewFeature');
+        expect(messages.join('\n')).toContain('Run Upload first');
+        expect(api.addPartStudioFeature).not.toHaveBeenCalled();
+    });
+
     it('still refuses loudly when specs list no match and no element microversion is available', async () => {
         const api = makePartStudioApi();
         const specs = makeSpecsApi({
