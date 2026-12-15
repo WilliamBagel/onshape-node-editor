@@ -3,10 +3,10 @@
  *
  * Idle, the field shows the typeset formula (KaTeX from our LaTeX). Editing
  * swaps in a MathLive <math-field>: a structured typeset editor with its own
- * caret. The widget is seeded with MathJSON from the parsed AST and every
- * keystroke reads MathJSON back through the converter. jsdom cannot run the
+ * caret. The widget is seeded with LaTeX from the parsed AST and every
+ * keystroke reads LaTeX back through the subset parser. jsdom cannot run the
  * real widget, so this suite defines a fake <math-field> element with the
- * same surface (setValue/getValue('math-json')/events); the real widget is
+ * same surface (setValue/getValue('latex')/events); the real widget is
  * covered by the CDP harness (qa:math-field) against the built panel.
  */
 import { describe, expect, it, vi } from "vitest";
@@ -14,19 +14,19 @@ import { mount, type VueWrapper } from "@vue/test-utils";
 
 vi.mock("mathlive", () => ({}));
 
-/** Fake <math-field>: stores MathJSON, emits 'input' like the real widget. */
+/** Fake <math-field>: stores LaTeX, emits 'input' like the real widget. */
 class FakeMathfieldElement extends HTMLElement {
   smartMode = false;
   mathVirtualKeyboardPolicy = "";
   placeholder = "";
-  private mathJson = "null";
+  private latex = "";
 
   setValue(value: string): void {
-    this.mathJson = value;
+    this.latex = value;
   }
 
   getValue(_format?: string): string {
-    return this.mathJson;
+    return this.latex;
   }
 
   executeCommand(): boolean {
@@ -34,8 +34,8 @@ class FakeMathfieldElement extends HTMLElement {
   }
 
   /** Test driver: replace content as if the user typed it, fire 'input'. */
-  typeMathJson(json: unknown): void {
-    this.mathJson = JSON.stringify(json);
+  typeLatex(latex: string): void {
+    this.latex = latex;
     this.dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
@@ -47,9 +47,8 @@ if (customElements.get("math-field") == null) {
 import MathExpressionNodeView from "../../customization/MathExpressionNodeView.vue";
 import { makeMathNode } from "../fixtures";
 import {
-  astToMathJson,
   parseMathExpression,
-  type MathJson,
+  toLatex,
 } from "../../onshape-utils/mathexpr";
 
 const stubs = {
@@ -77,10 +76,9 @@ async function openEditor(wrapper: VueWrapper): Promise<FakeMathfieldElement> {
   throw new Error("math-field editor never mounted");
 }
 
-/** Type a source-form expression through the fake widget's MathJSON surface. */
+/** Type a source-form expression through the fake widget's LaTeX surface. */
 async function typeExpression(mf: FakeMathfieldElement, source: string): Promise<void> {
-  const json: MathJson = astToMathJson(parseMathExpression(source));
-  mf.typeMathJson(json);
+  mf.typeLatex(toLatex(parseMathExpression(source)));
 }
 
 describe("MathExpressionNodeView field", () => {
@@ -107,10 +105,8 @@ describe("MathExpressionNodeView field", () => {
 
     // The host carries the math-field-source testid the harness drives.
     expect(wrapper.get('[data-testid="math-field-source"]').element.contains(mf)).toBe(true);
-    // Seeded with MathJSON for the committed formula.
-    expect(JSON.parse(mf.getValue("math-json"))).toEqual(
-      astToMathJson(parseMathExpression("length * width + 2")),
-    );
+    // Seeded with LaTeX for the committed formula.
+    expect(mf.getValue("latex")).toBe(toLatex(parseMathExpression("length * width + 2")));
     // No painted source-text layer: the field text never carries the source.
     const field = wrapper.get('[data-testid="math-field"]');
     expect(field.text()).not.toContain("length * width + 2");
@@ -136,7 +132,7 @@ describe("MathExpressionNodeView field", () => {
     const mf = await openEditor(wrapper);
 
     // `sqrt(x^<empty>)` while the exponent is still an empty slot.
-    mf.typeMathJson(["sqrt", ["Power", "x", "placeholder"]]);
+    mf.typeLatex("\\sqrt{x^{\\placeholder{}}}");
 
     // The node keeps the last convertible source and stays valid; the
     // fragment lives only in the editor.

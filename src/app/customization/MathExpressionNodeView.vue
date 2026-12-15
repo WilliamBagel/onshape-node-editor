@@ -220,11 +220,10 @@ import { Ref } from "rete-vue-plugin";
 import { TranslateLock } from "../utils/translatelock";
 import { valueTypeLabel } from "../onshape-utils/valuetypes";
 import {
-  astToMathJson,
   astToSourceText,
-  mathJsonToAst,
+  parseLatexSubset,
   parseMathExpression,
-  type MathJson,
+  toLatex,
 } from "../onshape-utils/mathexpr";
 // MathLive CSS (fonts + shadow-DOM static styles) is pure CSS: safe to
 // import statically (jsdom tests ignore it; the browser build bundles the
@@ -355,22 +354,15 @@ export default defineComponent({
       el.smartMode = false;
       el.mathVirtualKeyboardPolicy = "manual";
       el.placeholder = "\\text{Enter an expression}";
-      // Seed from the parsed AST; an unparseable committed source (the
-      // error region below carries that state) seeds an empty editor.
-      let seeded = false;
+      // Seed from the parsed AST via LaTeX (the widget's wire format; the
+      // editable field has no MathJSON output format in MathLive 0.111).
+      // An unparseable committed source (the error region below carries
+      // that state) seeds an empty editor.
       try {
         const ast = parseMathExpression(source.value);
-        el.setValue(JSON.stringify(astToMathJson(ast)), { format: "math-json" });
-        seeded = true;
+        el.setValue(toLatex(ast));
       } catch {
-        seeded = false;
-      }
-      if (!seeded) {
-        try {
-          el.setValue("null", { format: "math-json" });
-        } catch {
-          el.setValue("");
-        }
+        el.setValue("");
       }
       el.addEventListener("input", onMathInput);
       el.addEventListener("keydown", onMathKeydown);
@@ -385,8 +377,9 @@ export default defineComponent({
       if (mathfieldEl == null) return;
       let astSource: string | null = null;
       try {
-        const parsed = JSON.parse(mathfieldEl.getValue("math-json")) as MathJson;
-        const ast = mathJsonToAst(parsed);
+        // LaTeX is the widget's wire format (no MathJSON output exists for
+        // editable fields); parseLatexSubset returns null for fragments.
+        const ast = parseLatexSubset(mathfieldEl.getValue("latex"));
         if (ast != null) astSource = astToSourceText(ast);
       } catch {
         astSource = null;
