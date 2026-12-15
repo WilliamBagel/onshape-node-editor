@@ -23,6 +23,7 @@ import oauthsignin from "./oauthsignin";
 import refresh from "./refresh";
 import { HeaderMap, HttpRequest, HttpResponseInit } from "./httpTypes";
 import { corsHeadersFor, getMaxBodyBytes, HSTS_HEADER, isAllowedOrigin, SECURITY_HEADERS } from "./security";
+import { serveStaticApp } from "./staticApp";
 
 type Handler = (request: HttpRequest, context?: any) => Promise<HttpResponseInit>;
 
@@ -152,6 +153,17 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
     const pathname = new URL(req.url || "/", "http://localhost").pathname;
     const method = (req.method || "GET").toUpperCase();
     const origin = req.headers.origin;
+
+    // Public static app (the panel frontend) — served before the origin
+    // gate; see staticApp.ts. Returns null for non-static paths.
+    const staticResult = await serveStaticApp(pathname, method);
+    if (staticResult !== null) {
+      res.statusCode = staticResult.status;
+      res.setHeader("Content-Type", staticResult.contentType);
+      for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+      res.end(staticResult.body);
+      return;
+    }
 
     // #45: preflight from the allowed origin only.
     if (method === "OPTIONS") {
