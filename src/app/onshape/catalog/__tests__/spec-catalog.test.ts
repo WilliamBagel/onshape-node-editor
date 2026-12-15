@@ -71,7 +71,7 @@ describe('spec catalog (#7)', () => {
         // bnMergeByDistance/bnDistributePointsOnFaces grey-outs, +6,
         // 2026-12-15; Wave 4m evOffsetDetection synthetic, +1, 2026-12-15;
         // Wave 4n drawn curves (bnSkFitSpline/bnSkBezier), +2, 2026-12-15).
-        expect(defaultCatalog.entries.length).toBe(1275);
+        expect(defaultCatalog.entries.length).toBe(1276);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });

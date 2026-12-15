@@ -43,7 +43,7 @@ async function connect(
 }
 
 describe("bn* geometry catalog placement", () => {
-    it.each(["bnJoinGeometry", "bnDeleteGeometry", "bnScaleElements"])(
+    it.each(["bnJoinGeometry", "bnDeleteGeometry", "bnDeleteFaces", "bnScaleElements"])(
         "%s entry is nodeable and factory-creates a UtilityStatementNode",
         (name) => {
             const entry = defaultCatalog.entries.find((e) => e.name === name);
@@ -66,6 +66,22 @@ describe("bn* geometry catalog placement", () => {
         expect(join).toBeInstanceOf(UtilityStatementNode);
         expect((join as UtilityStatementNode).getFeatureScriptInfo({}).inlineHelpers ?? []).toHaveLength(0);
         expect((join as UtilityStatementNode).getFeaturescript({})).toContain("opBoolean(context, id,");
+
+        // bnDeleteFaces: helper translates healType -> capVoid/leaveOpen
+        // (opDeleteFace's definition has no healType key, deleteFace.fs).
+        const delFaces = createUtilityNode("bnDeleteFaces") as UtilityStatementNode;
+        delFaces.setLiteral("deleteFaces", "qNothing()");
+        delFaces.setLiteral("healType", "DeleteFaceType.CAP");
+        delFaces.setLiteral("includeFillet", "true");
+        const dfHelpers = delFaces.getFeatureScriptInfo({}).inlineHelpers ?? [];
+        expect(dfHelpers.map((h) => h.name)).toEqual(["bnDeleteFaces"]);
+        expect(dfHelpers[0].source).toContain('definition.healType == DeleteFaceType.CAP');
+        expect(dfHelpers[0].source).toContain('definition.healType == DeleteFaceType.VOID');
+        expect(dfHelpers[0].source).toContain("opDeleteFace(context, id, {");
+        expect(dfHelpers[0].source).toContain('"capVoid" : definition.capVoid');
+        expect(delFaces.getFeaturescript({})).toContain(
+            'bnDeleteFaces(context, id, { "deleteFaces" : qNothing(), "healType" : DeleteFaceType.CAP, "includeFillet" : true });',
+        );
     });
 });
 

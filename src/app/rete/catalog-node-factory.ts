@@ -144,6 +144,34 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
     },
     ports: UTILITY_BY_ID["bnDeleteGeometry"].inputs,
   },
+  bnDeleteFaces: {
+    def: {
+      utilityId: "bnDeleteFaces",
+      displayName: "bnDeleteFaces",
+      tooltip: "Blender Delete Faces. Generated helper bnDeleteFaces wrapping opDeleteFace (healType translated to capVoid/leaveOpen, deleteFace.fs).",
+      definition: [
+        { key: "deleteFaces", mapKey: "deleteFaces" },
+        { key: "healType", mapKey: "healType" },
+        { key: "includeFillet", mapKey: "includeFillet" },
+      ],
+      fsFunction: "bnDeleteFaces",
+      helper: {
+        name: "bnDeleteFaces",
+        source: `function bnDeleteFaces(context is Context, id is Id, definition is map) returns nothing
+{
+\tdefinition.capVoid = (definition.healType == DeleteFaceType.CAP);
+\tdefinition.leaveOpen = (definition.healType == DeleteFaceType.VOID);
+\topDeleteFace(context, id, {
+\t\t"deleteFaces" : definition.deleteFaces,
+\t\t"includeFillet" : definition.includeFillet,
+\t\t"capVoid" : definition.capVoid,
+\t\t"leaveOpen" : definition.leaveOpen
+\t});
+}`,
+      },
+    },
+    ports: UTILITY_BY_ID["bnDeleteFaces"].inputs,
+  },
   bnScaleElements: {
     def: {
       utilityId: "bnScaleElements",

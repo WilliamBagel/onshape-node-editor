@@ -423,6 +423,18 @@ const BN_GEOMETRY: UtilityOverride[] = [
         tooltip: "Blender Delete Geometry. Maps to FeatureScript opDeleteBodies(context, id, { entities }).",
     },
     {
+        utilityId: "bnDeleteFaces",
+        displayName: "bnDeleteFaces",
+        kind: "statement",
+        inputs: [
+            port("deleteFaces", "QueryList", "Faces to delete.", "qNothing()", "Query"),
+            port("healType", "Enum", "How to close the void.", "DeleteFaceType.HEAL", "DeleteFaceType"),
+            port("includeFillet", "Boolean", "Delete fillet faces too.", "true"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Delete Faces. Generated helper bnDeleteFaces wrapping opDeleteFace (healType translated to capVoid/leaveOpen, deleteFace.fs).",
+    },
+    {
         utilityId: "bnScaleElements",
         displayName: "bnScaleElements",
         kind: "statement",

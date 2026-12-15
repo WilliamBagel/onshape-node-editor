@@ -64,6 +64,8 @@ they duplicate an already-nodeable curated read):
   returns a `DistanceResult`, not a paired selection (see BLOCKED for pairing).
 - `bnDeleteFaces` → `opDeleteFace` with `DeleteFaceType` (deleteFace.fs:34) —
   statement over `deleteFaces` Query + `healType` Enum; composable, follow-up.
+  SHIPPED 2026-12-15: curated statement + generated helper translating
+  healType to capVoid/leaveOpen (opDeleteFace's definition has no healType).
 
 ## BLOCKED (needs a std shape we cannot emit — greyed out in palette)
 
