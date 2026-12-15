@@ -264,14 +264,14 @@ function onPanelKeydown(event: KeyboardEvent) {
 .palette { width: 460px; max-width: 92vw; max-height: min(80vh, 640px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius-card); box-shadow: var(--shadow-1); font-family: var(--font-sans); color: var(--ink); }
 .palette-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 8px; flex: none; }
 .palette-title { font-size: var(--font-size-heading); font-weight: var(--font-weight-title); line-height: var(--line-height-title); margin: 0; }
-.palette-keycap { font-family: var(--font-mono); font-size: var(--font-size-keycap); border: 1px solid var(--hairline); border-radius: var(--radius-keycap); padding: 1px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
+.palette-keycap { font-family: var(--font-mono); font-size: var(--font-size-keycap); border: 1px solid var(--hairline); border-radius: var(--radius-keycap); padding: 1px 4px; color: var(--ink-soft); }
 .palette-search { flex: none; width: calc(100% - 24px); margin: 0 12px 8px; padding: 6px 8px; font-size: var(--font-size-value); font-family: var(--font-sans); border: 1px solid var(--hairline); border-radius: var(--radius-control); background: var(--surface-sunken); color: var(--ink); box-sizing: border-box; }
 .palette-search:focus { outline: 2px solid var(--accent-steel); outline-offset: 1px; border-color: var(--accent-steel); }
 /* #73: the list owns the remaining height and scrolls inside the dialog
    (flex + min-height: 0), so long catalogs stay reachable. The scrollbar
    is a thin, always-visible classic scrollbar (overlay scrollbars render
    at width 0 and read as "no scrollbar"). */
-.palette-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 8px; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
+.palette-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 12px; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent 100%); }
 .palette-list::-webkit-scrollbar { width: 8px; }
 .palette-list::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 4px; }
 .palette-list::-webkit-scrollbar-track { background: transparent; }
@@ -297,10 +297,10 @@ function onPanelKeydown(event: KeyboardEvent) {
    so every row must say what kind of node it is; the kind meta stays at the
    far right where it has always been. 11px is the meta tier, --ink-soft on
    white ≈ 6.5:1. */
-.palette-item-type { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; text-transform: capitalize; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
+.palette-item-type { flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; text-transform: capitalize; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
 /* Category dot: the node-type colour as a small filled circle beside the
    label. Purely additive — the label keeps --ink-soft on white (~6.5:1). */
 .palette-item-type-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
-.palette-item-meta { flex: 0 0 auto; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
+.palette-item-meta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-meta); color: var(--ink-soft); }
 .palette-empty { font-size: var(--font-size-label); padding: 8px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
 </style>
