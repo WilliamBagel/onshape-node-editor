@@ -409,8 +409,17 @@ try {
         openRow ? `chevron=${Math.round(openRow.chevronY)} firstLeaf=${Math.round(openRow.subitems[0]?.top ?? 0)}` : 'no row');
     await page.screenshot({ path: `${OUT}04-category-open.png` });
     const beforeLeaf = await editorState(page);
-    await page.keyboard.press('ArrowDown');
-    await sleep(150);
+    // Park the mouse off-menu first: hovering a row activates it, and the
+    // expanded category shifts rows under a stationary cursor, which would
+    // hijack the keyboard active row (seen when Wave 1 categories landed).
+    await page.mouse.move(8, 8);
+    await sleep(120);
+    for (let i = 0; i < 6; i += 1) {
+        const activeNow = (await readMenu(page))?.active ?? '';
+        if (activeNow.startsWith('cm-node:')) break;
+        await page.keyboard.press('ArrowDown');
+        await sleep(120);
+    }
     await page.keyboard.press('Enter');
     await sleep(900);
     const afterLeaf = await editorState(page);
