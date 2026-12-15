@@ -12,6 +12,7 @@ import { CustomFeatureNode } from "../nodes/customfeaturenode";
 import { DefineFeatureNode } from "../nodes/definefeaturenode";
 import { OutputFeatureNode } from "../nodes/outputfeaturenode";
 import { GroupInputNode, GroupOutputNode } from "../nodes/groupboundarynode";
+import { AutoInputNode } from "../nodes/autoinputnode";
 import { createGroupDefinition } from "../groups/groupmodel";
 import { OnshapeNode } from "../nodes/onshapenode";
 import type { Schemes } from "../types";
@@ -50,6 +51,13 @@ describe("sanitizeGraphNodes", () => {
         const report = sanitizeGraphNodes(nodes, { inGroupEdit: false });
         expect(report.pruned).toEqual([]);
         expect(report.kept).toHaveLength(4);
+    });
+
+    it("keeps an unbound Auto Input (palette-placed, wire pending)", () => {
+        const auto = new AutoInputNode();
+        const report = sanitizeGraphNodes([defineNode(), auto, new OutputFeatureNode()], { inGroupEdit: false });
+        expect(report.pruned).toEqual([]);
+        expect(report.kept).toContain(auto);
     });
 
     it("prunes orphaned boundary cards outside group editing", () => {

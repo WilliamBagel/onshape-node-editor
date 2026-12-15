@@ -109,6 +109,10 @@ export class AutoInputNode extends OnshapeNode {
 
     public static fromJSON(data: SerializedAutoInputNode): AutoInputNode {
         const node = new AutoInputNode();
+        // Preserve the serialized id: connections and nodeOrder reference
+        // it, and the constructor mints a fresh one (live-verified bug:
+        // every load regenerated the id, dropping its wires).
+        node.id = data.id;
         if (data.boundParamKey != null) {
             node.bind(data.boundParamKey, parseValueType(data.valueTypeName ?? "unknown"));
         }
