@@ -1006,12 +1006,13 @@ describe('parseFeatureScriptProblems', () => {
  * Graph → insertion description
  * ------------------------------------------------------------ */
 
-function defineNode(name: string, preconditions: Array<{ name: string; btType: string }>): DefineFeatureNode {
+function defineNode(name: string, preconditions: Array<{ name: string; btType: string; defaultValue?: string }>): DefineFeatureNode {
     return new DefineFeatureNode({
         annotation: { type: 'Feature Type Name', value: name },
         preconditions: preconditions.map((precondition) => ({
             annotation: { type: 'Property Function Name', value: precondition.name },
             btType: precondition.btType,
+            ...(precondition.defaultValue !== undefined ? { defaultValue: precondition.defaultValue } : {}),
         })),
     });
 }
@@ -1040,6 +1041,23 @@ describe('describeGeneratedFeature', () => {
                 size: { type: 'ValueWithUnits', value: { value: 0, units: 'millimeter' } },
             },
         });
+    });
+
+    it('honors declared precondition defaultValues over neutral defaults (live 2026-12-15)', () => {
+        const node = defineNode('Table', [
+            { name: 'width', btType: 'BTParameterSpecQuantity-173', defaultValue: '1200 * millimeter' },
+            { name: 'enabled', btType: 'BTParameterSpecBoolean-170', defaultValue: 'true' },
+            { name: 'size', btType: 'BTParameterSpecQuantity-173' },
+        ]);
+
+        const description = describeGeneratedFeature([node as unknown as OnshapeNode]);
+
+        expect(description.ok).toBe(true);
+        if (description.ok !== true) throw new Error('expected ok');
+        expect(description.parameters.width).toEqual({ type: 'ValueWithUnits', value: { value: 1200, units: 'millimeter' } });
+        expect(description.parameters.enabled).toEqual({ type: 'Boolean', value: true });
+        // No declared default: neutral fallback unchanged.
+        expect(description.parameters.size).toEqual({ type: 'ValueWithUnits', value: { value: 0, units: 'millimeter' } });
     });
 
     it('refuses a graph without a Define Feature node', () => {

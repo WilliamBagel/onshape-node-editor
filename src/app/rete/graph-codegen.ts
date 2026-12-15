@@ -15,6 +15,8 @@ import { TopLevelVariableDefintion, VariablePointer } from "./nodes/onshapenode"
 import { assembleFeatureScriptInfo, PipelineNodeInfo } from "./pipelineinfo";
 import { DefineFeatureNode } from "./nodes/definefeaturenode";
 import { camelize } from "../utils/stringutils";
+import { QuantityUtil } from "../onshape-types-utils/quantityutil";
+import { UnitUtil } from "../onshape-types-utils/unitutil";
 import {
     ParameterValues,
     defaultParameterValue,
@@ -840,6 +842,48 @@ export async function generateDebugEvaluation(
 }
 
 /**
+ * The insert value for a parameter whose precondition declares a
+ * `defaultValue`, parsed into the typed parameter shape; undefined when
+ * the declared default is absent or unparseable for the type (the caller
+ * then falls back to the type's neutral default). Quantities arrive as
+ * FeatureScript literals (`"800 * millimeter"`); booleans as the literal
+ * `true`/`false` or a boolean-typed value; strings verbatim minus one
+ * pair of surrounding quotes.
+ */
+function valueFromPreconditionDefault(
+    parameterType: string,
+    defaultValue: string | boolean | undefined,
+): ReturnType<typeof defaultParameterValue> {
+    if (defaultValue === undefined) return undefined;
+    switch (parameterType) {
+        case 'ValueWithUnits': {
+            if (typeof defaultValue !== 'string') return undefined;
+            const quantity = QuantityUtil.getValue(defaultValue);
+            if (quantity == null) return undefined;
+            return {
+                type: 'ValueWithUnits',
+                value: { value: quantity.value, units: UnitUtil.normalize(quantity.units ?? 'millimeter') },
+            } as ReturnType<typeof defaultParameterValue>;
+        }
+        case 'Boolean': {
+            if (typeof defaultValue === 'boolean') return { type: 'Boolean', value: defaultValue } as ReturnType<typeof defaultParameterValue>;
+            const text = defaultValue.trim();
+            if (text === 'true') return { type: 'Boolean', value: true } as ReturnType<typeof defaultParameterValue>;
+            if (text === 'false') return { type: 'Boolean', value: false } as ReturnType<typeof defaultParameterValue>;
+            return undefined;
+        }
+        case 'String': {
+            if (typeof defaultValue !== 'string') return undefined;
+            const text = defaultValue.trim();
+            const unquoted = text.length >= 2 && text.startsWith('"') && text.endsWith('"') ? text.slice(1, -1) : text;
+            return { type: 'String', value: unquoted } as ReturnType<typeof defaultParameterValue>;
+        }
+        default:
+            return undefined;
+    }
+}
+
+/**
  * What "Run" has to know about the generated feature in order to insert it into
  * a Part Studio: the FeatureScript identifier (`featureType`), a display name,
  * and a value for every parameter the `defineFeature` declares.
@@ -853,8 +897,12 @@ export type GeneratedFeatureDescription =
  *
  * The generated Feature Studio declares exactly one feature — the
  * `define-feature` node's — and its parameters are that node's `precondition`
- * entries (`definition.<id> is <type>`). There is no per-parameter editor in the
- * graph yet, so each value is the type's neutral default (see
+ * entries (`definition.<id> is <type>`). A parameter's declared precondition
+ * `defaultValue` (e.g. `"800 * millimeter"`) is honored when present —
+ * inserting the type-neutral 0 instead makes load-bearing parameters
+ * degenerate (a 0mm-wide box) and the kernel rejects the feature
+ * (live-proven 2026-12-15 with the table fixture). Parameters without a
+ * declared default fall back to the type's neutral default (see
  * `defaultParameterValue`): the instance is inserted and then edited in Onshape.
  * A parameter whose spec has no mapping or no default is *not* guessed at; the
  * whole insert is refused naming that parameter, which is the same rule the
@@ -905,7 +953,9 @@ export function describeGeneratedFeature(nodes: readonly OnshapeNode[]): Generat
             };
         }
 
-        const value = defaultParameterValue(parameterType);
+        const value =
+            valueFromPreconditionDefault(parameterType, precondition.defaultValue) ??
+            defaultParameterValue(parameterType);
         if (value === undefined) {
             return {
                 ok: false,
