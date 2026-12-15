@@ -737,8 +737,11 @@ describe('mergeFeatureStudioSources', () => {
 
         expect(merged).not.toBeNull();
         const m = merged as string;
-        // Exactly one version statement, ahead of every declaration.
+        // Exactly one version statement, and it must be the FIRST
+        // statement (before imports — a later position reads as module
+        // version 0 in the FS parser, live 2026-12-15).
         expect(m.split('FeatureScript 2960;').length - 1).toBe(1);
+        expect(m.indexOf('FeatureScript 2960;')).toBeLessThan(m.indexOf('import(path'));
         expect(m.indexOf('FeatureScript 2960;')).toBeLessThan(m.indexOf('function bnHelper'));
         expect(m.indexOf('FeatureScript 2960;')).toBeLessThan(m.indexOf('export const golfball'));
         // Helpers (bare `function`) classified as functions: emitted
