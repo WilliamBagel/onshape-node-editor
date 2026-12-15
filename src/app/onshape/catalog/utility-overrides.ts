@@ -433,6 +433,45 @@ const BN_GEOMETRY: UtilityOverride[] = [
         outputs: bnContextOut,
         tooltip: "Blender Scale Elements (uniform, about origin). Generated helper bnScaleElements wrapping opTransform+scaleUniformly.",
     },
+    // Blender-parity wave (2026-12-15): Transform/Rotate/Translate Elements.
+    // All three compose over std opTransform (definition key "bodies", see
+    // feature.fs transformResultIfNecessary) with transforms built from
+    // transform.fs transform(linear,translation):53 / transform(translation)
+    // :66 and vector.fs rotationMatrix3d(axis, angle):395.
+    {
+        utilityId: "bnTransformElements",
+        displayName: "bnTransformElements",
+        kind: "statement",
+        inputs: [
+            port("entities", "QueryList", "Elements to transform.", "qNothing()", "Query"),
+            port("transform", "Transform", "Transform to apply.", "identityTransform()"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Transform Geometry (uniform transform). Generated helper bnTransformElements wrapping opTransform with a Transform input.",
+    },
+    {
+        utilityId: "bnRotateElements",
+        displayName: "bnRotateElements",
+        kind: "statement",
+        inputs: [
+            port("entities", "QueryList", "Elements to rotate.", "qNothing()", "Query"),
+            port("axis", "Vector", "Rotation axis.", "vector(0 * millimeter, 0 * millimeter, 1 * millimeter)"),
+            port("angle", "ValueWithUnits", "Rotation angle.", "90 * degree"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Rotate Elements/Instances (uniform rotation about origin). Generated helper bnRotateElements wrapping opTransform+rotationMatrix3d.",
+    },
+    {
+        utilityId: "bnTranslateElements",
+        displayName: "bnTranslateElements",
+        kind: "statement",
+        inputs: [
+            port("entities", "QueryList", "Elements to translate.", "qNothing()", "Query"),
+            port("translation", "Vector", "Translation vector.", "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"),
+        ],
+        outputs: bnContextOut,
+        tooltip: "Blender Translate Elements/Instances (uniform translation). Generated helper bnTranslateElements wrapping opTransform+transform(translation).",
+    },
     {
         utilityId: "bnNewSketch",
         displayName: "bnNewSketch",
@@ -827,6 +866,38 @@ const BN_BLOCKED: Array<{ name: string; category: string; reason: string }> = [
         category: "Sketch",
         reason: "Deferred: sketch constraint helpers beyond bnSkSolve are Wave 4.",
     },
+    // Parity wave (2026-12-15): candidates verified against std sources
+    // and found not composable; greyed out instead of silently absent.
+    {
+        name: "bnConvexHull",
+        category: "Modeling",
+        reason: "Deferred: no std convex-hull/Delaunay operation exists (primitives.fs/sketch.fs grepped 2026-12-15; only evEdgeConvexity classification). Not composable from op calls.",
+    },
+    {
+        name: "bnSortElements",
+        category: "Modeling",
+        reason: "Deferred: std has no Query-ordering constructor — evaluateQuery (query.fs:2191) returns transient entities but no q* rebuilds a sorted Query, so sort-by-measure cannot be expressed as a Query port.",
+    },
+    {
+        name: "bnShuffleElements",
+        category: "Modeling",
+        reason: "Deferred: no std Query-ordering constructor (see bnSortElements); FeatureScript has no seeded shuffle for Queries.",
+    },
+    {
+        name: "bnPointsToVertices",
+        category: "Modeling",
+        reason: "Deferred: no std Query-from-point constructor (query.fs has no qVertex-from-position; evVertexPoint evaluate.fs:1313 only reads existing vertices). Use bnSkPoint + bnSketchPoints for sketch points.",
+    },
+    {
+        name: "bnMergeByDistance",
+        category: "Modeling",
+        reason: "Deferred: no std merge/weld-vertices operation exists (kernel merges on boolean/extrude only); not composable from op calls.",
+    },
+    {
+        name: "bnDistributePointsOnFaces",
+        category: "Modeling",
+        reason: "Deferred: no std face-sampling/distribution operation exists; evFaceTangentPlanes evaluates given parameters but cannot generate a point distribution.",
+    },
 ];
 
 /** Disabled palette entries for the deferred bn features above. */
@@ -865,11 +936,55 @@ export function bnGeometryEntries(): CatalogEntry[] {
     }));
 }
 
+/** Blender Bound Box (2026-12-15): value wrapper over std evBox3d
+ *  (evaluate.fs:195, arg {"topology": Query} -> Box3d built from
+ *  minCorner/maxCorner at evaluate.fs:204). */
+export const BN_BOUND_BOX: UtilityOverride[] = [
+    {
+        utilityId: "bnBoundBox",
+        displayName: "bnBoundBox",
+        kind: "value",
+        inputs: [
+            port("context", "Context", "Feature context (wire a context output)."),
+            port("topology", "Query", "Topology to bound."),
+        ],
+        outputs: [port("return", "Box3d", "Bounding box of the topology.")],
+        template: "bnBoundBox({context}, {topology})",
+        helper: {
+            name: "bnBoundBox",
+            source: `function bnBoundBox(context is Context, topology is Query) returns Box3d
+{
+\treturn evBox3d(context, {"topology" : topology});
+}`,
+        },
+        tooltip: "Blender Bound Box. Generated helper bnBoundBox wrapping evBox3d(context, { topology }) (Modeling/evaluate).",
+    },
+];
+
+/** Synthetic palette entries for the bn bound-box value helper. */
+export function bnBoundBoxEntries(): CatalogEntry[] {
+    return BN_BOUND_BOX.map((s) => ({
+        key: `${s.utilityId}::bn`,
+        name: s.utilityId,
+        category: "Modeling",
+        file: s.utilityId,
+        descriptor: "bn",
+        signature: s.template ?? s.utilityId,
+        description: s.tooltip,
+        kind: "value" as const,
+        nodeable: true,
+        utilityId: s.utilityId,
+        inputs: s.inputs,
+        outputs: s.outputs,
+    }));
+}
+
 export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
     ...BN_SCALAR_OVERRIDES,
     ...BN_VECTOR_OVERRIDES,
     ...Object.fromEntries(BN_GEOMETRY.map((s) => [`${s.utilityId}::bn`, s])),
     ...Object.fromEntries(BN_SKETCH.map((s) => [`${s.utilityId}::bn`, s])),
+    ...Object.fromEntries(BN_BOUND_BOX.map((s) => [`${s.utilityId}::bn`, s])),
     'vector::': {
         utilityId: 'vector',
         displayName: 'vector',
