@@ -576,6 +576,24 @@ export async function generateFeatureStudioSource(
                 inputProducers[key] = expr;
                 continue;
             }
+            // Statement-group instance id outputs: the member operation's
+            // real id is <instance namespace> + "n_<memberId>" (the call
+            // site passes the namespaced id into the group function).
+            // groupOutputIdentifier's bare "id" pass-through would target
+            // the feature root id (qCreatedBy finds nothing) — live-proven
+            // 2026-12-15, cabinetgrp boolean tools/targets resolved empty.
+            if (idProducerNode instanceof GroupNode && !groupUsesExpressionPath(idProducerNode.getDefinition())) {
+                const socket = idProducerNode.getDefinition().outputs.find((entry) => entry.id === variablePointer.name);
+                if (socket?.socketKey === "id" && socket.nodeId != null) {
+                    const idPointer = nodeDataMap[variablePointer.id]?.["id"]?.[0];
+                    const parent = idPointer != null ? genericProducerExpr(idPointer) : rootIdExpr();
+                    const instanceExpr = `${parent} + "${idComponentFor(variablePointer.id)}"`;
+                    const expr = `${instanceExpr} + "${idComponentFor(socket.nodeId)}"`;
+                    variableMapping[key] = autoIds ? expr : "id";
+                    inputProducers[key] = variableMapping[key];
+                    continue;
+                }
+            }
             // ParameterArray params take arrays of member MAPS
             // ({"sheetProfileEntities": q, ...}), never bare element
             // arrays: an ArrayLiteralNode wired into one must be
@@ -735,6 +753,18 @@ export async function generateFeatureStudioSource(
         const selfNode = editor.getNode(nodeId);
         if (autoIds && selfNode != null && isOperationNode(selfNode)) {
             const expr = operationIdExpr(nodeId);
+            variableMapping["id"] = expr;
+            inputProducers["id"] = expr;
+        }
+        // Statement-style group instances: namespace the id parameter per
+        // instance (parent expr + this instance's component) so member
+        // operations inside the group function get unique ids across
+        // placements — bare `id` collided across instances (live-proven
+        // 2026-12-15, cabinetgrp: 6 Panel instances, identical extrude ids).
+        if (autoIds && selfNode instanceof GroupNode && !groupUsesExpressionPath(selfNode.getDefinition())) {
+            const idPointer = nodeDataMap[nodeId]?.["id"]?.[0];
+            const parent = idPointer != null ? genericProducerExpr(idPointer) : rootIdExpr();
+            const expr = `${parent} + "${idComponentFor(nodeId)}"`;
             variableMapping["id"] = expr;
             inputProducers["id"] = expr;
         }

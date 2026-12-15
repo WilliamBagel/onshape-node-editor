@@ -46,6 +46,8 @@ import {
 import { TOP_LEVEL_VARIABLE_DEPENDENCIES } from "../pipelineinfo";
 import { GroupNode } from "../nodes/groupinstancenode";
 import { OnshapeNode } from "../nodes/onshapenode";
+import { CustomFeatureNode } from "../nodes/customfeaturenode";
+import { UtilityStatementNode, captureVariableFor } from "../nodes/utilitystatementnode";
 import {
     defaultGroupFunctionName,
     escapeFsString,
@@ -309,6 +311,19 @@ function generateFunctionBody(
     // Phase A: value expressions. inputProducers carries member ids for
     // internal feeds; parameter and literal feeds are external
     // identifiers, substituted verbatim by the expression planner.
+    // Statement producers mirror top-level graph-codegen: a capture
+    // statement's capture output resolves to its deterministic variable,
+    // and an operation member's `id` output resolves to the synthesized
+    // `id + "n_<memberId>"` expression (never the planner's raw-id
+    // fallback, which emitted bare member ids inside group bodies —
+    // live-proven 2026-12-15, cabinetgrp: bnSkRectangle(0000000000002444, ...)
+    // and bnSketchRegion(v1, 0000000000002444)).
+    const idComponent = (nodeId: string): string => {
+        const cleaned = nodeId.replace(/[^A-Za-z0-9_+\-/]/g, "");
+        return `n_${cleaned === "" ? "node" : cleaned}`;
+    };
+    const isStatementMember = (node: OnshapeNode | undefined): boolean =>
+        node instanceof UtilityStatementNode || node instanceof CustomFeatureNode;
     const valueExpressions: ValueExpression[] = [];
     const expressionsByMember = new Map<string, ValueExpression>();
     for (const member of ordered) {
@@ -320,7 +335,18 @@ function generateFunctionBody(
         for (const inputKey of Object.keys(member.inputs)) {
             const feed = feedOf(member, inputKey);
             if (feed.kind === "member") {
-                inputProducers[inputKey] = feed.memberId;
+                const producer = byId.get(feed.memberId);
+                if (producer instanceof UtilityStatementNode && producer.captureOutputKey() === feed.outputKey) {
+                    const cap = captureVariableFor(producer.id);
+                    variableMapping[inputKey] = cap;
+                    inputProducers[inputKey] = cap;
+                } else if (feed.outputKey === "id" && isStatementMember(producer)) {
+                    const expr = `id + "${idComponent(feed.memberId)}"`;
+                    variableMapping[inputKey] = expr;
+                    inputProducers[inputKey] = expr;
+                } else {
+                    inputProducers[inputKey] = feed.memberId;
+                }
             } else if (feed.kind === "param") {
                 variableMapping[inputKey] = feed.name;
             }
@@ -409,16 +435,33 @@ function generateFunctionBody(
         if (binding != null) {
             return binding;
         }
+        // Statement members pass `context`/`id` through by name: their
+        // outputs mutate the function's own parameters in place. This
+        // must precede the barren check below — statement members are
+        // never in expressionsByMember, so checking barren first made
+        // chained statement members (sketch -> solve -> extrude)
+        // unusable inside a group (live-proven 2026-12-15, cabinetgrp).
+        // `context` passes by name; a statement member's `id` output is
+        // its synthesized component expression (mirrors top-level
+        // operationIdExpr), and a capture statement's capture output is
+        // its deterministic variable (mirrors graph-codegen).
+        if (outputKey === "context") {
+            return outputKey;
+        }
+        if (member instanceof UtilityStatementNode && member.captureOutputKey() === outputKey) {
+            return captureVariableFor(member.id);
+        }
+        if (outputKey === "id" && isStatementMember(member)) {
+            return `id + "${idComponent(member.id)}"`;
+        }
+        if (outputKey === "id") {
+            return outputKey;
+        }
         if (barrenValueMembers.has(member.id)) {
             throw new Error(
                 `Group "${definition.id}" member "${member.id}" (${member.type}) produced no value expression; ` +
                     `its output "${outputKey}" cannot be used inside the group function.`,
             );
-        }
-        // Statement members pass `context`/`id` through by name: their
-        // outputs mutate the function's own parameters in place.
-        if (outputKey === "context" || outputKey === "id") {
-            return outputKey;
         }
         throw new Error(
             `Group "${definition.id}" boundary output references "${member.id}.${outputKey}", ` +
@@ -444,6 +487,13 @@ function generateFunctionBody(
             } else if (feed.kind === "param") {
                 variableMapping[inputKey] = feed.name;
             }
+        }
+        // A statement member's own id argument is its synthesized
+        // component expression (mirrors top-level autoIds), never the
+        // bare function `id` parameter — bare ids collide across
+        // instances of the same group (live-proven 2026-12-15).
+        if (isStatementMember(member)) {
+            variableMapping["id"] = `id + "${idComponent(member.id)}"`;
         }
         statements.push({
             nodeId: member.id,

@@ -89,6 +89,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "cabinetgrp-graph (cabinet carcass via Panel group-function: 6 instances -> UNION)",
+        fixture: "qa/fixtures/cabinetgrp-graph.json",
+        nodes: 39,
+        connections: 71,
+        fragments: [
+            "function groupPanel(",
+            "groupPanel(context,",
+            "BooleanOperationType.UNION",
+            "definition.width",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,
