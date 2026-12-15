@@ -529,6 +529,12 @@ export class DefineFeatureNode extends OnshapeNode {
         // internal (identity is the Feature Type Name annotation).
         const baseName = toFsIdentifier(camelize(this.getTitle()), 'myFeature');
         const reservedStdNames = new Set(cachedFeatureTypes().map((ft) => toFsIdentifier(camelize(ft), ft)));
+        // table.fs exports a utility `table()` (not a feature type, so it
+        // is absent from cachedFeatureTypes): a feature titled "Table"
+        // emitted `export const table`, shadowing std table() and failing
+        // FS compilation — every insert into the studio then 409s
+        // "feature list becoming invalid" (live-proven 2026-12-15).
+        reservedStdNames.add('table');
         const constName = reservedStdNames.has(baseName) ? `${baseName}Feature` : baseName;
 
         return [

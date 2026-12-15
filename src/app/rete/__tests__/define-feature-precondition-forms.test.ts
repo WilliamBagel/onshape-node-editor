@@ -46,6 +46,18 @@ describe("DefineFeatureNode parameter output sockets are typed", () => {
 });
 
 describe("DefineFeatureNode precondition compliance forms", () => {
+  it("suffixes a feature titled Table (std table() collision, live 2026-12-15)", () => {
+    const n = new DefineFeatureNode({
+      annotation: { type: "Feature Type Name", value: "Table" },
+      preconditions: [],
+    });
+    const fs = n.getFeaturescript({});
+    expect(fs).toContain("export const tableFeature = defineFeature");
+    expect(fs).not.toContain("export const table = defineFeature");
+    // Identity stays the annotation, not the const name.
+    expect(fs).toContain('"Feature Type Name" : "Table"');
+  });
+
   it("emits the std Name label and migrates legacy Property Function Name", () => {
     const fs = node([
       { annotation: { type: "Property Function Name", value: "entities" }, btType: "BTParameterSpecQuery-174" },

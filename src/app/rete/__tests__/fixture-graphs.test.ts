@@ -109,6 +109,13 @@ const CASES: Array<{
         connections: 21,
         fragments: ["loft(context,", "bnSkCircle("],
     },
+    {
+        name: "table-graph (parametric table: 4 legs + top slab -> UNION; const name tableFeature)",
+        fixture: "qa/fixtures/table-graph.json",
+        nodes: 53,
+        connections: 90,
+        fragments: ["BooleanOperationType.UNION", "export const tableFeature", '"Feature Type Name" : "Table"'],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
