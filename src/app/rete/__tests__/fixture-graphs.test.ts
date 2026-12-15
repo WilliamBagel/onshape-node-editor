@@ -136,6 +136,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "bndelface-graph (cube -> bnDeleteFaces(qNthElement(faces,0), CAP))",
+        fixture: "qa/fixtures/bndelface-graph.json",
+        nodes: 6,
+        connections: 8,
+        fragments: [
+            "export const delFaceTest",
+            "bnDeleteFaces(context,",
+            "DeleteFaceType.CAP",
+            "opDeleteFace(context, id, {",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,

@@ -184,7 +184,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
       fsFunction: "bnDeleteFaces",
       helper: {
         name: "bnDeleteFaces",
-        source: `function bnDeleteFaces(context is Context, id is Id, definition is map) returns nothing
+        source: `function bnDeleteFaces(context is Context, id is Id, definition is map)
 {
 \tdefinition.capVoid = (definition.healType == DeleteFaceType.CAP);
 \tdefinition.leaveOpen = (definition.healType == DeleteFaceType.VOID);
@@ -211,7 +211,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
       fsFunction: "bnScaleElements",
       helper: {
         name: "bnScaleElements",
-        source: `function bnScaleElements(context is Context, id is Id, definition is map) returns nothing
+        source: `function bnScaleElements(context is Context, id is Id, definition is map)
 {
 \topTransform(context, id, { "bodies" : definition.entities, "transform" : scaleUniformly(definition.scale) });
 }`,
@@ -231,7 +231,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
       fsFunction: "bnTransformElements",
       helper: {
         name: "bnTransformElements",
-        source: `function bnTransformElements(context is Context, id is Id, definition is map) returns nothing
+        source: `function bnTransformElements(context is Context, id is Id, definition is map)
 {
 \topTransform(context, id, { "bodies" : definition.entities, "transform" : definition.transform });
 }`,
@@ -252,7 +252,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
       fsFunction: "bnRotateElements",
       helper: {
         name: "bnRotateElements",
-        source: `function bnRotateElements(context is Context, id is Id, definition is map) returns nothing
+        source: `function bnRotateElements(context is Context, id is Id, definition is map)
 {
 \topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(definition.axis, definition.angle), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
 }`,
@@ -272,7 +272,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
       fsFunction: "bnTranslateElements",
       helper: {
         name: "bnTranslateElements",
-        source: `function bnTranslateElements(context is Context, id is Id, definition is map) returns nothing
+        source: `function bnTranslateElements(context is Context, id is Id, definition is map)
 {
 \topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(definition.translation) });
 }`,
