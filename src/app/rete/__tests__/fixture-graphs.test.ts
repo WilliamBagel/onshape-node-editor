@@ -63,6 +63,19 @@ const CASES: Array<{
         connections: 7,
         fragments: ["definition.mode is EntityType"],
     },
+    {
+        name: "cabinet-graph (parametric carcass: 6 sketch-extrude panels -> boolean UNION)",
+        fixture: "qa/fixtures/cabinet-graph.json",
+        nodes: 64,
+        connections: 113,
+        fragments: [
+            "BooleanOperationType.UNION",
+            "definition.width",
+            "definition.thickness",
+            "extrude(context,",
+            "bnSkRectangle(",
+        ],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
