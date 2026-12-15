@@ -596,7 +596,17 @@ export async function generateFeatureStudioSource(
                         const rawParam = (featureSpec?.parameters ?? []).find((pp) => pp.parameterId === key);
                         const memberSpecs = rawParam ? getArrayMemberSpecs(rawParam as never) : [];
                         if (memberSpecs.length > 0) {
-                            const drivenMember = memberSpecs.find((m) => String((m as { btType?: string }).btType ?? "").includes("Query")) ?? memberSpecs[0];
+                            // Wave 2 (nodelib P0-5): the driven member is the
+                            // one the spec's itemLabelTemplate names
+                            // (#sheetProfileEntities) — that is the member a
+                            // wired element stands for. Fall back to the
+                            // first Query member, then the first member.
+                            const memberIds = memberSpecs.map((m) => String((m as { parameterId?: string }).parameterId ?? ""));
+                            const templateRefs = [...String((rawParam as { itemLabelTemplate?: string }).itemLabelTemplate ?? "").matchAll(/#([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+                            const templated = templateRefs.map((id) => memberSpecs[memberIds.indexOf(id)]).find((m) => m != null);
+                            const drivenMember = templated
+                                ?? memberSpecs.find((m) => String((m as { btType?: string }).btType ?? "").includes("Query"))
+                                ?? memberSpecs[0];
                             const elementPtrs = Object.entries(nodeDataMap[variablePointer.id] ?? {})
                                 .filter(([ek]) => /^e\d+$/.test(ek))
                                 .sort(([a], [b]) => Number(a.slice(1)) - Number(b.slice(1)))
@@ -611,9 +621,18 @@ export async function generateFeatureStudioSource(
                                     if (member === drivenMember) {
                                         return `"${memberId}": ${elemExpr}`;
                                     }
+                                    // Non-driven Query members are inert:
+                                    // spec example queries must not leak in.
+                                    if (String((member as { btType?: string }).btType ?? "").includes("Query")) {
+                                        return `"${memberId}": qNothing()`;
+                                    }
+                                    // Wave 2: feed the CONVERTED spec default
+                                    // (converted.value), not the raw BTM
+                                    // defaultValue object — converters expect
+                                    // converted shapes (Enum used to emit
+                                    // `EnumType.[object Object]`).
                                     const converted = getSpecFromFeatureSpec(member as never);
-                                    const def = (member as { defaultValue?: unknown }).defaultValue;
-                                    return `"${memberId}": ${arrayMemberValueToFeaturescript(converted, def)}`;
+                                    return `"${memberId}": ${arrayMemberValueToFeaturescript(converted, (converted as { value?: unknown }).value)}`;
                                 });
                                 return `{${entries.join(", ")}}`;
                             });

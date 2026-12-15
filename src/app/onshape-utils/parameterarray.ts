@@ -169,7 +169,9 @@ export function arrayMemberValueToFeaturescript(element: OnshapeType<any>, value
         }
         case "Enum": {
             const enumSpec = element as EnumType;
-            return `${enumSpec.enumName}.${String(value)}`;
+            // Wave 2: a missing member value must not emit `Enum.undefined`.
+            const member = value == null || value === "" ? (enumSpec.options?.[0] ?? value) : value;
+            return `${enumSpec.enumName}.${String(member)}`;
         }
         case "Boolean":
             return value ? "true" : "false";

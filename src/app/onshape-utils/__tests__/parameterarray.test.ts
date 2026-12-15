@@ -3,6 +3,7 @@ import { btTypeToFeaturescriptType, getSpecFromFeatureSpec } from "../bttypetool
 import {
     addArrayItem,
     arrayItemLabel,
+    arrayMemberValueToFeaturescript,
     arrayValueToFeaturescript,
     arrayValueToFeaturescriptWithSpecs,
     canAddArrayItem,
@@ -222,5 +223,14 @@ describe("getArrayMemberSpecs", () => {
     it("reads the parameters array and tolerates a missing spec", () => {
         expect(getArrayMemberSpecs(arraySpec([quantityMember]))).toHaveLength(1);
         expect(getArrayMemberSpecs(undefined)).toEqual([]);
+    });
+});
+
+describe("arrayMemberValueToFeaturescript Enum guard (Wave 2)", () => {
+    it("emits the first option for a missing member value, never Enum.undefined", () => {
+        const element = { type: "Enum", enumName: "EntityType", options: ["FACE", "EDGE"] } as never;
+        expect(arrayMemberValueToFeaturescript(element, undefined)).toBe("EntityType.FACE");
+        expect(arrayMemberValueToFeaturescript(element, null)).toBe("EntityType.FACE");
+        expect(arrayMemberValueToFeaturescript(element, "EDGE")).toBe("EntityType.EDGE");
     });
 });
