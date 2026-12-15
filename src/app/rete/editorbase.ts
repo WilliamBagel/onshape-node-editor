@@ -1225,6 +1225,14 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         for (const connection of graph.connections) {
             await editor.addConnection(connection);
         }
+        // The dataflow engine caches each node's output by id, and that
+        // cache survives this wholesale node swap. Saved graphs reuse
+        // sequential ids across documents (every fixture's plane/CustomFeature
+        // can be id "1919…"), so the previous graph's cached output for a
+        // colliding id was served for the new node — spring's plane()
+        // "returned" a dice CustomFeature's {context, id} and its Build
+        // failed validation (live 2026-12-15; fresh panel worked).
+        engine.reset();
         await nodeOrder.setOrder(graph.nodeOrder);
         // Serialized sizes are model sizes and can be stale against the
         // rendered views; sync them and let the scopes plugin re-fit
