@@ -1548,6 +1548,65 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evFacePeriodicity({context}, {"face" : {face}, "trimmed" : {trimmed}})',
         tooltip: 'Maps to FeatureScript evFacePeriodicity(context, arg) (Modeling/evaluate).',
     },
+    // Wave 4j: collision/deviation/mesh ev* reads (evaluate.fs shapes).
+    // evTolerances/evMaxTolerance stay hidden: their precondition blocks
+    // interleave in the source and ownership is unverified.
+    'evCollision::': {
+        utilityId: 'evCollision',
+        displayName: 'evCollision',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('targets', 'Query', 'Target entities.'),
+            port('tools', 'Query', 'Tool entities.'),
+            port('passOwners', 'Boolean', 'Pass owner bodies (default false).', 'false'),
+        ],
+        outputs: [port('return', 'array', 'Collisions found.')],
+        template: 'evCollision({context}, {"targets" : {targets}, "tools" : {tools}, "passOwners" : {passOwners}})',
+        tooltip: 'Maps to FeatureScript evCollision(context, arg) (Modeling/evaluate).',
+    },
+    'evMaxPathDeviation::': {
+        utilityId: 'evMaxPathDeviation',
+        displayName: 'evMaxPathDeviation',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('side1', 'Query', 'First side (query form).'),
+            port('side2', 'Query', 'Second side (query form).'),
+            port('showDeviation', 'Boolean', 'Show the deviation (default false).', 'false'),
+        ],
+        outputs: [port('return', 'map', 'Maximum path deviation result.')],
+        template: 'evMaxPathDeviation({context}, {"side1" : {side1}, "side2" : {side2}, "showDeviation" : {showDeviation}})',
+        tooltip: 'Maps to FeatureScript evMaxPathDeviation(context, arg) (Modeling/evaluate).',
+    },
+    'evMeshPoints::': {
+        utilityId: 'evMeshPoints',
+        displayName: 'evMeshPoints',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('meshes', 'Query', 'Mesh faces and bodies to evaluate.'),
+        ],
+        outputs: [port('return', 'array', 'Mesh points.')],
+        template: 'evMeshPoints({context}, {"meshes" : {meshes}})',
+        tooltip: 'Maps to FeatureScript evMeshPoints(context, arg) (Modeling/evaluate).',
+    },
+    'evPointsDeviation::': {
+        utilityId: 'evPointsDeviation',
+        displayName: 'evPointsDeviation',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('points', 'array', 'Points to measure from (array of Vector).'),
+            port('topologies', 'Query', 'Topology to measure deviation to.'),
+            port('allDeviations', 'Boolean', 'Return every deviation (default false).', 'false'),
+            port('showDeviation', 'Boolean', 'Show deviations (default false).', 'false'),
+            port('limit', 'ValueWithUnits', 'Ignore deviations below this limit.', '0 * millimeter'),
+        ],
+        outputs: [port('return', 'array', 'Deviations from the points.')],
+        template: 'evPointsDeviation({context}, {"points" : {points}, "topologies" : {topologies}, "allDeviations" : {allDeviations}, "showDeviation" : {showDeviation}, "limit" : {limit}})',
+        tooltip: 'Maps to FeatureScript evPointsDeviation(context, arg) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
