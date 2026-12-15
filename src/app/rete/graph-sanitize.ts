@@ -23,6 +23,7 @@ import { OnshapeNode } from "./nodes/onshapenode";
 import { CustomFeatureNode } from "./nodes/customfeaturenode";
 import { GroupBoundaryNode } from "./nodes/groupboundarynode";
 import { FrameNode } from "./nodes/framenode";
+import { AutoInputNode } from "./nodes/autoinputnode";
 
 export interface PrunedNode {
     nodeId: string;
@@ -82,7 +83,10 @@ function pruneReason(node: OnshapeNode, seenIds: Set<string>, options: SanitizeO
         }
     }
 
-    if (!(node instanceof FrameNode) && node.muted !== true) {
+    // Unbound Auto Inputs are a legitimate mid-authoring state (palette-
+    // placed, wire pending): they produce no line yet and Build refuses
+    // loudly, but load must not delete them. Bound ones emit fine.
+    if (!(node instanceof FrameNode) && !(node instanceof AutoInputNode) && node.muted !== true) {
         try {
             node.getFeatureScriptInfo(probeMapping(node));
         } catch (error) {
@@ -114,7 +118,7 @@ export function sanitizeGraphNodes(
         kept.push(node);
         // Empty statement lines are legitimate for value/expression nodes
         // (hoisted bindings) and for muted nodes; surface them, never prune.
-        if (!(node instanceof FrameNode) && node.muted !== true && !isBoundaryCard(node)) {
+        if (!(node instanceof FrameNode) && !(node instanceof AutoInputNode) && node.muted !== true && !isBoundaryCard(node)) {
             try {
                 const line = node.getFeatureScriptInfo(probeMapping(node))?.line ?? "";
                 if (line.trim() === "") {
