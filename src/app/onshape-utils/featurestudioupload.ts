@@ -374,7 +374,15 @@ function splitSourceSegments(source: string): SourceSegment[] {
         // defineFeature ends in `)` at depth 0, so the following `{` line
         // must NOT split — the terminator check keeps the body attached.
         let boundary = false;
-        if (isColumnZero && depth === 0 && linesBySegment.length > 0) {
+        // A lone `{` at column 0 opens a defineFeature body right after
+        // its precondition block (whose closing `}` at depth 0 would
+        // otherwise look like a statement boundary) — splitting there
+        // shreds the feature into a bodiless stub plus an orphan body.
+        // Live regression 2026-12-15: merged studios came out as stubs +
+        // fragments and every insert failed "feature list becoming
+        // invalid". Real generator output puts braces at column 0;
+        // synthetic fixtures used indented braces and missed this.
+        if (isColumnZero && depth === 0 && linesBySegment.length > 0 && line.trim() !== '{') {
             const current = linesBySegment[linesBySegment.length - 1];
             for (let i = current.length - 1; i >= 0; i--) {
                 const trimmed = current[i].trim();

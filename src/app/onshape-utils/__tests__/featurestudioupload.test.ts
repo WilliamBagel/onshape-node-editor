@@ -665,6 +665,41 @@ describe('mergeFeatureStudioSources', () => {
         );
     });
 
+    it('keeps a real generator-shaped defineFeature whole (column-0 braces, precondition block)', () => {
+        // Mirrors actual panel-generated output: annotation before the
+        // export, signature line, `precondition` block with column-0
+        // braces, then the body `{` at column 0. The pre-fix splitter
+        // boundary-split at that body `{`, shipping bodiless stubs.
+        const realFeature = (name: string, marker: string): string =>
+            [
+                `annotation { "Feature Type Name" : "${name}" }`,
+                `export const ${name} = defineFeature(function(context is Context, id is Id, definition is map)`,
+                'precondition',
+                '{',
+                '    (definition.size > 0)',
+                '}',
+                '{',
+                `    fCylinder(context, id + "${marker}", {});`,
+                '});',
+            ].join('\n');
+        const existing = studioWith([STD_IMPORT, realFeature('knob', 'knob-v1')]);
+        const incoming = studioWith([STD_IMPORT, realFeature('golfball', 'golfball-v1')]);
+
+        const merged = mergeFeatureStudioSources(existing, incoming);
+
+        expect(merged).not.toBeNull();
+        expect(merged).toContain('knob-v1');
+        expect(merged).toContain('golfball-v1');
+        // Each feature appears exactly once, whole: its body marker must
+        // sit between its own export and the next export/segment end.
+        for (const name of ['knob', 'golfball']) {
+            expect((merged as string).split(`export const ${name} = defineFeature(`).length - 1).toBe(1);
+        }
+        const knobAt = (merged as string).indexOf('export const knob');
+        expect((merged as string).indexOf('knob-v1')).toBeGreaterThan(knobAt);
+        expect((merged as string).indexOf('knob-v1')).toBeLessThan((merged as string).indexOf('});', knobAt));
+    });
+
     it('returns null on unbalanced braces in either source', () => {
         const broken = [
             'export const broken = defineFeature(function(context is Context, id is Id, definition is map)',
