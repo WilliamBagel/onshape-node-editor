@@ -193,7 +193,13 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
       </nav>
     </div>
     <div v-else-if="projectName" class="toolbar-centre">
-      <span class="project-name">{{ projectName }}</span>
+      <!-- Graph switcher (owner 2026-12-15): the title is the fastest way
+           to the Open-graph picker — same flow as the Open button. -->
+      <button type="button" class="project-name graph-switcher" data-testid="graph-switcher"
+        title="Switch graph" aria-label="Switch graph" @click="emit('open')">
+        <span class="graph-switcher-label">{{ projectName }}</span>
+        <SvgIcon href="#svg-icon-arrow-down" :size="12" aria-hidden="true" />
+      </button>
     </div>
 
     <!-- ── Right group: Save, Open, Settings ────────────────────── -->
@@ -307,6 +313,34 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.graph-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.graph-switcher:hover {
+  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary);
+}
+
+.graph-switcher-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ellipsis must apply to the label span, not the button (flex item). */
+.graph-switcher .project-name {
+  overflow: visible;
 }
 
 /* #14: the group editing breadcrumb replaces the project name while editing.
