@@ -275,7 +275,7 @@ function onPanelKeydown(event: KeyboardEvent) {
 .palette-list::-webkit-scrollbar { width: 8px; }
 .palette-list::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 4px; }
 .palette-list::-webkit-scrollbar-track { background: transparent; }
-.palette-category { font-size: var(--font-size-section); font-weight: var(--font-weight-section); padding: 8px 4px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
+.palette-category { font-size: var(--font-size-section); font-weight: var(--font-weight-section); padding: 8px 4px 4px; color: var(--ink); opacity: var(--opacity-secondary); text-transform: capitalize; }
 .palette-item { display: flex; align-items: baseline; gap: 8px; min-width: 0; width: 100%; padding: 6px 4px; border: none; background: transparent; cursor: pointer; font-family: var(--font-sans); text-align: left; }
 /* The keyboard-active row reads at a glance: a clearly darker tint than
    the white panel (the old --surface-sunken was one step off white and
@@ -297,7 +297,7 @@ function onPanelKeydown(event: KeyboardEvent) {
    so every row must say what kind of node it is; the kind meta stays at the
    far right where it has always been. 11px is the meta tier, --ink-soft on
    white ≈ 6.5:1. */
-.palette-item-type { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
+.palette-item-type { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; text-transform: capitalize; font-size: var(--font-size-meta); line-height: 1.5; padding: 0 4px; border: 1px solid var(--hairline); border-radius: var(--radius-keycap); color: var(--ink-soft); }
 /* Category dot: the node-type colour as a small filled circle beside the
    label. Purely additive — the label keeps --ink-soft on white (~6.5:1). */
 .palette-item-type-dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
