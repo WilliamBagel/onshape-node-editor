@@ -116,6 +116,10 @@ describe("loft probe (corpus #6)", () => {
         // ParameterArray elements are member maps, never bare queries
         // (live-proven 2026-12-14: [v8, v10] failed insert).
         expect(source).toContain('"sheetProfilesArray": [{"sheetProfileEntities":');
+        // Wave 2: non-driven members emit CONVERTED spec defaults
+        // (start/endMagnitude default 1, unitless), never raw BTM objects.
+        expect(source).toContain('"startMagnitude": 1');
+        expect(source).toContain('"endMagnitude": 1');
         writeFileSync("/tmp/loft-v4.json", JSON.stringify(serializeGraph(editor)));
         writeFileSync("/tmp/loft-source.fs", source);
         console.log("WROTE /tmp/loft-v1.json");

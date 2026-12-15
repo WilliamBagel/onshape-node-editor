@@ -308,6 +308,22 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
                     parameterValues[paramId] = this.getSpecFeaturescript(zeroed, memberSpecs);
                     continue;
                 }
+                // Wave 2 (nodelib P0-3, String slice): a hidden String
+                // carrying only its spec example default emits inert ""
+                // instead of the example text. Enum/Boolean spec defaults
+                // are valid first-mode values and stay as-is; hidden Query
+                // example inerting beyond the booleanScope family remains
+                // Wave 4 (needs oracle-driven member selection).
+                if (
+                    specInfo?.type === 'String' &&
+                    typeof current === 'string' &&
+                    current !== "" &&
+                    specDefault != null &&
+                    (specDefault as { value?: unknown }).value === current
+                ) {
+                    parameterValues[paramId] = '""';
+                    continue;
+                }
             }
 
             const computed = computeValue(paramId, paramInput);
