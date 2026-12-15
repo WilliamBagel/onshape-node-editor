@@ -45,6 +45,7 @@ export type CatalogValueType =
     | 'MassProperties'
     | 'Box3d'
     | 'EdgeConvexityType'
+    | 'DistanceResult'
     | 'Query'
     /** `array` of an element the catalog does not further type (e.g. `array<Transform>`). */
     | 'array'
