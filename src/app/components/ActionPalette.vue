@@ -238,8 +238,8 @@ function onPanelKeydown(event: KeyboardEvent) {
 .actions-item--active .actions-item-desc { color: var(--text-secondary); opacity: 1; }
 .actions-item--active .actions-item-meta { opacity: 1; }
 .actions-item--active .actions-keycap { opacity: 1; }
-.actions-item-name { font-size: var(--font-size-value); font-weight: 600; color: var(--ink); }
-.actions-item-desc { flex: 1 1 auto; font-size: var(--font-size-label); color: var(--ink); opacity: var(--opacity-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions-item-name { flex: none; white-space: nowrap; font-size: var(--font-size-value); font-weight: 600; color: var(--ink); }
+.actions-item-desc { flex: 1 1 auto; min-width: 0; font-size: var(--font-size-label); color: var(--ink); opacity: var(--opacity-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions-item-meta { flex: none; font-family: var(--font-mono); font-size: var(--font-size-keycap); border: 1px solid var(--hairline); border-radius: var(--radius-keycap); padding: 1px 4px; color: var(--text-secondary); }
 .actions-item .actions-keycap { flex: none; }
 .actions-empty { font-size: var(--font-size-label); padding: 8px 4px; color: var(--ink); opacity: var(--opacity-secondary); }
