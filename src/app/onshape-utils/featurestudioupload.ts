@@ -352,7 +352,10 @@ interface SourceSegment {
 
 const IMPORT_SEGMENT_PATTERN = /^(?:[A-Za-z_]\w*::)?import\(path :/;
 const DEFINE_FEATURE_PATTERN = /^export const (\w+)\s*=/;
-const FUNCTION_PATTERN = /^export function (\w+)\s*\(/;
+// Generated helper functions are NOT exported (`function bnSkCircle(...)`);
+// requiring `export` misclassified every helper as an 'other' segment and
+// the merge emitted them after the features (live 2026-12-15).
+const FUNCTION_PATTERN = /^(?:export )?function (\w+)\s*\(/;
 
 /**
  * Split a source into top-level segments. A new segment starts at a
@@ -390,6 +393,16 @@ function splitSourceSegments(source: string): SourceSegment[] {
                 boundary = trimmed.endsWith(';') || trimmed.endsWith('}') || trimmed.startsWith('//');
                 break;
             }
+            // An annotation block applies to the declaration that follows
+            // it; never split between the annotation and its declaration
+            // (the merge would orphan the annotation at file scope, a
+            // parse error — live 2026-12-15).
+            if (boundary && /^(export|function|const|enum|type)\s/.test(line)) {
+                const firstSignificant = current.find((l) => l.trim() !== '');
+                if (firstSignificant !== undefined && firstSignificant.trim().startsWith('annotation')) {
+                    boundary = false;
+                }
+            }
         }
         if (boundary || linesBySegment.length === 0) {
             linesBySegment.push([line]);
@@ -415,12 +428,15 @@ function splitSourceSegments(source: string): SourceSegment[] {
             segments.push({ kind: 'import', text });
             continue;
         }
-        const defineMatch = DEFINE_FEATURE_PATTERN.exec(firstLine);
+        // A segment may lead with its annotation block (attached by the
+        // splitter); classify by the declaration it contains, not only
+        // the first line.
+        const defineMatch = DEFINE_FEATURE_PATTERN.exec(firstLine) ?? /^export const (\w+)\s*=/m.exec(text);
         if (defineMatch != null && text.includes('defineFeature(')) {
             segments.push({ kind: 'defineFeature', name: defineMatch[1], text });
             continue;
         }
-        const functionMatch = FUNCTION_PATTERN.exec(firstLine);
+        const functionMatch = FUNCTION_PATTERN.exec(firstLine) ?? /^(?:export )?function (\w+)\s*\(/m.exec(text);
         if (functionMatch != null) {
             segments.push({ kind: 'function', name: functionMatch[1], text });
             continue;
@@ -502,17 +518,57 @@ export function mergeFeatureStudioSources(existing: string, incoming: string): s
             .map((name) => byExistingName.get(name) as string);
     };
 
+    // The `FeatureScript <version>;` statement is module-level and legal
+    // only once, ahead of the declarations. In generated sources it rides
+    // in an 'other' segment (with the header comments); emit exactly one
+    // copy (incoming wins) right after the imports and strip it from the
+    // 'other' segments. Emitting it mid-file is a parse error (live
+    // 2026-12-15: every insert into a merged studio 409'd).
+    const VERSION_LINE_PATTERN = /^FeatureScript [\d.]+;$/;
+    let versionLine: string | undefined;
+    const stripVersionLines = (text: string): string => {
+        const kept: string[] = [];
+        for (const l of text.split('\n')) {
+            if (VERSION_LINE_PATTERN.test(l.trim())) {
+                if (versionLine === undefined) versionLine = l.trim();
+                continue;
+            }
+            kept.push(l);
+        }
+        return kept.join('\n').trim();
+    };
+    // Scan incoming first so its version wins.
+    for (const segment of [...incomingSegments, ...existingSegments]) {
+        if (segment.kind === 'other') stripVersionLines(segment.text);
+    }
     const otherTexts: string[] = [];
     const seenOthers = new Set<string>();
     for (const segment of [...existingSegments, ...incomingSegments]) {
         if (segment.kind !== 'other') continue;
-        if (seenOthers.has(segment.text)) continue;
-        seenOthers.add(segment.text);
-        otherTexts.push(segment.text);
+        const text = stripVersionLines(segment.text);
+        if (text === '') continue;
+        if (seenOthers.has(text)) continue;
+        seenOthers.add(text);
+        otherTexts.push(text);
     }
 
-    const texts = [...importTexts, ...byName('function'), ...byName('defineFeature'), ...otherTexts];
-    return `${texts.join('\n\n')}\n`;
+    const texts = [
+        ...importTexts,
+        ...(versionLine !== undefined ? [versionLine] : []),
+        ...byName('function'),
+        ...byName('defineFeature'),
+        ...otherTexts,
+    ];
+    const merged = `${texts.join('\n\n')}\n`;
+
+    // Safety net: never ship a structurally implausible merge — the
+    // caller falls back to overwrite. Exactly one version statement,
+    // and the file must not end on a dangling annotation.
+    const versionCount = (merged.match(/^FeatureScript [\d.]+;$/gm) ?? []).length;
+    if (versionCount > 1) return null;
+    const lastSignificant = merged.trimEnd().split('\n').pop()?.trim() ?? '';
+    if (lastSignificant.startsWith('annotation')) return null;
+    return merged;
 }
 
 export interface FeatureStudioUploaderOptions {

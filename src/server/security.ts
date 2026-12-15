@@ -159,6 +159,21 @@ export function getAllowedOrigins(): Set<string> {
     const trimmed = entry.trim();
     if (trimmed) origins.add(trimmed);
   }
+  // The panel is served by this very origin (static route), so its own
+  // host must always be allowed — otherwise an Azure-hosted panel is
+  // locked out of the API its own server proxies ("origin not allowed",
+  // live 2026-12-15; worked around with an ALLOWED_ORIGIN app setting).
+  const ownHost = process.env.WEBSITE_HOSTNAME;
+  if (ownHost) origins.add(`https://${ownHost}`);
+  const base = process.env.SERVER_BASE_URL;
+  if (base) {
+    try {
+      origins.add(new URL(base).origin);
+    } catch {
+      // Invalid configured base is reported by the config layer; the
+      // CORS gate simply does not widen for it.
+    }
+  }
   return origins;
 }
 
