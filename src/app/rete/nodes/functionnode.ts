@@ -55,6 +55,69 @@ function parseVectorLiteral(text: string): Record<"x" | "y" | "z", { value: numb
   return result;
 }
 
+/** Wave 4n: drawn sketch points (millimeters) held by the SketchPoints pad. */
+export interface SketchPadPoint { x: number; y: number; }
+export interface SketchPadValue { points: SketchPadPoint[]; closed: boolean; }
+
+const MM_PER_UNIT: Record<string, number> = { millimeter: 1, mm: 1, centimeter: 10, cm: 10, meter: 1000, m: 1000, inch: 25.4, in: 25.4 };
+
+export function sketchPadModeForUtility(utilityId: string | undefined): string | undefined {
+  switch (utilityId) {
+    case "bnSkFitSpline": return "fit";
+    case "bnSkBezier": return "bezier";
+    case "bnSkPolyline": return "polyline";
+    default: return undefined;
+  }
+}
+
+/** Format pad points as a FeatureScript vector-array literal; closed repeats the first point last. */
+export function formatSketchPointsLiteral(value: unknown): string | undefined {
+  const record = value as SketchPadValue | null;
+  if (record == null || !Array.isArray(record.points) || record.points.length === 0) return undefined;
+  const pts = record.points.filter((p) => p != null && Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (pts.length === 0) return undefined;
+  const parts = pts.map((p) => `vector(${p.x} * millimeter, ${p.y} * millimeter)`);
+  if (record.closed && pts.length > 1) parts.push(parts[0]);
+  return `[${parts.join(", ")}]`;
+}
+
+/** Parse a vector-array literal (`[vector(x * mm, y * mm), ...]`) back into pad points (mm). */
+export function parseSketchPointsLiteral(text: string): SketchPadValue | undefined {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return undefined;
+  const inner = trimmed.slice(1, -1).trim();
+  if (inner === "") return { points: [], closed: false };
+  const points: SketchPadPoint[] = [];
+  for (const match of inner.matchAll(/vector\(([^()]*)\)/g)) {
+    const comps = match[1].split(",").map((c) => c.trim());
+    if (comps.length !== 2) return undefined;
+    const coords: number[] = [];
+    for (const comp of comps) {
+      const q = parseQuantityLiteral(comp);
+      if (q != null) {
+        coords.push(q.value * (MM_PER_UNIT[UnitUtil.normalize(q.units)] ?? 1));
+        continue;
+      }
+      const n = Number(comp);
+      if (!Number.isFinite(n)) return undefined;
+      coords.push(n);
+    }
+    points.push({ x: coords[0], y: coords[1] });
+  }
+  if (points.length === 0) return undefined;
+  // Trailing repeat of the first point = the closed emission form.
+  let closed = false;
+  if (points.length > 2) {
+    const first = points[0];
+    const last = points[points.length - 1];
+    if (Math.abs(first.x - last.x) < 1e-9 && Math.abs(first.y - last.y) < 1e-9) {
+      closed = true;
+      points.pop();
+    }
+  }
+  return { points, closed };
+}
+
 /** Format typed vector components as a `vector(...)` literal. */
 function formatVectorLiteral(value: unknown): string | undefined {
   const record = value as Record<"x" | "y" | "z", unknown> | null;
@@ -100,6 +163,8 @@ function parseLiteralForControl(controlType: string, literal: string): unknown {
       return literal.trim() === "true";
     case "String":
       return unquoteFsString(literal);
+    case "SketchPoints":
+      return parseSketchPointsLiteral(literal);
     default:
       return undefined;
   }
@@ -193,6 +258,18 @@ export class FunctionNode extends OnshapeNode {
         };
         this.addInput(key, new OnshapeInput<EnumType>(new OnshapeSocket(port.valueType), port.name || port.valueType, "Enum", spec));
         this.literals[key] = initial;
+        continue;
+      }
+      // Wave 4n: the bnSk* `points` ports (polyline / fit spline / bezier)
+      // get a drawing pad: click to add points, drag to move, right-click
+      // to delete. Seeded from the port's default literal; the pad value
+      // formats back to the vector-array literal (see controlLiteral).
+      const padMode = port.name === "points" && port.valueType === "array" ? sketchPadModeForUtility(this.utilityId) : undefined;
+      if (padMode != null) {
+        const seeded = port.defaultLiteral != null ? parseSketchPointsLiteral(port.defaultLiteral) : undefined;
+        const spec: any = { type: "SketchPoints", value: seeded ?? { points: [], closed: false }, mode: padMode };
+        this.addInput(key, new OnshapeInput<any>(new OnshapeSocket(port.valueType), port.name || port.valueType, "SketchPoints", spec));
+        if (port.defaultLiteral != null) this.literals[key] = port.defaultLiteral;
         continue;
       }
       // "Magic number" literal editors: quantity/number/boolean/string/
@@ -290,6 +367,8 @@ export class FunctionNode extends OnshapeNode {
         return raw === true ? "true" : raw === false ? "false" : undefined;
       case "String":
         return typeof raw === "string" ? `"${escapeFsString(raw)}"` : undefined;
+      case "SketchPoints":
+        return formatSketchPointsLiteral(raw);
       default:
         return undefined;
     }

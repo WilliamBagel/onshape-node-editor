@@ -11,6 +11,7 @@ import QueryListControl from './controls/QueryListControl.vue';
 import ParameterArrayControl from './controls/ParameterArrayControl.vue';
 import NumberControl from './controls/NumberControl.vue';
 import VectorControl from './controls/VectorControl.vue';
+import SketchPointsControl from './controls/SketchPointsControl.vue';
 
 export default defineComponent({
     emits: ['value-change'],
@@ -33,7 +34,8 @@ export default defineComponent({
         QueryListControl,
         ParameterArrayControl,
         NumberControl,
-        VectorControl
+        VectorControl,
+        SketchPointsControl
     }
 })
 </script>
@@ -70,6 +72,10 @@ export default defineComponent({
         v-if="control.type === 'Vector'"
         @value-change="$emit('value-change', $event)">
     </VectorControl>
+    <SketchPointsControl v-show="show" :control="control"
+        v-if="control.type === 'SketchPoints'"
+        @value-change="$emit('value-change', $event)">
+    </SketchPointsControl>
 </template>
 
 <style scoped>

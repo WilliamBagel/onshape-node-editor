@@ -700,6 +700,52 @@ export const BN_SKETCH: UtilityOverride[] = [
         tooltip: "Add a polyline through Vector points. Wraps skPolyline and returns the sketch.",
     },
     {
+        // Wave 4n (owner 2026-12-15): drawn curves. The `points` port carries
+        // a SketchPoints pad control (draw/drag points on the node); the
+        // literal formats to a vector array. Closed fit splines repeat the
+        // first point last (skFitSpline docs: start==end closes the spline).
+        utilityId: "bnSkFitSpline",
+        displayName: "bnSkFitSpline",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("splineId", '"spline1"'),
+            port("points", "array", "Spline points (Vector2d each) — draw them on the pad.", "[vector(0 * millimeter, 0 * millimeter), vector(10 * millimeter, 5 * millimeter), vector(20 * millimeter, 0 * millimeter)]", "Vector"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkFitSpline({sketch}, {splineId}, {points})",
+        helper: {
+            name: "bnSkFitSpline",
+            source: `function bnSkFitSpline(sketch is Sketch, splineId is string, points is array) returns Sketch
+{
+\tskFitSpline(sketch, splineId, {"points" : points});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a fitted spline through the drawn points. Wraps skFitSpline and returns the sketch.",
+    },
+    {
+        utilityId: "bnSkBezier",
+        displayName: "bnSkBezier",
+        kind: "value",
+        inputs: [
+            bnSketchPort,
+            bnEntityId("bezierId", '"bezier1"'),
+            port("points", "array", "Bezier control points (Vector2d each) — draw them on the pad.", "[vector(0 * millimeter, 0 * millimeter), vector(10 * millimeter, 10 * millimeter), vector(20 * millimeter, 0 * millimeter)]", "Vector"),
+        ],
+        outputs: bnSketchOut,
+        template: "bnSkBezier({sketch}, {bezierId}, {points})",
+        helper: {
+            name: "bnSkBezier",
+            source: `function bnSkBezier(sketch is Sketch, bezierId is string, points is array) returns Sketch
+{
+\tskBezier(sketch, bezierId, {"points" : points});
+\treturn sketch;
+}`,
+        },
+        tooltip: "Add a Bezier curve through the drawn control points. Wraps skBezier and returns the sketch.",
+    },
+    {
         utilityId: "bnSkRegularPolygon",
         displayName: "bnSkRegularPolygon",
         kind: "value",
