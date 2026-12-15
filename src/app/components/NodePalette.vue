@@ -33,6 +33,7 @@
             :id="`node-palette-item-${row.item.key}`"
             :ref="(el) => registerItem(row.item.key, el)"
             type="button"
+            tabindex="-1"
             class="palette-item"
             :class="{ 'palette-item--active': row.item.key === activeKey, 'palette-item--blocked': row.item.blockedReason != null }"
             :title="row.item.blockedReason ?? undefined"
@@ -241,6 +242,14 @@ function choose(item: PaletteInsertable) {
  */
 function onPanelKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') { event.preventDefault(); close(); return }
+  if (event.key === 'Tab') {
+    // Wave 3b focus trap: rows are tabindex=-1 (arrow-key/
+    // aria-activedescendant model), so the search input is the only Tab
+    // stop — keep Tab inside the dialog instead of walking the canvas.
+    event.preventDefault()
+    search.value?.focus()
+    return
+  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     // Navigate the rendered order, one row per press. An unknown active row
