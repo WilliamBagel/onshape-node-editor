@@ -37,11 +37,33 @@ const open = ref(false)
 const activeIndex = ref(-1)
 const buttonRef = ref<HTMLButtonElement | null>(null)
 const listboxRef = ref<HTMLDivElement | null>(null)
+const listboxStyle = ref<Record<string, string>>({})
 const listboxId = `type-picker-listbox-${Math.random().toString(36).slice(2, 8)}`
 
 const currentIndex = () => props.options.indexOf(props.modelValue)
 
+// Wave 3a: the listbox teleports to <body> with fixed positioning so
+// scrollable config-panel hosts (overflow:auto) cannot clip it.
+function placeListbox(): void {
+  const rect = buttonRef.value?.getBoundingClientRect()
+  if (rect == null) return
+  const width = Math.max(200, Math.round(rect.width))
+  const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
+  const below = rect.bottom + 4
+  const flipAbove = below + 240 > window.innerHeight && rect.top - 244 > 8
+  listboxStyle.value = {
+    left: `${left}px`,
+    top: `${flipAbove ? rect.top - 244 : below}px`,
+    minWidth: `${width}px`,
+  }
+}
+
+function onViewportChange(): void {
+  if (open.value) closePicker(false)
+}
+
 function openPicker(): void {
+  placeListbox()
   open.value = true
   activeIndex.value = Math.max(0, currentIndex())
   void nextTick(() => listboxRef.value?.focus())
@@ -89,15 +111,26 @@ function onListKeydown(event: KeyboardEvent): void {
 
 function onOutsideClick(event: MouseEvent): void {
   const target = event.target as HTMLElement | null
-  if (target?.closest?.('.type-picker') == null) closePicker(false)
+  if (target?.closest?.('.type-picker, .type-picker-listbox') == null) closePicker(false)
 }
 
 watch(open, (isOpen) => {
-  if (isOpen) document.addEventListener('mousedown', onOutsideClick)
-  else document.removeEventListener('mousedown', onOutsideClick)
+  if (isOpen) {
+    document.addEventListener('mousedown', onOutsideClick)
+    window.addEventListener('scroll', onViewportChange, true)
+    window.addEventListener('resize', onViewportChange)
+  } else {
+    document.removeEventListener('mousedown', onOutsideClick)
+    window.removeEventListener('scroll', onViewportChange, true)
+    window.removeEventListener('resize', onViewportChange)
+  }
 })
 
-onBeforeUnmount(() => document.removeEventListener('mousedown', onOutsideClick))
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onOutsideClick)
+  window.removeEventListener('scroll', onViewportChange, true)
+  window.removeEventListener('resize', onViewportChange)
+})
 </script>
 
 <template>
@@ -118,35 +151,38 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutsideClick))
       <span class="type-picker-label">{{ modelValue || 'unknown' }}</span>
       <SvgIcon href="#svg-icon-arrow-down" :size="10" aria-label="Choose a value type" />
     </button>
-    <div
-      v-if="open"
-      :id="listboxId"
-      ref="listboxRef"
-      class="type-picker-listbox"
-      :data-testid="`${testId}-listbox`"
-      role="listbox"
-      :aria-label="ariaLabel"
-      :aria-activedescendant="activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined"
-      tabindex="-1"
-      @keydown="onListKeydown"
-    >
+    <Teleport to="body">
       <div
-        v-for="(t, i) in options"
-        :key="t"
-        :id="`${listboxId}-${i}`"
-        class="type-picker-option"
-        :class="{ 'is-active': i === activeIndex, 'is-selected': t === modelValue }"
-        data-testid="type-picker-option"
-        role="option"
-        :aria-selected="t === modelValue"
-        :data-value="t"
-        @mousedown.prevent="selectAt(i)"
-        @mouseenter="activeIndex = i"
+        v-if="open"
+        :id="listboxId"
+        ref="listboxRef"
+        class="type-picker-listbox"
+        :style="listboxStyle"
+        :data-testid="`${testId}-listbox`"
+        role="listbox"
+        :aria-label="ariaLabel"
+        :aria-activedescendant="activeIndex >= 0 ? `${listboxId}-${activeIndex}` : undefined"
+        tabindex="-1"
+        @keydown="onListKeydown"
       >
-        <span class="type-picker-dot" :style="{ background: socketColorFor(t) }" aria-hidden="true"></span>
-        <span class="type-picker-option-label">{{ t }}</span>
+        <div
+          v-for="(t, i) in options"
+          :key="t"
+          :id="`${listboxId}-${i}`"
+          class="type-picker-option"
+          :class="{ 'is-active': i === activeIndex, 'is-selected': t === modelValue }"
+          data-testid="type-picker-option"
+          role="option"
+          :aria-selected="t === modelValue"
+          :data-value="t"
+          @mousedown.prevent="selectAt(i)"
+          @mouseenter="activeIndex = i"
+        >
+          <span class="type-picker-dot" :style="{ background: socketColorFor(t) }" aria-hidden="true"></span>
+          <span class="type-picker-option-label">{{ t }}</span>
+        </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
@@ -161,7 +197,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutsideClick))
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-width: 200px;
+  min-width: 0;
   height: 24px;
   padding: 0 6px;
   font-family: var(--font-sans);
@@ -196,9 +232,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onOutsideClick))
 }
 
 .type-picker-listbox {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
+  position: fixed;
   z-index: 40;
   min-width: 200px;
   max-width: 260px;

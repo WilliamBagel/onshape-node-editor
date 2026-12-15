@@ -24,7 +24,13 @@
                       {{selection.entityType}} {{ selection.selectionId }} {{ selection.selectionType }}
                     </span>
                   </span>
-                  <span class="os-param-selection-list-entry-delete" @click.stop="deleteItem(selection)">×</span>
+                  <button
+                    type="button"
+                    class="os-param-selection-list-entry-delete"
+                    :aria-label="`Remove selection ${selection.selectionId}`"
+                    @click.stop="deleteItem(selection)"
+                    @mousedown.stop
+                  >×</button>
                 </li>
               </ul>
             </div>
@@ -72,8 +78,6 @@ export default {
       return this.control.getHasError?.() ?? false;
     },
     visibleItems(): TransientSelection[] {
-      // return queries if we have any
-      console.log(this.value);
       return (this.value as TransientSelection[]);
     },
     isEmpty(): boolean {
@@ -97,7 +101,13 @@ export default {
       this.$emit('value-change', this.value);
     },
     onKeyDown(event: KeyboardEvent) {
-      // Keyboard navigation can be extended here
+      // Wave 3a: Delete/Backspace on the focused list removes the last
+      // selection (the × buttons are individually focusable too).
+      if ((event.key === 'Delete' || event.key === 'Backspace') && Array.isArray(this.value) && this.value.length > 0) {
+        event.preventDefault();
+        const last = this.value[this.value.length - 1];
+        this.deleteItem(last);
+      }
     },
     reportSelectionProblem(message: string) {
       // #4: failures go through the log store, not the console. `reportMessage`
@@ -196,6 +206,16 @@ export default {
 .os-param-selection-list-entry-delete {
   color: var(--text-secondary);
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0 2px;
+  font: inherit;
+  line-height: 1;
+}
+
+.os-param-selection-list-entry-delete:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .os-param-selection-list-entry-delete:hover {

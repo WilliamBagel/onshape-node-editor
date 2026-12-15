@@ -980,6 +980,8 @@ export class App extends BaseApp {
 
 
             vueApp.mount('#app');
+            // Wave 3a: startup succeeded — drop the boot status pill.
+            document.getElementById('boot-status')?.remove();
 
             // this.messaging.showMessageBubble("App initialized")
         };

@@ -292,7 +292,7 @@ function removeParameter(socketKey: string): void {
   top: auto;
   bottom: 160px;
   right: 8px;
-  width: 420px;
+  width: min(420px, calc(100vw - 16px));
   max-height: calc(100vh - 220px);
   overflow-y: auto;
   padding: 10px;
