@@ -73,6 +73,11 @@ export default async function (request: HttpRequest, _context?: any): Promise<Ht
       body: params.toString()
     });
     const json = await readBoundedJson(response);
+    if (!response.ok) {
+      // #96 residual: never echo upstream error bodies verbatim.
+      console.error('refresh upstream rejected', response.status);
+      return { status: response.status, body: 'upstream error', headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate', 'Pragma': 'no-cache', 'Expires': 'Thu, 1 Jan 1970 00:00:00 GMT' } };
+    }
     // #51: never forward upstream headers verbatim (set-cookie, etc.).
     // Only the headers this endpoint needs are echoed back.
     const safeHeaders: Record<string, string> = {

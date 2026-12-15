@@ -62,8 +62,8 @@ describe('node coverage', () => {
   })
 
   it('resolves node topics by catalog key and by title', () => {
-    expect(findNodeTopic('opChamfer::')?.title).toBe('OpChamfer')
-    expect(findNodeTopic('OpChamfer')?.title).toBe('OpChamfer')
+    expect(findNodeTopic('opFillSurface::')?.title).toBe('OpFillSurface')
+    expect(findNodeTopic('OpFillSurface')?.title).toBe('OpFillSurface')
     expect(findNodeTopic('fillet')?.title).toBe('Fillet')
     expect(findNodeTopic('no-such-node')).toBeUndefined()
     expect(findNodeTopic('   ')).toBeUndefined()

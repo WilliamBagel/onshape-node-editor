@@ -34,7 +34,7 @@ a,
   overflow-block: clip;
   display: flex;
   flex-direction: row-reverse;
-  z-index: 10000;
+  z-index: 30;
   background-color: var(--os-color-noreaster-20);
   border-color: var(--os-tree-outline);
   border-style: solid;
