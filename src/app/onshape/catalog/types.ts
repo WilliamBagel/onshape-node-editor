@@ -48,6 +48,7 @@ export type CatalogValueType =
     | 'Query'
     /** `array` of an element the catalog does not further type (e.g. `array<Transform>`). */
     | 'array'
+    | 'map'
     | 'Unknown';
 
 export interface CatalogPort {
