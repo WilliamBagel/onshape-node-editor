@@ -270,7 +270,7 @@ function removeSocket(socket: GroupSocketDefinition): void {
   bottom: 160px;
   right: 8px;
   width: min(420px, calc(100vw - 16px));
-  max-height: calc(100vh - 220px);
+  max-height: max(180px, calc(100vh - 220px));
   overflow-y: auto;
   padding: 10px;
   background: var(--surface-panel);

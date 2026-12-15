@@ -13,7 +13,7 @@
 -->
 <template>
   <div v-if="open" class="debug-grid-backdrop" @click.self="onClose">
-    <div ref="panel" class="debug-grid" role="dialog" aria-modal="false" aria-label="Debug grid">
+    <div ref="panel" class="debug-grid" role="dialog" aria-modal="false" aria-label="Debug grid" tabindex="-1" @keydown="onPanelKeydown">
       <div class="debug-grid-header">
         <h2 class="debug-grid-title">Debug grid</h2>
         <span v-if="statusText" class="debug-grid-status" role="status">{{ statusText }}</span>
@@ -44,7 +44,7 @@
         <span class="debug-grid-meta">{{ visibleRows.length }} / {{ rows.length }} rows</span>
       </div>
 
-      <div v-if="emptyState !== 'ready'" class="debug-grid-empty" role="alert">
+      <div v-if="emptyState !== 'ready'" class="debug-grid-empty" role="status">
         {{ emptyStateMessage }}
         <span v-if="failureMessage" class="debug-grid-failure">{{ failureMessage }}</span>
       </div>
@@ -58,20 +58,22 @@
                 v-for="col in displayColumns"
                 :key="col"
                 class="debug-grid-th"
-                @click="onSort(col)"
+                :aria-sort="sortBy === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined"
               >
-                {{ col }}{{ sortBy === col ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' }}
+                <button type="button" class="debug-grid-th-btn" @click="onSort(col)">{{ col }}{{ sortBy === col ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '' }}</button>
               </th>
               <th class="debug-grid-th">errors</th>
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="row in visibleRows"
+              v-for="(row, rowIndex) in visibleRows"
               :key="row.key"
               class="debug-grid-row"
-              :class="{ 'debug-grid-row--pinned': row.pinned }"
-              @click="onSelectNode(row)"
+              :class="{ 'debug-grid-row--pinned': row.pinned, 'debug-grid-row--active': rowIndex === activeRow }"
+              :tabindex="rowIndex === activeRow ? 0 : -1"
+              :data-row-index="rowIndex"
+              @click="activeRow = rowIndex; onSelectNode(row)"
             >
               <td class="debug-grid-td debug-grid-td--pin" @click.stop="togglePin(row)">
                 <button
@@ -177,6 +179,8 @@ export default defineComponent({
             result: null as DebugEvalResult | null,
             /** Failure of the last refresh attempt (drives the failed state). */
             failure: null as string | null,
+            /** Roving-tabindex active row (Wave 3b keyboard nav). */
+            activeRow: 0,
             refreshing: false,
             /** In-flight request id; older responses are stale and dropped. */
             activeRequest: 0,
@@ -318,6 +322,35 @@ export default defineComponent({
         },
         onSelectNode(row: DebugGridRow) {
             this.$emit('select-node', row.nodeId);
+        },
+        // Wave 3b: keyboard operation — Escape closes, arrows move the
+        // roving-tabindex active row, Enter selects its node (same as click).
+        onPanelKeydown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                this.onClose();
+                return;
+            }
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const count = this.visibleRows.length;
+                if (count === 0) return;
+                const next = Math.min(Math.max(this.activeRow + (event.key === 'ArrowDown' ? 1 : -1), 0), count - 1);
+                this.activeRow = next;
+                this.$nextTick(() => {
+                    const el = (this.$refs.panel as HTMLElement | undefined)?.querySelector<HTMLElement>(`tr[data-row-index="${next}"]`);
+                    el?.focus();
+                });
+                return;
+            }
+            if (event.key === 'Enter') {
+                const target = event.target as HTMLElement | null;
+                if (target != null && !(target instanceof HTMLButtonElement) && !(target instanceof HTMLInputElement)) {
+                    const tr = target.closest?.('tr[data-row-index]') as HTMLElement | null;
+                    const idx = tr != null ? Number(tr.dataset.rowIndex) : NaN;
+                    const row = this.visibleRows[idx];
+                    if (row != null) this.onSelectNode(row);
+                }
+            }
         },
         onSort(col: DebugGridColumnId) {
             if (this.sortBy === col) {
@@ -545,9 +578,32 @@ export default defineComponent({
   opacity: var(--opacity-secondary);
   padding: 6px 8px;
   border-bottom: 1px solid var(--hairline);
-  cursor: pointer;
   user-select: none;
   white-space: nowrap;
+}
+
+.debug-grid-th-btn {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.debug-grid-th-btn:focus-visible {
+  outline: 2px solid var(--accent-steel);
+  outline-offset: 1px;
+}
+
+.debug-grid-row--active {
+  background: var(--hover-tint);
+}
+
+.debug-grid-row:focus-visible {
+  outline: 2px solid var(--accent-steel);
+  outline-offset: -2px;
 }
 .debug-grid-th--pin {
   cursor: default;

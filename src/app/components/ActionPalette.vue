@@ -29,6 +29,7 @@
           :id="`action-palette-item-${result.key}`"
           :ref="(el) => registerItem(result.key, el)"
           type="button"
+          tabindex="-1"
           class="actions-item"
           :class="{ 'actions-item--active': result.key === activeKey }"
           role="option"
@@ -194,6 +195,14 @@ function choose(result: PaletteResult) {
  */
 function onPanelKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') { event.preventDefault(); close(); return }
+  if (event.key === 'Tab') {
+    // Wave 3b focus trap: rows are tabindex=-1 (arrow-key/
+    // aria-activedescendant model), so the search input is the only Tab
+    // stop — keep Tab inside the dialog instead of walking the canvas.
+    event.preventDefault()
+    search.value?.focus()
+    return
+  }
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     const idx = results.value.findIndex(r => r.key === activeKey.value)

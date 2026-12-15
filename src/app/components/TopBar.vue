@@ -303,6 +303,10 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
   font-size: var(--font-size-title);
   font-weight: 500;
   color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* #14: the group editing breadcrumb replaces the project name while editing.
@@ -446,5 +450,23 @@ type ButtonKey = 'build' | 'run' | 'upload' | 'target' | 'save' | 'open' | 'sett
   color: var(--text-secondary);
   white-space: nowrap;
   margin-right: 2px;
+}
+
+/* Wave 3b responsive layer (ui review P1-2): at sidebar widths the
+   buttons keep their icons + aria-labels, labels drop, and the bar
+   scrolls horizontally instead of overflowing the host panel. */
+@media (max-width: 900px) {
+  .toolbar-btn-label {
+    display: none;
+  }
+  .last-saved {
+    display: none;
+  }
+  .toolbar {
+    overflow-x: auto;
+  }
+  .toolbar-centre {
+    min-width: 0;
+  }
 }
 </style>

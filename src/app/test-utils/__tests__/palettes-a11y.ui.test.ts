@@ -100,4 +100,20 @@ describe("palette keyboard/aria", () => {
     wrapper.unmount();
     canvas.remove();
   });
+
+  // Wave 3b (ui P1-5): rows are arrow-key targets only (tabindex=-1), so
+  // the catalog is not hundreds of Tab stops; Tab is trapped in-dialog.
+  it("NodePalette rows are tabindex=-1 and Tab stays on the search input", async () => {
+    const { wrapper, canvas } = await mountNodePalette();
+    await wrapper.vm.$nextTick();
+    const items = wrapper.findAll(".palette-item");
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((i) => i.attributes("tabindex") === "-1")).toBe(true);
+    const input = wrapper.find(".palette-search").element as HTMLInputElement;
+    (items[0].element as HTMLButtonElement).focus();
+    items[0].element.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(input);
+    wrapper.unmount();
+    canvas.remove();
+  });
 });
