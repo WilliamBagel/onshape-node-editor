@@ -101,6 +101,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "shelving-graph (2 sides + back + 2 shelves + top panels, UNION, parametric)",
+        fixture: "qa/fixtures/shelving-graph.json",
+        nodes: 64,
+        connections: 107,
+        fragments: [
+            "export const shelving",
+            "BooleanOperationType.UNION",
+            "definition.width",
+            "definition.height",
+        ],
+    },
+    {
         name: "phonestand-graph (base + back wall + front lip panels, UNION, parametric)",
         fixture: "qa/fixtures/phonestand-graph.json",
         nodes: 33,
