@@ -255,9 +255,13 @@ export function createNodeFromCatalogEntry(
   return null;
 }
 
-/** Node-able entries only — what the palette and context menu may offer. */
+/** Node-able entries only — what the palette and context menu may offer.
+ *  Blocked (greyed-out) entries are display-only and excluded here; the
+ *  palette gets them from the blockedReason pass in
+ *  buildPaletteInsertables. (Wave 1: without this, a nodeable+blocked
+ *  entry like loft emitted BOTH a placeable and a greyed insertable.) */
 export function nodeableEntries(entries: readonly CatalogEntry[]): CatalogEntry[] {
-  return entries.filter(e => e.nodeable && (e.kind === "statement" || e.kind === "value"));
+  return entries.filter(e => e.nodeable && e.blockedReason == null && (e.kind === "statement" || e.kind === "value"));
 }
 
 /**

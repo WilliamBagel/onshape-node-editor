@@ -71,6 +71,9 @@ export const NODE_CATEGORY_COLORS: Readonly<Record<string, string>> = {
     // Blender-parity bn* vector helpers category.
     Vector: '#9A3412',
     Sketch: '#A21CAF',
+    // Wave 1 (2026-12-15): cached-spec synthetics (sheetMetal*, pcb*).
+    'Sheet Metal': '#7C2D12',
+    PCB: '#065F46',
 };
 
 /** Neutral used when an element carries the attribute but no known category. */
