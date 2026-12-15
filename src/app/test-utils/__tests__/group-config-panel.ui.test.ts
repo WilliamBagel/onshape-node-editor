@@ -8,6 +8,21 @@ import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 
 import GroupConfigPanel from "../../components/GroupConfigPanel.vue";
+// Wave 3a: the TypePicker listbox teleports to <body>, so options live
+// outside the wrapper subtree — query the document and dispatch real events.
+function typeOptionValues(): string[] {
+  return [...document.querySelectorAll('[data-testid="type-picker-option"]')].map((el) => el.getAttribute("data-value") ?? "");
+}
+function pickTypeOption(value: string): void {
+  const el = [...document.querySelectorAll<HTMLElement>('[data-testid="type-picker-option"]')]
+    .find((o) => o.getAttribute("data-value") === value);
+  expect(el).toBeDefined();
+  el!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+}
+function listboxEl(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-testid="type-picker-listbox"]');
+}
+
 import { VALUE_TYPE_OPTIONS } from "../../components/valueTypeMeta";
 
 function buildState() {
@@ -113,9 +128,8 @@ describe("GroupConfigPanel", () => {
     expect(firstLabel.text()).toBe("Query");
     // Open the first picker: the listbox offers the shared option list.
     await pickers[0].find('[data-testid="group-row-type-picker-button"]').trigger("click");
-    const options = wrapper.findAll('[data-testid="type-picker-option"]');
-    expect(options.map((option) => option.attributes("data-value"))).toEqual([...VALUE_TYPE_OPTIONS]);
-    expect(options.some((option) => option.attributes("data-value") === "numberValueWithUnits")).toBe(true);
+    expect(typeOptionValues()).toEqual([...VALUE_TYPE_OPTIONS]);
+    expect(typeOptionValues()).toContain("numberValueWithUnits");
     wrapper.unmount();
   });
 
@@ -126,11 +140,7 @@ describe("GroupConfigPanel", () => {
 
     // Retype through the TypePicker: open, then pick "Id".
     await wrapper.find('[data-testid="group-row-type-picker-button"]').trigger("click");
-    const idOption = wrapper
-      .findAll('[data-testid="type-picker-option"]')
-      .find((option) => option.attributes("data-value") === "Id");
-    expect(idOption).toBeDefined();
-    await idOption!.trigger("mousedown");
+    pickTypeOption("Id");
     expect(wrapper.emitted("update")).toHaveLength(1);
     expect(wrapper.emitted("update")?.[0]?.[0]).toMatchObject({
       socketId: "in-1",
@@ -175,11 +185,7 @@ describe("GroupConfigPanel", () => {
     await wrapper.find('input[placeholder="New output name…"]').setValue("result");
     // Choose Query via the add-output TypePicker.
     await wrapper.find('[data-testid="group-add-output-type-button"]').trigger("click");
-    const queryOption = wrapper
-      .findAll('[data-testid="type-picker-option"]')
-      .find((option) => option.attributes("data-value") === "Query");
-    expect(queryOption).toBeDefined();
-    await queryOption!.trigger("mousedown");
+    pickTypeOption("Query");
     await findByTestId(wrapper, "group-add-output").trigger("click");
     expect(wrapper.emitted("add-any")).toHaveLength(1);
     expect(wrapper.emitted("add-any")?.[0]?.[0]).toMatchObject({ direction: "output", label: "result", valueType: "Query" });

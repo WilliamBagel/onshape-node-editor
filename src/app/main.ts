@@ -2,6 +2,32 @@ import './assets/main.css'
 
 import { App } from './app'
 
+// Wave 3a: boot status surface. Created immediately so a slow/failed
+// startup is visible instead of a blank canvas; removed by
+// App.startVueApp once the Vue app mounts. Unhandled startup errors
+// rewrite it with the failure instead of leaving a blank page.
+const bootStatus = document.createElement('div');
+bootStatus.id = 'boot-status';
+bootStatus.className = 'boot-status';
+bootStatus.setAttribute('role', 'status');
+bootStatus.textContent = 'Loading node editor…';
+document.body.appendChild(bootStatus);
+const showBootFailure = (message: string): void => {
+    const el = document.getElementById('boot-status');
+    if (el != null) {
+        el.textContent = `Node editor failed to start: ${message}`;
+        el.classList.add('boot-status--error');
+    }
+};
+window.addEventListener('error', (event) => {
+    if (document.getElementById('boot-status') != null) showBootFailure(event.message || 'unknown error');
+});
+window.addEventListener('unhandledrejection', (event) => {
+    if (document.getElementById('boot-status') != null) {
+        showBootFailure(event.reason instanceof Error ? event.reason.message : String(event.reason));
+    }
+});
+
 const app = new App();
 
 function start(): void {

@@ -72,3 +72,24 @@ main.rete.pseudo-connection-active .snap-target {
   left: 0px;
   top: 0px;
 }
+/* Wave 3a: boot status pill (created by main.ts, removed on mount). */
+.boot-status {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border, var(--text-secondary));
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: var(--shadow-1);
+}
+
+.boot-status--error {
+  color: var(--danger);
+  border-color: var(--danger);
+}

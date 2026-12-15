@@ -6,10 +6,27 @@
  */
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 
 import FeatureConfigPanel from "../../components/FeatureConfigPanel.vue";
 import TypePicker from "../../components/TypePicker.vue";
 import { VALUE_TYPE_OPTIONS } from "../../components/valueTypeMeta";
+
+
+// Wave 3a: the TypePicker listbox teleports to <body>, so options live
+// outside the wrapper subtree — query the document and dispatch real events.
+function typeOptionValues(): string[] {
+  return [...document.querySelectorAll('[data-testid="type-picker-option"]')].map((el) => el.getAttribute("data-value") ?? "");
+}
+function pickTypeOption(value: string): void {
+  const el = [...document.querySelectorAll<HTMLElement>('[data-testid="type-picker-option"]')]
+    .find((o) => o.getAttribute("data-value") === value);
+  expect(el).toBeDefined();
+  el!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+}
+function listboxEl(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-testid="type-picker-listbox"]');
+}
 
 function buildState() {
   return {
@@ -132,11 +149,7 @@ describe("FeatureConfigPanel", () => {
     expect((addButton.element as HTMLButtonElement).disabled).toBe(true);
     await wrapper.find('[data-testid="feature-new-param-name"]').setValue("depth");
     await wrapper.find('[data-testid="feature-new-param-type-button"]').trigger("click");
-    const option = wrapper
-      .findAll('[data-testid="type-picker-option"]')
-      .find((o) => o.attributes("data-value") === "numberValueWithUnits");
-    expect(option).toBeDefined();
-    await option!.trigger("mousedown");
+    pickTypeOption("numberValueWithUnits");
     await addButton.trigger("click");
     expect(wrapper.emitted("add")).toHaveLength(1);
     expect(wrapper.emitted("add")?.[0]?.[0]).toMatchObject({ name: "depth", valueType: "numberValueWithUnits" });
@@ -160,11 +173,7 @@ describe("FeatureConfigPanel", () => {
     const wrapper = mountPanel();
     const row = wrapper.findAll('[data-testid="feature-param-row"]')[0];
     await row.find("[data-testid^='feature-param-type-'] [data-testid$='-button']").trigger("click");
-    const option = wrapper
-      .findAll('[data-testid="type-picker-option"]')
-      .find((o) => o.attributes("data-value") === "boolean");
-    expect(option).toBeDefined();
-    await option!.trigger("mousedown");
+    pickTypeOption("boolean");
     expect(wrapper.emitted("update-param")).toHaveLength(1);
     expect(wrapper.emitted("update-param")?.[0]?.[0]).toMatchObject({
       socketKey: "definition.radius",
@@ -196,19 +205,15 @@ describe("TypePicker", () => {
     const wrapper = mount(TypePicker, { props: { modelValue: "unknown" } });
     expect(wrapper.find('[data-testid="type-picker-button"] .type-picker-label').text()).toBe("unknown");
     await wrapper.find('[data-testid="type-picker-button"]').trigger("click");
-    const options = wrapper.findAll('[data-testid="type-picker-option"]');
-    expect(options.map((o) => o.attributes("data-value"))).toEqual([...VALUE_TYPE_OPTIONS]);
-    expect(wrapper.find('[data-testid="type-picker-listbox"] .type-picker-option-label').element.style.color).toBe("");
+    expect(typeOptionValues()).toEqual([...VALUE_TYPE_OPTIONS]);
+    expect((document.querySelector('.type-picker-listbox .type-picker-option-label') as HTMLElement).style.color).toBe("");
     wrapper.unmount();
   });
 
   it("selecting an option emits update:modelValue + change", async () => {
     const wrapper = mount(TypePicker, { props: { modelValue: "unknown" } });
     await wrapper.find('[data-testid="type-picker-button"]').trigger("click");
-    const option = wrapper
-      .findAll('[data-testid="type-picker-option"]')
-      .find((o) => o.attributes("data-value") === "numberValueWithUnits");
-    await option!.trigger("mousedown");
+    pickTypeOption("numberValueWithUnits");
     expect(wrapper.emitted("update:modelValue")).toEqual([["numberValueWithUnits"]]);
     expect(wrapper.emitted("change")).toEqual([["numberValueWithUnits"]]);
     wrapper.unmount();
@@ -218,17 +223,18 @@ describe("TypePicker", () => {
     const wrapper = mount(TypePicker, { props: { modelValue: "unknown" } });
     const button = wrapper.find('[data-testid="type-picker-button"]');
     await button.trigger("keydown", { key: "Enter" });
-    expect(wrapper.find('[data-testid="type-picker-listbox"]').exists()).toBe(true);
-    const listbox = wrapper.find('[data-testid="type-picker-listbox"]');
-    await listbox.trigger("keydown", { key: "ArrowDown" });
-    await listbox.trigger("keydown", { key: "Enter" });
+    expect(listboxEl()).not.toBeNull();
+    listboxEl()!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    listboxEl()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await nextTick();
     // Starting at index 0 (unknown), one down lands on numberValueWithUnits.
     expect(wrapper.emitted("update:modelValue")).toEqual([["numberValueWithUnits"]]);
-    expect(wrapper.find('[data-testid="type-picker-listbox"]').exists()).toBe(false);
+    expect(listboxEl()).toBeNull();
     await button.trigger("keydown", { key: "Enter" });
-    expect(wrapper.find('[data-testid="type-picker-listbox"]').exists()).toBe(true);
-    await wrapper.find('[data-testid="type-picker-listbox"]').trigger("keydown", { key: "Escape" });
-    expect(wrapper.find('[data-testid="type-picker-listbox"]').exists()).toBe(false);
+    expect(listboxEl()).not.toBeNull();
+    listboxEl()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(listboxEl()).toBeNull();
     wrapper.unmount();
   });
 
