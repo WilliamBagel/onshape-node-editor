@@ -55,6 +55,11 @@ const EXCEPTIONS = [
     reason: 'linear-gradient is the canvas grid technique named in STYLE_GUIDE.md (faint #e6e6e3 grid on #f7f7f5); not a decorative colour gradient',
   },
   {
+    file: 'src/app/components/NodePalette.vue',
+    rule: 'gradient',
+    reason: 'linear-gradient is a mask-image scroll fade on .palette-list (black to transparent), not a decorative colour gradient; it signals more rows below the fold',
+  },
+  {
     file: 'src/app/ui/nodeTypeColors.ts',
     rule: 'literal-hex',
     reason: 'NODE_CATEGORY_COLORS is data, not a style declaration: the same values are read by JS (palette type dots, canvas node accents) AND emitted verbatim as CSS custom properties by the module\'s own stylesheet, so there is no single token file they could live in. Every entry is enforced >= 4.5:1 against white by nodeTypeColors.test.ts',
