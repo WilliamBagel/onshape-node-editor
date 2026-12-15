@@ -24,10 +24,10 @@ const CASES: Array<{
     fragments: string[];
 }> = [
     {
-        name: "pattern-graph (cube -> qCreatedBy(BODY) -> linearPattern along cube edge)",
+        name: "pattern-graph (cube -> qCreatedBy(BODY) -> linearPattern along first cube edge)",
         fixture: "qa/fixtures/pattern-graph.json",
-        nodes: 6,
-        connections: 7,
+        nodes: 7,
+        connections: 8,
         fragments: [
             "isLength(definition.length, NONNEGATIVE_LENGTH_BOUNDS)",
             "linearPattern(",
@@ -35,6 +35,7 @@ const CASES: Array<{
             '"sideLength": 0.025 * meter',
             "EntityType.BODY",
             "EntityType.EDGE",
+            "qNthElement(",
         ],
     },
     {

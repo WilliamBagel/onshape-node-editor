@@ -268,6 +268,47 @@
       "literals": {
         "entityType": "EntityType.EDGE"
       }
+    },
+    {
+      "id": "a777777777777777",
+      "kind": "function",
+      "position": {
+        "x": 640,
+        "y": 360
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qNthElement",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "The nth element."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "queryToFilter",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Query to filter."
+        },
+        {
+          "name": "n",
+          "valueType": "number",
+          "scrapedType": "number",
+          "description": "Index of the element.",
+          "defaultLiteral": "0"
+        }
+      ],
+      "utilityId": "qNthElement",
+      "literals": {
+        "n": "0"
+      }
     }
   ],
   "connections": [
@@ -310,6 +351,12 @@
     {
       "source": "f666666666666666",
       "sourceOutput": "return",
+      "target": "a777777777777777",
+      "targetInput": "queryToFilter"
+    },
+    {
+      "source": "a777777777777777",
+      "sourceOutput": "return",
       "target": "d444444444444444",
       "targetInput": "directionOne"
     }
@@ -320,6 +367,7 @@
     "c333333333333333",
     "d444444444444444",
     "e555555555555555",
-    "f666666666666666"
+    "f666666666666666",
+    "a777777777777777"
   ]
 }

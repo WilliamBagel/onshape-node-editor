@@ -58,15 +58,15 @@ const loaded = await page.evaluate(async (text) => {
     }
 }, fixtureText);
 check('loadGraph(fixture) resolves', loaded.ok === true, loaded.ok ? `${loaded.nodes} nodes` : loaded.error);
-check('loadGraph reports 6 nodes', loaded.nodes === 6, String(loaded.nodes));
+check('loadGraph reports 7 nodes', loaded.nodes === 7, String(loaded.nodes));
 
 await page.waitForTimeout(800);
 const inventory = await page.evaluate(() => ({
     nodes: window.editor.getNodes().length,
     connections: window.editor.getConnections().length,
 }));
-check('editor holds fixture graph (6 nodes)', inventory.nodes === 6, String(inventory.nodes));
-check('editor holds fixture wires (7 connections)', inventory.connections === 7, String(inventory.connections));
+check('editor holds fixture graph (7 nodes)', inventory.nodes === 7, String(inventory.nodes));
+check('editor holds fixture wires (8 connections)', inventory.connections === 8, String(inventory.connections));
 
 const built = await page.evaluate(async () => {
     try {
@@ -84,6 +84,7 @@ if (built.ok) {
     check('linearPattern emitted', built.source.includes('linearPattern('));
     check('pattern distance literal 0.025m', built.source.includes('"distance": 0.025 * meter'));
     check('direction from cube EDGEs', built.source.includes('EntityType.EDGE'));
+    check('single edge via qNthElement', built.source.includes('qNthElement('));
 }
 
 const roundTrip = await page.evaluate(() => {
@@ -95,8 +96,8 @@ const roundTrip = await page.evaluate(() => {
         entityType: qcb?.literals?.entityType ?? null,
     };
 });
-check('round-trip keeps 6 nodes', roundTrip.nodes === 6, String(roundTrip.nodes));
-check('round-trip keeps 7 connections', roundTrip.connections === 7, String(roundTrip.connections));
+check('round-trip keeps 7 nodes', roundTrip.nodes === 7, String(roundTrip.nodes));
+check('round-trip keeps 8 connections', roundTrip.connections === 8, String(roundTrip.connections));
 check('round-trip keeps entityType=BODY literal', roundTrip.entityType === 'EntityType.BODY', String(roundTrip.entityType));
 
 await page.screenshot({ path: `${OUT}pattern-graph.png` });
