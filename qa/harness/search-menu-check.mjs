@@ -568,13 +568,13 @@ for (const [label, openKey, panelSel, itemSel] of [
 ]) {
   await page.keyboard.press(openKey);
   await sleep(700);
-  await page.keyboard.press('Tab'); // search input -> first row button
-  await sleep(250);
+  await page.keyboard.press('Tab'); // Wave 3b trap: rows are tabindex=-1
+  await sleep(250);                 // (arrow-key model), Tab stays in-dialog
   const focusedCls = await page.evaluate(() => document.activeElement?.className);
-  check(`${label} keyboard: Tab reaches a row button`, (focusedCls ?? '').includes('item'), `focus=${focusedCls}`);
+  check(`${label} keyboard: Tab trapped on search`, (focusedCls ?? '').includes('search'), `focus=${focusedCls}`);
   await page.keyboard.press('Escape');
   await sleep(400);
-  check(`${label} keyboard: Escape closes from row button`,
+  check(`${label} keyboard: Escape closes palette`,
     (await page.locator(panelSel).count()) === 0);
 }
 
