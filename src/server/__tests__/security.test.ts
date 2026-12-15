@@ -61,6 +61,14 @@ describe("CORS (#45)", () => {
     expect(isAllowedOrigin("https://app.example.com")).toBe(true);
     expect(isAllowedOrigin("https://app.example.com/path")).toBe(false);
   });
+  it("always allows the server's own host (panel served from this origin)", () => {
+    process.env.WEBSITE_HOSTNAME = "onshape-node-editor-web.azurewebsites.net";
+    try {
+      expect(isAllowedOrigin("https://onshape-node-editor-web.azurewebsites.net")).toBe(true);
+    } finally {
+      delete process.env.WEBSITE_HOSTNAME;
+    }
+  });
 });
 
 describe("limits (#39)", () => {
