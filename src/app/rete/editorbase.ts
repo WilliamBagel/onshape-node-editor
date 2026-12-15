@@ -1004,12 +1004,35 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         // Readability floor (owner 2026-12-15, "some of that ui looks
         // kinda bad"): fitting a wide graph (e.g. My Graph, ~2400 units
         // across an ~800px panel) zoomed to 0.33, where port labels and
-        // help buttons were illegible. Never fit below 50% — the graph
-        // centres and overflows slightly instead; pan/zoom from there.
+        // help buttons were illegible. Never fit below 50% — re-centre
+        // the bounds at the floor zoom (same math as zoomAt: set the
+        // translation so bounds centre sits at viewport centre, then
+        // zoom with zero offset) and overflow slightly instead.
         const k = area.area.transform.k;
         if (Number.isFinite(k) && k > 0 && k < MIN_FIT_ZOOM) {
-            const rect = container.getBoundingClientRect();
-            await area.area.zoom(MIN_FIT_ZOOM, rect.width / 2, rect.height / 2);
+            let minX = Infinity;
+            let minY = Infinity;
+            let maxX = -Infinity;
+            let maxY = -Infinity;
+            for (const node of nodes) {
+                const view = area.nodeViews.get(node.id);
+                if (view == null) continue;
+                const w = node.width ?? view.element.clientWidth;
+                const h = node.height ?? view.element.clientHeight;
+                minX = Math.min(minX, view.position.x);
+                minY = Math.min(minY, view.position.y);
+                maxX = Math.max(maxX, view.position.x + w);
+                maxY = Math.max(maxY, view.position.y + h);
+            }
+            if (Number.isFinite(minX)) {
+                const cx = (minX + maxX) / 2;
+                const cy = (minY + maxY) / 2;
+                const w = container.clientWidth;
+                const h = container.clientHeight;
+                area.area.transform.x = w / 2 - cx * MIN_FIT_ZOOM;
+                area.area.transform.y = h / 2 - cy * MIN_FIT_ZOOM;
+                await area.area.zoom(MIN_FIT_ZOOM, 0, 0);
+            }
         }
         await settleConnections();
     };
