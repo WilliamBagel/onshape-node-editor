@@ -158,11 +158,72 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
         name: "bnScaleElements",
         source: `function bnScaleElements(context is Context, id is Id, definition is map) returns nothing
 {
-\topTransform(context, id, { "entities" : definition.entities, "transform" : scaleUniformly(definition.scale) });
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : scaleUniformly(definition.scale) });
 }`,
       },
     },
     ports: UTILITY_BY_ID["bnScaleElements"].inputs,
+  },
+  bnTransformElements: {
+    def: {
+      utilityId: "bnTransformElements",
+      displayName: "bnTransformElements",
+      tooltip: "Blender Transform Geometry (uniform transform). Generated helper bnTransformElements wrapping opTransform with a Transform input.",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+        { key: "transform", mapKey: "transform" },
+      ],
+      fsFunction: "bnTransformElements",
+      helper: {
+        name: "bnTransformElements",
+        source: `function bnTransformElements(context is Context, id is Id, definition is map) returns nothing
+{
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : definition.transform });
+}`,
+      },
+    },
+    ports: UTILITY_BY_ID["bnTransformElements"].inputs,
+  },
+  bnRotateElements: {
+    def: {
+      utilityId: "bnRotateElements",
+      displayName: "bnRotateElements",
+      tooltip: "Blender Rotate Elements/Instances (uniform rotation about origin). Generated helper bnRotateElements wrapping opTransform+rotationMatrix3d.",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+        { key: "axis", mapKey: "axis" },
+        { key: "angle", mapKey: "angle" },
+      ],
+      fsFunction: "bnRotateElements",
+      helper: {
+        name: "bnRotateElements",
+        source: `function bnRotateElements(context is Context, id is Id, definition is map) returns nothing
+{
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(definition.axis, definition.angle), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
+}`,
+      },
+    },
+    ports: UTILITY_BY_ID["bnRotateElements"].inputs,
+  },
+  bnTranslateElements: {
+    def: {
+      utilityId: "bnTranslateElements",
+      displayName: "bnTranslateElements",
+      tooltip: "Blender Translate Elements/Instances (uniform translation). Generated helper bnTranslateElements wrapping opTransform+transform(translation).",
+      definition: [
+        { key: "entities", mapKey: "entities" },
+        { key: "translation", mapKey: "translation" },
+      ],
+      fsFunction: "bnTranslateElements",
+      helper: {
+        name: "bnTranslateElements",
+        source: `function bnTranslateElements(context is Context, id is Id, definition is map) returns nothing
+{
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(definition.translation) });
+}`,
+      },
+    },
+    ports: UTILITY_BY_ID["bnTranslateElements"].inputs,
   },
   instanceOnPoints: {
     def: {

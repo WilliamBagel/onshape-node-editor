@@ -64,8 +64,13 @@ describe('spec catalog (#7)', () => {
         // Wave 1 cached-spec synthetics (cPoint/sheetMetal*/pcb*/...), +13, 2026-12-15;
         // Wave 1 bn grey-outs for absent plan names, +10, 2026-12-15;
         // Wave 4b sketch builders (bnSkArc/Ellipse/EllipticalArc/Rectangle/
-        // Polyline/RegularPolygon), +6, 2026-12-15).
-        expect(defaultCatalog.entries.length).toBe(1262);
+        // Polyline/RegularPolygon), +6, 2026-12-15;
+        // Blender-parity wave (bnTransformElements/bnRotateElements/
+        // bnTranslateElements/bnBoundBox nodeable, +4; bnConvexHull/
+        // bnSortElements/bnShuffleElements/bnPointsToVertices/
+        // bnMergeByDistance/bnDistributePointsOnFaces grey-outs, +6,
+        // 2026-12-15).
+        expect(defaultCatalog.entries.length).toBe(1272);
         const keys = defaultCatalog.entries.map((e) => e.key);
         expect(new Set(keys).size).toBe(keys.length);
     });
