@@ -61,7 +61,7 @@ import { createArrayNode, createMathExpressionNode, createNodeFromCatalogEntry, 
 import { cachedSpecResolver } from "../onshape/feature-spec-cache";
 import { GroupNode } from "./nodes/groupinstancenode";
 import { DefineFeatureNode, type DefineFeatureState } from "./nodes/definefeaturenode";
-import { AutoInputNode, AUTO_INPUT_OUTPUT_KEY } from "./nodes/autoinputnode";
+import { AutoInputNode, AUTO_INPUT_OUTPUT_KEY, AUTO_INPUT_VALUE_KEY } from "./nodes/autoinputnode";
 import { assertGroupableSelection, commonGroupParent, createGroupDefinition, extractBoundarySockets, wouldCreateGroupCycle, type GroupDefinition, type GroupSocketPatch } from "./groups/groupmodel";
 import { GroupEditorController, type GroupBoundaryState } from "./groups/group-editor";
 import { waitForPaintFrames } from './paintframes';
@@ -1377,6 +1377,27 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         return context;
     });
 
+    // Wave 4a (nodelib P1-7a): palette-placed Auto Input binds on a normal
+    // socket-to-socket wire too — a typed output wired into its "value"
+    // input types the new parameter, then the typed wire is removed (the
+    // parameter now flows out of the node's own output). Drag-drop binding
+    // (bindAutoInput via pointer) is unchanged.
+    editor.addPipe(async (context) => {
+        if (context.type === "connectioncreated") {
+            const conn = context.data as { id: string; source: string; sourceOutput: string; target: string; targetInput: string };
+            const targetNode = editor.getNode(conn.target);
+            if (targetNode instanceof AutoInputNode && conn.targetInput === AUTO_INPUT_VALUE_KEY && !targetNode.isBound()) {
+                await bindAutoInput(
+                    { nodeId: conn.source, key: conn.sourceOutput, side: "output" },
+                    targetNode,
+                    { rewireExisting: false },
+                );
+                await editor.removeConnection(conn.id).catch(() => undefined);
+            }
+        }
+        return context;
+    });
+
     const applyHistorySnapshot = async (snapshot: string): Promise<void> => {
         historyApplying = true;
         try {
@@ -1745,7 +1766,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
      * (graph unchanged) when the type cannot be a parameter, when the
      * node is already bound, or when there is not exactly one Define node.
      */
-    const bindAutoInput = async (pending: PendingWireDrag, autoNode: AutoInputNode): Promise<void> => {
+    const bindAutoInput = async (pending: PendingWireDrag, autoNode: AutoInputNode, options?: { rewireExisting?: boolean }): Promise<void> => {
         if (autoNode.isBound()) {
             notifyDragMessage(
                 `"${autoNode.getTitle()}" is already bound to ${autoNode.getBoundParamKey()} — delete it to bind a different parameter.`,
@@ -1790,14 +1811,19 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         autoNode.bind(paramKey, socket?.valueType ?? parseValueType("unknown"));
         await area.update("node", autoNode.id);
         if (pending.side === "output") {
-            const existing = editor.getConnections()
-                .filter((c) => c.source === pending.nodeId && c.sourceOutput === pending.key);
-            if (existing.length === 1) {
-                const wire = existing[0];
-                const targetNode = editor.getNode(wire.target);
-                await editor.removeConnection(wire.id);
-                if (targetNode != null) {
-                    await addWireBetween(autoNode, AUTO_INPUT_OUTPUT_KEY, targetNode, wire.targetInput);
+            // Wave 4a: bind-on-wire passes rewireExisting:false — the
+            // triggering wire fed this node's own "value" input, so there
+            // is no downstream consumer to rewire (the pipe removes it).
+            if (options?.rewireExisting !== false) {
+                const existing = editor.getConnections()
+                    .filter((c) => c.source === pending.nodeId && c.sourceOutput === pending.key);
+                if (existing.length === 1) {
+                    const wire = existing[0];
+                    const targetNode = editor.getNode(wire.target);
+                    await editor.removeConnection(wire.id);
+                    if (targetNode != null) {
+                        await addWireBetween(autoNode, AUTO_INPUT_OUTPUT_KEY, targetNode, wire.targetInput);
+                    }
                 }
             }
         } else {

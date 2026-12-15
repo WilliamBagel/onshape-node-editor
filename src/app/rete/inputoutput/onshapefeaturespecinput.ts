@@ -162,7 +162,17 @@ export class OnshapeFeatureSpecInput extends OnshapeInput<any> {
                     `it cannot be emitted as a definition-map value.`,
                 );
             }
-            return `${enumSpec.enumName}.${enumSpec.value}`;
+            // Wave 4a (nodelib P2-1): an unset enum value must never emit
+            // the trailing-dot form `EnumType.` — fall back to the spec's
+            // first option (the mode the UI stores by default).
+            const member = enumSpec.value == null || enumSpec.value === "" ? enumSpec.options?.[0] : enumSpec.value;
+            if (member == null || member === "") {
+                throw new Error(
+                    `Cannot generate FeatureScript: Enum parameter "${(spec as unknown as { parameterId?: string }).parameterId ?? '?'}" has no value and the spec lists no options; ` +
+                    `wire it or set its literal on the node.`,
+                );
+            }
+            return `${enumSpec.enumName}.${member}`;
         } else if (spec.type === "String") {
             return `"${escapeFsString(String(spec.value ?? ""))}"`;
         } else if (spec.type === "Boolean") {
