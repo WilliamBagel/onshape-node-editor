@@ -197,11 +197,12 @@ function catmullRom(pts: SketchPadPoint[], isClosed: boolean, perSeg: number): S
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 200px;
+  min-width: 220px;
 }
 
 .sketch-pad-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 11px;
