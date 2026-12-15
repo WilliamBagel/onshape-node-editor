@@ -519,11 +519,13 @@ export function mergeFeatureStudioSources(existing: string, incoming: string): s
     };
 
     // The `FeatureScript <version>;` statement is module-level and legal
-    // only once, ahead of the declarations. In generated sources it rides
-    // in an 'other' segment (with the header comments); emit exactly one
-    // copy (incoming wins) right after the imports and strip it from the
-    // 'other' segments. Emitting it mid-file is a parse error (live
-    // 2026-12-15: every insert into a merged studio 409'd).
+    // only once, as the FIRST statement of the file (comments may precede
+    // it; an import before it makes the parser read the module version
+    // as 0 — "Cannot import a module with FeatureScript version: 2960
+    // from module with older version 0", live 2026-12-15). In generated
+    // sources it rides in an 'other' segment (with the header comments);
+    // emit exactly one copy (incoming wins) at the very top and strip it
+    // from the 'other' segments. Emitting it mid-file is a parse error.
     const VERSION_LINE_PATTERN = /^FeatureScript [\d.]+;$/;
     let versionLine: string | undefined;
     const stripVersionLines = (text: string): string => {
@@ -553,8 +555,8 @@ export function mergeFeatureStudioSources(existing: string, incoming: string): s
     }
 
     const texts = [
-        ...importTexts,
         ...(versionLine !== undefined ? [versionLine] : []),
+        ...importTexts,
         ...byName('function'),
         ...byName('defineFeature'),
         ...otherTexts,
