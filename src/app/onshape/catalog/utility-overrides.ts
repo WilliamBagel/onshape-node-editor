@@ -1607,6 +1607,35 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evPointsDeviation({context}, {"points" : {points}, "topologies" : {topologies}, "allDeviations" : {allDeviations}, "showDeviation" : {showDeviation}, "limit" : {limit}})',
         tooltip: 'Maps to FeatureScript evPointsDeviation(context, arg) (Modeling/evaluate).',
     },
+    // Wave 4k: curvature-derivative ev* reads (evaluate.fs preconditions).
+    'evEdgeCurvatureDerivative::': {
+        utilityId: 'evEdgeCurvatureDerivative',
+        displayName: 'evEdgeCurvatureDerivative',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('edge', 'Query', 'Edge to evaluate.'),
+            port('parameter', 'number', 'Point along the curve, 0..1.', '0.5'),
+            port('arcLengthParameterization', 'Boolean', 'Parameter measures arc length (std default true).', 'true'),
+        ],
+        outputs: [port('return', 'Vector', 'Curvature derivative at the parameter.')],
+        template: 'evEdgeCurvatureDerivative({context}, {"edge" : {edge}, "parameter" : {parameter}, "arcLengthParameterization" : {arcLengthParameterization}})',
+        tooltip: 'Maps to FeatureScript evEdgeCurvatureDerivative(context, arg) (Modeling/evaluate).',
+    },
+    'evFaceCurvatureDerivative::': {
+        utilityId: 'evFaceCurvatureDerivative',
+        displayName: 'evFaceCurvatureDerivative',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('face', 'Query', 'Face to evaluate.'),
+            port('parameter', 'Vector', 'Surface parameter (u, v).'),
+            port('direction', 'Vector', '3D tangent-space direction.'),
+        ],
+        outputs: [port('return', 'MatrixWithUnits', 'Curvature derivative matrix.')],
+        template: 'evFaceCurvatureDerivative({context}, {"face" : {face}, "parameter" : {parameter}, "direction" : {direction}})',
+        tooltip: 'Maps to FeatureScript evFaceCurvatureDerivative(context, arg) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',

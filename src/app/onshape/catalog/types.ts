@@ -49,6 +49,7 @@ export type CatalogValueType =
     | 'EdgeCurvatureResult'
     | 'FaceCurvatureResult'
     | 'BSplineCurve'
+    | 'MatrixWithUnits'
     | 'Query'
     /** `array` of an element the catalog does not further type (e.g. `array<Transform>`). */
     | 'array'
