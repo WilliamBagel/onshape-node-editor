@@ -1777,6 +1777,22 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'evMaxTolerance({context}, {"entities" : {entities}})',
         tooltip: 'Maps to FeatureScript evMaxTolerance(context, arg) (Modeling/evaluate).',
     },
+    // evOffsetDetection (evaluate.fs:1389): precondition bodies is Query,
+    // offsetTolerance undefined-or-length. Returns OffsetGroup[] (side0/side1
+    // transient queries + offsetLow/High) — opaque map elements, array out.
+    'evOffsetDetection::': {
+        utilityId: 'evOffsetDetection',
+        displayName: 'evOffsetDetection',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('bodies', 'Query', 'Bodies to detect offsets between.'),
+            port('offsetTolerance', 'ValueWithUnits', 'Offset tolerance (optional; FS default treats undefined as no tolerance).', '0 * millimeter'),
+        ],
+        outputs: [port('return', 'array', 'Offset groups (side0/side1 queries + low/high offsets).')],
+        template: 'evOffsetDetection({context}, {"bodies" : {bodies}, "offsetTolerance" : {offsetTolerance}})',
+        tooltip: 'Maps to FeatureScript evOffsetDetection(context, definition) (Modeling/evaluate).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
@@ -1897,5 +1913,26 @@ export function evToleranceEntries(): CatalogEntry[] {
     return [
         mk('evTolerances', 'Map of entity query to tolerance.'),
         mk('evMaxTolerance', 'Map with entity and tolerance of the worst offender.'),
+        // Wave 4m: evOffsetDetection has no scraped catalog entry either;
+        // synthetic entry (template from the UTILITY_OVERRIDES entry above).
+        // NOTE: factory name kept for import stability.
+        {
+            key: 'evOffsetDetection::utility',
+            name: 'evOffsetDetection',
+            category: 'Utility',
+            file: 'evOffsetDetection',
+            descriptor: 'utility',
+            signature: 'evOffsetDetection(context, definition)',
+            description: 'Maps to FeatureScript evOffsetDetection(context, definition) (Modeling/evaluate).',
+            kind: 'value',
+            nodeable: true,
+            utilityId: 'evOffsetDetection',
+            inputs: [
+                port('context', 'Context', 'Feature context (wire a context output).'),
+                port('bodies', 'Query', 'Bodies to detect offsets between.'),
+                port('offsetTolerance', 'ValueWithUnits', 'Offset tolerance (optional; FS default treats undefined as no tolerance).', '0 * millimeter'),
+            ],
+            outputs: [port('return', 'array', 'Offset groups (side0/side1 queries + low/high offsets).')],
+        },
     ];
 }
