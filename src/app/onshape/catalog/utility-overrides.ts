@@ -1015,6 +1015,78 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         template: 'plane({origin}, {normal})',
         tooltip: 'Maps to FeatureScript plane(origin, normal) (Math).',
     },
+    // Wave 4c (nodelib P1-3): curated overrides for scraped-untyped query
+    // functions (std signatures pinned from query.fs). Map-pattern forms
+    // (qHasAttributeWithValueMatching/qAttributeFilter/qAttributeQuery)
+    // stay hidden — a map literal is not authorable as a node port value.
+    'qIntersection::': {
+        utilityId: 'qIntersection',
+        displayName: 'qIntersection',
+        kind: 'value',
+        inputs: [
+            port('subqueries', 'array', 'Subqueries to intersect (wire an array of Query).'),
+        ],
+        outputs: [port('return', 'Query', 'Intersection of the subqueries.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qIntersection(subqueries) (Modeling/query).',
+    },
+    'qHasAttributeWithValue::': {
+        utilityId: 'qHasAttributeWithValue',
+        displayName: 'qHasAttributeWithValue',
+        kind: 'value',
+        inputs: [
+            port('name', 'String', 'Attribute name to match.', '""'),
+            port('value', 'String', 'Attribute value to match.', '""'),
+        ],
+        outputs: [port('return', 'Query', 'Query filter matching the attribute.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qHasAttributeWithValue(name, value) filter (Modeling/query).',
+    },
+    'qPatternInstances::': {
+        utilityId: 'qPatternInstances',
+        displayName: 'qPatternInstances',
+        kind: 'value',
+        inputs: [
+            port('featureId', 'Id', 'Id of the pattern feature.', undefined, 'Id'),
+            port('instanceNames', 'array', 'Pattern instance names.', undefined, 'String'),
+            port('entityType', 'Enum', 'Entity type to query.', 'EntityType.BODY', 'EntityType'),
+        ],
+        outputs: [port('return', 'Query', 'Entities in the named pattern instances.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qPatternInstances(featureId, instanceNames, entityType) (Modeling/query).',
+    },
+    'qSplitBy::': {
+        utilityId: 'qSplitBy',
+        displayName: 'qSplitBy',
+        kind: 'value',
+        inputs: [
+            port('featureId', 'Id', 'Id of the splitting feature.', undefined, 'Id'),
+            port('entityType', 'Enum', 'Entity type to query.', 'EntityType.BODY', 'EntityType'),
+            port('backBody', 'Boolean', 'Whether to take the back body.', 'false'),
+        ],
+        outputs: [port('return', 'Query', 'Entities on one side of the split.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript qSplitBy(featureId, entityType, backBody) (Modeling/query).',
+    },
+    'sketchEntityQuery::': {
+        utilityId: 'sketchEntityQuery',
+        displayName: 'sketchEntityQuery',
+        kind: 'value',
+        inputs: [
+            port('operationId', 'Id', 'Sketch operation id.', undefined, 'Id'),
+            port('entityType', 'Enum', 'Entity type to query.', 'EntityType.BODY', 'EntityType'),
+            port('sketchEntityId', 'String', 'Sketch entity id.', '""'),
+        ],
+        outputs: [port('return', 'Query', 'The sketch entity as a query.', undefined, 'Query')],
+        tooltip: 'Maps to FeatureScript sketchEntityQuery(operationId, entityType, sketchEntityId) (Modeling/query).',
+    },
+    'evaluateQuery::': {
+        utilityId: 'evaluateQuery',
+        displayName: 'evaluateQuery',
+        kind: 'value',
+        inputs: [
+            port('context', 'Context', 'Feature context (wire a context output).'),
+            port('query', 'Query', 'Query to evaluate.'),
+        ],
+        outputs: [port('return', 'array', 'Evaluated entities.')],
+        tooltip: 'Maps to FeatureScript evaluateQuery(context, query) (Modeling/query).',
+    },
     'qOwnedByBody::': {
         utilityId: 'qOwnedByBody',
         displayName: 'qOwnedByBody',
