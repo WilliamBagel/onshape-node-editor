@@ -355,21 +355,44 @@ const DEFINE_FEATURE_PATTERN = /^export const (\w+)\s*=/;
 const FUNCTION_PATTERN = /^export function (\w+)\s*\(/;
 
 /**
- * Split a source into top-level segments: a segment starts at a line
- * beginning at column 0 (no leading whitespace) and includes following
- * indented/blank lines until the next column-0 line. Trailing blank lines
- * within each segment are trimmed; all other text is preserved byte-exact.
- * Lines before the first column-0 line (if any) form a leading segment.
+ * Split a source into top-level segments. A new segment starts at a
+ * column-0 line only when the current segment's braces are balanced
+ * (depth 0) — generated FeatureScript puts the opening `{` and closing
+ * `});` of a defineFeature/function body at column 0, and splitting
+ * there would shred one definition into unbalanced fragments. Trailing
+ * blank lines within each segment are trimmed; all other text is
+ * preserved byte-exact.
  */
 function splitSourceSegments(source: string): SourceSegment[] {
     const linesBySegment: string[][] = [];
+    let depth = 0;
     for (const line of source.split('\n')) {
         const isColumnZero = line.length > 0 && line[0] !== ' ' && line[0] !== '\t';
-        if (isColumnZero || linesBySegment.length === 0) {
+        // A column-0 line opens a new segment only at a statement boundary:
+        // brace depth 0 AND the current segment's last non-blank line ends
+        // a statement (`;`/`}`) or is a comment. The signature line of a
+        // defineFeature ends in `)` at depth 0, so the following `{` line
+        // must NOT split — the terminator check keeps the body attached.
+        let boundary = false;
+        if (isColumnZero && depth === 0 && linesBySegment.length > 0) {
+            const current = linesBySegment[linesBySegment.length - 1];
+            for (let i = current.length - 1; i >= 0; i--) {
+                const trimmed = current[i].trim();
+                if (trimmed === '') continue;
+                boundary = trimmed.endsWith(';') || trimmed.endsWith('}') || trimmed.startsWith('//');
+                break;
+            }
+        }
+        if (boundary || linesBySegment.length === 0) {
             linesBySegment.push([line]);
         } else {
             linesBySegment[linesBySegment.length - 1].push(line);
         }
+        for (const ch of line) {
+            if (ch === '{') depth++;
+            else if (ch === '}') depth--;
+        }
+        if (depth < 0) depth = 0;
     }
 
     const segments: SourceSegment[] = [];
@@ -438,6 +461,13 @@ export function mergeFeatureStudioSources(existing: string, incoming: string): s
         return null;
     }
     if (!incomingSegments.some((segment) => segment.kind === 'defineFeature')) {
+        return null;
+    }
+    // Merge only engages when the studio already holds generated features.
+    // A studio with no defineFeature is foreign/hand-written content —
+    // grafting generated code into it (preserving its stray statements as
+    // 'other' segments) would corrupt both sides; overwrite instead.
+    if (!existingSegments.some((segment) => segment.kind === 'defineFeature')) {
         return null;
     }
 
