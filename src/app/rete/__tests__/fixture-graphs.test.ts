@@ -95,6 +95,13 @@ const CASES: Array<{
         connections: 21,
         fragments: ["loft(context,", "bnSkFitSpline("],
     },
+    {
+        name: "vase-graph (loft through three pad-drawn profiles: base/belly/neck)",
+        fixture: "qa/fixtures/vase-graph.json",
+        nodes: 25,
+        connections: 30,
+        fragments: ["loft(context,", "bnSkFitSpline("],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {
