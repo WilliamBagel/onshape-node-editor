@@ -103,3 +103,34 @@ Notes
   already refuted 11 stale items with evidence).
 - Root re-runs the full battery after each wave merge; live CDP
   verification for user-visible changes before calling a wave done.
+
+Status as of 2026-12-15 ~05:30Z (HEAD ffda543 + this note)
+----------------------------------------------------------
+Wave 0 DONE (deployed 49464504396, bundle index-Cw_YpbpL.js).
+Wave 1 DONE (palette synthetics + bn grey-outs; deployed in the
+  waves1-3a batch — first deploy attempt 49469225567 failed on a
+  harness hover-focus flake, fixed in-tree).
+Wave 2 DONE (ParameterArray template-driven member + converted
+  defaults, Enum null guard, hidden String inerting).
+Wave 3a DONE (TypePicker teleport; reposition-on-scroll fix after the
+  failed deploy showed close-on-scroll breaks automation clicks;
+  QueryList keyboard delete; boot pill; panel max-widths).
+Wave 3b DONE (palette Tab trap + rows tabindex=-1; DebugGrid keyboard
+  + sort buttons/aria-sort; TopBar <900px responsive; panel
+  max-height floor).
+Wave 4a DONE (Enum unset guard; AutoInput "value" socket + bind-on-
+  wire pipe).
+Wave 4b DONE (6 sketch builders; catalog 1260).
+Wave 4c DONE (qIntersection/qHasAttributeWithValue/qPatternInstances/
+  qSplitBy/sketchEntityQuery/evaluateQuery curated).
+Wave 4d DONE subset (evArea/evLength/evVolume/evApproximateCentroid/
+  evApproximateMassProperties/evBox3d). Remaining ev* (~41) still
+  palette-hidden — each needs its arg-map shape pinned.
+Wave 5 DONE (corpus harnesses in PR CI on shared QA_URL; deploy
+  corpus steps reuse QA_URL; uniform !cancelled evidence gates;
+  context-menu-audit on ensureServer).
+Combined deploy of waves 1-5: run 49471132632 (in flight at note time).
+Remaining: live CDP spot-verify of wave 3b/4a surfaces, master FF
+batch + AGENTS.md test-count line, remaining ev* (41), annotations
+query-type residual (wave 4 ledger item), settings-dialog owner
+sign-off, loft parked (persistent-sketch node type, L).
