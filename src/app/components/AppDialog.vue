@@ -339,6 +339,7 @@ export default defineComponent({
 }
 
 .app-dialog--wide .app-dialog-body::-webkit-scrollbar { width: 10px; }
+.app-dialog--wide .app-dialog-body::-webkit-scrollbar-button { display: none; }
 .app-dialog--wide .app-dialog-body::-webkit-scrollbar-track { background: var(--surface-sunken); }
 .app-dialog--wide .app-dialog-body::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 5px; border: 2px solid var(--surface-sunken); }
 
