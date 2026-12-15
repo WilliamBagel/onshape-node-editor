@@ -146,3 +146,71 @@ describe("DefineFeatureNode.updateParameter enum/default editing", () => {
         expect(n.getFeaturescript({})).toContain('annotation{"Default" : true}');
     });
 });
+
+describe("DefineFeatureNode parameter annotations (#100: UIHint + query Filter)", () => {
+    it("emits the hole.fs-style Filter annotation for a Query parameter", () => {
+        const fs = node([
+            {
+                annotation: { type: "Name", value: "locations" },
+                btType: "BTParameterSpecQuery-174",
+                filter: "EntityType.VERTEX && SketchObject.YES && ModifiableEntityOnly.YES || BodyType.MATE_CONNECTOR",
+            },
+        ]).getFeaturescript({});
+        expect(fs).toContain('annotation{"Filter" : EntityType.VERTEX && SketchObject.YES && ModifiableEntityOnly.YES || BodyType.MATE_CONNECTOR}');
+        const filterAt = fs.indexOf('"Filter"');
+        const declAt = fs.indexOf("is Query;");
+        expect(filterAt).toBeGreaterThan(-1);
+        expect(declAt).toBeGreaterThan(filterAt);
+    });
+
+    it("emits a UIHint annotation and refuses unknown members loudly", () => {
+        const ok = node([
+            { annotation: { type: "Name", value: "depth" }, btType: "BTParameterSpecQuantity-173", uiHint: "ALWAYS_HIDDEN" },
+        ]).getFeaturescript({});
+        expect(ok).toContain('annotation{"UIHint" : UIHint.ALWAYS_HIDDEN}');
+        expect(() =>
+            node([
+                { annotation: { type: "Name", value: "depth" }, btType: "BTParameterSpecQuantity-173", uiHint: "WHENEVER" },
+            ]).getFeaturescript({}),
+        ).toThrow(/unknown UIHint "WHENEVER"/);
+    });
+
+    it("refuses a malformed Filter expression instead of emitting broken FeatureScript", () => {
+        expect(() =>
+            node([
+                { annotation: { type: "Name", value: "entities" }, btType: "BTParameterSpecQuery-174", filter: "EntityType.FACE; evil" },
+            ]).getFeaturescript({}),
+        ).toThrow(/invalid query Filter/);
+        expect(() =>
+            node([
+                { annotation: { type: "Name", value: "entities" }, btType: "BTParameterSpecQuery-174", filter: "(EntityType.FACE" },
+            ]).getFeaturescript({}),
+        ).toThrow(/invalid query Filter/);
+    });
+
+    it("does not emit a Filter on non-Query parameters", () => {
+        const fs = node([
+            { annotation: { type: "Name", value: "depth" }, btType: "BTParameterSpecQuantity-173", filter: "EntityType.FACE" },
+        ]).getFeaturescript({});
+        expect(fs).not.toContain('"Filter"');
+    });
+
+    it("updateParameter sets/clears uiHint and filter; state + serialization round-trip them", () => {
+        const n = node([
+            { annotation: { type: "Name", value: "entities" }, btType: "BTParameterSpecQuery-174" },
+        ]);
+        const socketKey = n.parameterKeys()[0];
+        expect(n.updateParameter(socketKey, { uiHint: "INITIAL_FOCUS", filter: "EntityType.BODY" })).toBe(true);
+        const state = n.getDefineFeatureState();
+        expect(state.parameters[0].uiHint).toBe("INITIAL_FOCUS");
+        expect(state.parameters[0].filter).toBe("EntityType.BODY");
+        const roundTripped = DefineFeatureNode.fromJSON(n.toJSON());
+        expect(roundTripped.getPreconditions()[0].uiHint).toBe("INITIAL_FOCUS");
+        expect(roundTripped.getPreconditions()[0].filter).toBe("EntityType.BODY");
+        expect(n.updateParameter(socketKey, { uiHint: "", filter: "" })).toBe(true);
+        expect(n.getPreconditions()[0].uiHint).toBeUndefined();
+        expect(n.getPreconditions()[0].filter).toBeUndefined();
+        expect(n.getFeaturescript({})).not.toContain("UIHint");
+        expect(n.getFeaturescript({})).not.toContain('"Filter"');
+    });
+});

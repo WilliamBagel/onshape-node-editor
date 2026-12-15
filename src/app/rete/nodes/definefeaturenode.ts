@@ -51,6 +51,56 @@ export function btTypeToValueType(btType: string): string {
     return BT_TYPE_VALUE_TYPE[btType] ?? "unknown";
 }
 
+/**
+ * `UIHint` annotation members, audited from std-library usage
+ * (hole.fs, chamfer.fs, primitives.fs predecessors): the complete set of
+ * `UIHint.<member>` values shipped features use. Emission validates
+ * against this list and refuses loudly on anything else (#100).
+ */
+export const UI_HINT_MEMBERS = [
+    "ALLOW_ARRAY_FOCUS",
+    "ALLOW_QUERY_ORDER",
+    "ALWAYS_HIDDEN",
+    "ALWAYS_USE_DEPENDENCIES",
+    "CAN_BE_TOLERANT",
+    "CAN_BE_TOLERANT_DIAMETER",
+    "COLLAPSE_ARRAY_ITEMS",
+    "CONTROL_VISIBILITY",
+    "DISPLAY_SHORT",
+    "FIRST_IN_ROW",
+    "FOCUS_INNER_QUERY",
+    "FOCUS_ON_VISIBLE",
+    "HORIZONTAL_ENUM",
+    "INITIAL_FOCUS",
+    "MATCH_LAST_ARRAY_ITEM",
+    "MATE_CONNECTOR_AXIS_TYPE",
+    "NO_PREVIEW_PROVIDED",
+    "OPPOSITE_DIRECTION",
+    "PREVENT_ARRAY_REORDER",
+    "PREVENT_CREATING_NEW_MATE_CONNECTORS",
+    "PRIMARY_AXIS",
+    "READ_ONLY",
+    "REMEMBER_PREVIOUS_VALUE",
+    "SHOW_CREATE_SELECTION",
+    "SHOW_LABEL",
+    "UNCONFIGURABLE",
+] as const;
+
+const UI_HINT_MEMBER_SET: ReadonlySet<string> = new Set(UI_HINT_MEMBERS);
+
+/** Balanced `()`/`[]` in a query Filter expression (charset checked at emission). */
+function balancedFilterExpression(expression: string): boolean {
+    let depth = 0;
+    for (const ch of expression) {
+        if (ch === "(" || ch === "[") depth++;
+        else if (ch === ")" || ch === "]") {
+            depth--;
+            if (depth < 0) return false;
+        }
+    }
+    return depth === 0;
+}
+
 export interface DefineFeatureParameterState {
     socketKey: string;
     name: string;
@@ -60,6 +110,10 @@ export interface DefineFeatureParameterState {
     enumName?: string;
     /** "Default" annotation value as panel text (boolean renders true/false). */
     defaultValue?: string;
+    /** `UIHint` annotation member (e.g. ALWAYS_HIDDEN), unset = no hint. */
+    uiHint?: string;
+    /** Query `Filter` annotation expression (Query parameters only). */
+    filter?: string;
 }
 
 export interface DefineFeatureState {
@@ -87,6 +141,20 @@ export interface Precondition {
      * Enum parameters).
      */
     defaultValue?: string | boolean
+    /**
+     * `UIHint` annotation member emitted as
+     * `annotation{"UIHint" : UIHint.<member>}` (issue #100). Validated
+     * against `UI_HINT_MEMBERS` at emission; unknown members refuse
+     * loudly instead of emitting a hint Onshape would reject.
+     */
+    uiHint?: string
+    /**
+     * Query `Filter` annotation expression (issue #100), emitted verbatim
+     * as `annotation{"Filter" : <expression>}` for Query parameters only
+     * (e.g. `EntityType.FACE && ModifiableEntityOnly.YES`, the hole.fs
+     * form). Ignored for non-Query parameters.
+     */
+    filter?: string
 }
 
 export interface DefineFeatureData {
@@ -180,6 +248,8 @@ export class DefineFeatureNode extends OnshapeNode {
                 btType: precondition.btType,
                 enumName: precondition.enumName,
                 defaultValue: precondition.defaultValue === undefined ? undefined : String(precondition.defaultValue),
+                uiHint: precondition.uiHint,
+                filter: precondition.filter,
             })),
         };
     }
@@ -234,7 +304,7 @@ export class DefineFeatureNode extends OnshapeNode {
     }
 
     /** Rename/retype the parameter currently exposed as `socketKey`. */
-    updateParameter(socketKey: string, patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string }): boolean {
+    updateParameter(socketKey: string, patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string; uiHint?: string; filter?: string }): boolean {
         const index = this.parameterKeys().indexOf(socketKey);
         if (index < 0) return false;
         const precondition = this.preconditions[index];
@@ -260,6 +330,22 @@ export class DefineFeatureNode extends OnshapeNode {
                 precondition.defaultValue = defaultValue === 'true';
             } else {
                 precondition.defaultValue = defaultValue;
+            }
+        }
+        if (patch.uiHint != null) {
+            const uiHint = patch.uiHint.trim();
+            if (uiHint === "") {
+                delete precondition.uiHint;
+            } else {
+                precondition.uiHint = uiHint;
+            }
+        }
+        if (patch.filter != null) {
+            const filter = patch.filter.trim();
+            if (filter === "") {
+                delete precondition.filter;
+            } else {
+                precondition.filter = filter;
             }
         }
         this.rebuildOutputs();
@@ -375,6 +461,26 @@ export class DefineFeatureNode extends OnshapeNode {
                         ? `${toFsIdentifier(String(precondition.enumName ?? ''), 'Enum')}.${toFsIdentifier(bareDefault, 'DEFAULT')}`
                         : `"${escapeFsString(rawDefault)}"`;
                 preconditionString += `\tannotation{"Default" : ${defaultLiteral}}\n`
+            }
+            if (precondition.uiHint != null && precondition.uiHint !== "") {
+                if (!UI_HINT_MEMBER_SET.has(precondition.uiHint)) {
+                    throw new Error(
+                        `Cannot generate FeatureScript: parameter "${precondition.annotation.value}" has unknown UIHint "${precondition.uiHint}" (known members: ${UI_HINT_MEMBERS.join(", ")}).`,
+                    );
+                }
+                preconditionString += `\tannotation{"UIHint" : UIHint.${precondition.uiHint}}\n`
+            }
+            if (precondition.filter != null && precondition.filter !== "" && precondition.btType === 'BTParameterSpecQuery-174') {
+                const filter = precondition.filter.trim();
+                // Filter expressions are boolean combinations of enum terms
+                // (`EntityType.FACE && ModifiableEntityOnly.YES`); anything
+                // outside that alphabet would break out of the annotation.
+                if (!/^[A-Za-z0-9_().&|! \t]+$/.test(filter) || !balancedFilterExpression(filter)) {
+                    throw new Error(
+                        `Cannot generate FeatureScript: parameter "${precondition.annotation.value}" has an invalid query Filter "${precondition.filter}" (expected e.g. "EntityType.FACE && ModifiableEntityOnly.YES").`,
+                    );
+                }
+                preconditionString += `\tannotation{"Filter" : ${filter}}\n`
             }
             // Precondition declarations create feature PARAMETERS via
             // predicate/type forms the std library uses (primitives.fs
