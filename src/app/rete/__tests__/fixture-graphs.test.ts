@@ -125,6 +125,17 @@ const CASES: Array<{
         ],
     },
     {
+        name: "attrtest-graph (cube -> setAttribute on its faces, id-less std statement)",
+        fixture: "qa/fixtures/attrtest-graph.json",
+        nodes: 5,
+        connections: 6,
+        fragments: [
+            "export const attrTest",
+            'setAttribute(context, { "entities" :',
+            '"testName"',
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,
