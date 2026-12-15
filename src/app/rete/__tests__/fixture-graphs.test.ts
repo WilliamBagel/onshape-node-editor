@@ -88,6 +88,13 @@ const CASES: Array<{
             "extrude(context,",
         ],
     },
+    {
+        name: "loftspline-graph (loft between two pad-drawn closed fit-spline profiles)",
+        fixture: "qa/fixtures/loftspline-graph.json",
+        nodes: 18,
+        connections: 21,
+        fragments: ["loft(context,", "bnSkFitSpline("],
+    },
 ];
 
 function connectionTuples(graph: ReturnType<typeof serializeGraph>): string[] {

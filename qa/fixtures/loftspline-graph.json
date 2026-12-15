@@ -1,0 +1,874 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "LoftSpline",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "LoftSpline"
+      },
+      "preconditions": []
+    },
+    {
+      "id": "0000000000004111",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "0 * millimeter"
+      }
+    },
+    {
+      "id": "0000000000004222",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "1 * millimeter"
+      }
+    },
+    {
+      "id": "0000000000004333",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "plane",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Plane",
+          "scrapedType": "Plane",
+          "description": "The constructed plane."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "origin",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane origin."
+        },
+        {
+          "name": "normal",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane normal direction."
+        }
+      ],
+      "utilityId": "plane"
+    },
+    {
+      "id": "0000000000004444",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnNewSketch"
+    },
+    {
+      "id": "0000000000004555",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkFitSpline",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "splineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"spline1\""
+        },
+        {
+          "name": "points",
+          "valueType": "array",
+          "scrapedType": "Vector",
+          "description": "Spline points (Vector2d each) — draw them on the pad.",
+          "defaultLiteral": "[vector(0 * millimeter, 0 * millimeter), vector(10 * millimeter, 5 * millimeter), vector(20 * millimeter, 0 * millimeter)]"
+        }
+      ],
+      "utilityId": "bnSkFitSpline",
+      "literals": {
+        "splineId": "\"blob1\"",
+        "points": "[vector(-12 * millimeter, 0 * millimeter), vector(0 * millimeter, 14 * millimeter), vector(12 * millimeter, 0 * millimeter), vector(0 * millimeter, -14 * millimeter), vector(-12 * millimeter, 0 * millimeter)]",
+        "closed": "true"
+      }
+    },
+    {
+      "id": "0000000000004666",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkSolve",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        }
+      ],
+      "utilityId": "bnSkSolve"
+    },
+    {
+      "id": "0000000000004777",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSketchRegion",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "The sketch region query (e.g. extrude entities)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The solved sketch (consumed to force solve ordering)."
+        },
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Sketch feature id (wire bnNewSketch id output)."
+        }
+      ],
+      "utilityId": "bnSketchRegion"
+    },
+    {
+      "id": "0000000000004888",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "40 * millimeter"
+      }
+    },
+    {
+      "id": "0000000000004999",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "vector",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Constructed 3D vector."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "x",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "x",
+          "description": "X component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "y",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "y",
+          "description": "Y component (length).",
+          "defaultLiteral": "0 * millimeter"
+        },
+        {
+          "name": "z",
+          "valueType": "ValueWithUnits",
+          "scrapedType": "z",
+          "description": "Z component (length).",
+          "defaultLiteral": "0 * millimeter"
+        }
+      ],
+      "utilityId": "vector",
+      "literals": {
+        "x": "0 * millimeter",
+        "y": "0 * millimeter",
+        "z": "1 * millimeter"
+      }
+    },
+    {
+      "id": "0000000000004aaa",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "plane",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Plane",
+          "scrapedType": "Plane",
+          "description": "The constructed plane."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "origin",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane origin."
+        },
+        {
+          "name": "normal",
+          "valueType": "Vector",
+          "scrapedType": "Vector",
+          "description": "Plane normal direction."
+        }
+      ],
+      "utilityId": "plane"
+    },
+    {
+      "id": "0000000000004bbb",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnNewSketch"
+    },
+    {
+      "id": "0000000000004ccc",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkFitSpline",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        },
+        {
+          "name": "splineId",
+          "valueType": "String",
+          "scrapedType": "String",
+          "description": "Sketch entity id (unique per sketch).",
+          "defaultLiteral": "\"spline1\""
+        },
+        {
+          "name": "points",
+          "valueType": "array",
+          "scrapedType": "Vector",
+          "description": "Spline points (Vector2d each) — draw them on the pad.",
+          "defaultLiteral": "[vector(0 * millimeter, 0 * millimeter), vector(10 * millimeter, 5 * millimeter), vector(20 * millimeter, 0 * millimeter)]"
+        }
+      ],
+      "utilityId": "bnSkFitSpline",
+      "literals": {
+        "splineId": "\"blob2\"",
+        "points": "[vector(-7 * millimeter, 0 * millimeter), vector(0 * millimeter, 8 * millimeter), vector(7 * millimeter, 0 * millimeter), vector(0 * millimeter, -8 * millimeter), vector(-7 * millimeter, 0 * millimeter)]",
+        "closed": "true"
+      }
+    },
+    {
+      "id": "0000000000004ddd",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSkSolve",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch (mutated)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The sketch to add to."
+        }
+      ],
+      "utilityId": "bnSkSolve"
+    },
+    {
+      "id": "0000000000004eee",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "bnSketchRegion",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "The sketch region query (e.g. extrude entities)."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "sketch",
+          "valueType": "Sketch",
+          "scrapedType": "Sketch",
+          "description": "The solved sketch (consumed to force solve ordering)."
+        },
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Sketch feature id (wire bnNewSketch id output)."
+        }
+      ],
+      "utilityId": "bnSketchRegion"
+    },
+    {
+      "id": "0000000000004fff",
+      "kind": "array-literal",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "element": {
+        "name": "Query"
+      },
+      "count": 2
+    },
+    {
+      "id": "0000000000005110",
+      "kind": "CustomFeature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "9186be7826b980a0a234e586",
+        "featureType": "loft",
+        "microversion": "5a474cd7edcfdc6edaf8c25d"
+      },
+      "parameters": {
+        "bodyType": {
+          "type": "Enum",
+          "value": "SOLID"
+        },
+        "operationType": {
+          "type": "Enum",
+          "value": "NEW"
+        },
+        "surfaceOperationType": {
+          "type": "Enum",
+          "value": "NEW"
+        },
+        "sheetProfilesArray": {
+          "type": "ParameterArray",
+          "value": []
+        },
+        "wireProfilesArray": {
+          "type": "ParameterArray",
+          "value": []
+        },
+        "midplane": {
+          "type": "Boolean",
+          "value": false
+        },
+        "thickness1": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.005,
+            "units": "meter"
+          }
+        },
+        "flipWall": {
+          "type": "Boolean",
+          "value": false
+        },
+        "thickness2": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0,
+            "units": "meter"
+          }
+        },
+        "thickness": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.005,
+            "units": "meter"
+          }
+        },
+        "startCondition": {
+          "type": "Enum",
+          "value": "DEFAULT"
+        },
+        "adjacentFacesStart": {
+          "type": "QueryList",
+          "value": []
+        },
+        "startMagnitude": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 1,
+            "units": ""
+          }
+        },
+        "startDirection": {
+          "type": "QueryList",
+          "value": []
+        },
+        "endCondition": {
+          "type": "Enum",
+          "value": "DEFAULT"
+        },
+        "adjacentFacesEnd": {
+          "type": "QueryList",
+          "value": []
+        },
+        "endMagnitude": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 1,
+            "units": ""
+          }
+        },
+        "endDirection": {
+          "type": "QueryList",
+          "value": []
+        },
+        "trimProfiles": {
+          "type": "Boolean",
+          "value": false
+        },
+        "addGuides": {
+          "type": "Boolean",
+          "value": false
+        },
+        "guidesArray": {
+          "type": "ParameterArray",
+          "value": []
+        },
+        "trimGuidesByProfiles": {
+          "type": "Boolean",
+          "value": true
+        },
+        "addSections": {
+          "type": "Boolean",
+          "value": false
+        },
+        "spine": {
+          "type": "QueryList",
+          "value": []
+        },
+        "sectionCount": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 5,
+            "units": ""
+          }
+        },
+        "matchConnections": {
+          "type": "Boolean",
+          "value": false
+        },
+        "connections": {
+          "type": "ParameterArray",
+          "value": []
+        },
+        "makePeriodic": {
+          "type": "Boolean",
+          "value": false
+        },
+        "showIsocurves": {
+          "type": "Boolean",
+          "value": false
+        },
+        "curveCount": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 10,
+            "units": ""
+          }
+        },
+        "trimEnds": {
+          "type": "Boolean",
+          "value": true
+        },
+        "defaultScope": {
+          "type": "Boolean",
+          "value": false
+        },
+        "booleanScope": {
+          "type": "QueryList",
+          "value": []
+        },
+        "defaultSurfaceScope": {
+          "type": "Boolean",
+          "value": true
+        },
+        "booleanSurfaceScope": {
+          "type": "QueryList",
+          "value": []
+        }
+      }
+    },
+    {
+      "id": "f000000000000000",
+      "kind": "output-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "0000000000004111",
+      "sourceOutput": "return",
+      "target": "0000000000004333",
+      "targetInput": "origin"
+    },
+    {
+      "source": "0000000000004222",
+      "sourceOutput": "return",
+      "target": "0000000000004333",
+      "targetInput": "normal"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "0000000000004444",
+      "targetInput": "context"
+    },
+    {
+      "source": "0000000000004333",
+      "sourceOutput": "return",
+      "target": "0000000000004444",
+      "targetInput": "sketchPlane"
+    },
+    {
+      "source": "0000000000004444",
+      "sourceOutput": "sketch",
+      "target": "0000000000004555",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004555",
+      "sourceOutput": "return",
+      "target": "0000000000004666",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004666",
+      "sourceOutput": "return",
+      "target": "0000000000004777",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004444",
+      "sourceOutput": "id",
+      "target": "0000000000004777",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "0000000000004888",
+      "sourceOutput": "return",
+      "target": "0000000000004aaa",
+      "targetInput": "origin"
+    },
+    {
+      "source": "0000000000004999",
+      "sourceOutput": "return",
+      "target": "0000000000004aaa",
+      "targetInput": "normal"
+    },
+    {
+      "source": "0000000000004444",
+      "sourceOutput": "context",
+      "target": "0000000000004bbb",
+      "targetInput": "context"
+    },
+    {
+      "source": "0000000000004aaa",
+      "sourceOutput": "return",
+      "target": "0000000000004bbb",
+      "targetInput": "sketchPlane"
+    },
+    {
+      "source": "0000000000004bbb",
+      "sourceOutput": "sketch",
+      "target": "0000000000004ccc",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004ccc",
+      "sourceOutput": "return",
+      "target": "0000000000004ddd",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004ddd",
+      "sourceOutput": "return",
+      "target": "0000000000004eee",
+      "targetInput": "sketch"
+    },
+    {
+      "source": "0000000000004bbb",
+      "sourceOutput": "id",
+      "target": "0000000000004eee",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "0000000000004777",
+      "sourceOutput": "return",
+      "target": "0000000000004fff",
+      "targetInput": "e0"
+    },
+    {
+      "source": "0000000000004eee",
+      "sourceOutput": "return",
+      "target": "0000000000004fff",
+      "targetInput": "e1"
+    },
+    {
+      "source": "0000000000004bbb",
+      "sourceOutput": "context",
+      "target": "0000000000005110",
+      "targetInput": "context"
+    },
+    {
+      "source": "0000000000004fff",
+      "sourceOutput": "return",
+      "target": "0000000000005110",
+      "targetInput": "sheetProfilesArray"
+    },
+    {
+      "source": "0000000000005110",
+      "sourceOutput": "context",
+      "target": "f000000000000000",
+      "targetInput": "context"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "0000000000004111",
+    "0000000000004222",
+    "0000000000004333",
+    "0000000000004444",
+    "0000000000004555",
+    "0000000000004666",
+    "0000000000004777",
+    "0000000000004888",
+    "0000000000004999",
+    "0000000000004aaa",
+    "0000000000004bbb",
+    "0000000000004ccc",
+    "0000000000004ddd",
+    "0000000000004eee",
+    "0000000000004fff",
+    "0000000000005110",
+    "f000000000000000"
+  ]
+}
