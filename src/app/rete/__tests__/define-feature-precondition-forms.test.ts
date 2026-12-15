@@ -86,9 +86,11 @@ describe("DefineFeatureNode precondition compliance forms", () => {
         defaultValue: "FACE_OFFSET",
       },
     ]).getFeaturescript({});
-    expect(fs).toContain('annotation{"Default" : true}');
-    expect(fs).toContain('annotation{"Default" : "hi \\"there\\""}');
-    expect(fs).toContain('annotation{"Default" : ChamferMethod.FACE_OFFSET}');
+    // Single combined annotation map per parameter (owner correction
+    // 2026-12-15): Name + Default in ONE annotation{...} block.
+    expect(fs).toContain('annotation{"Name": "flag", "Default" : true}');
+    expect(fs).toContain('annotation{"Name": "label", "Default" : "hi \\"there\\""}');
+    expect(fs).toContain('annotation{"Name": "method", "Default" : ChamferMethod.FACE_OFFSET}');
   });
 
   it("sanitizes parameter identifiers (my-param, leading digit) and escapes the label", () => {
@@ -128,7 +130,7 @@ describe("DefineFeatureNode.updateParameter enum/default editing", () => {
         expect(state.parameters[0].defaultValue).toBe("EDGE");
         const fs = n.getFeaturescript({});
         expect(fs).toContain(`${socketKey} is EntityType;`);
-        expect(fs).toContain('annotation{"Default" : EntityType.EDGE}');
+        expect(fs).toContain('"Default" : EntityType.EDGE}');
         // Clearing with empty strings removes both.
         expect(n.updateParameter(socketKey, { enumName: "", defaultValue: "" })).toBe(true);
         expect(n.getDefineFeatureState().parameters[0].enumName).toBeUndefined();
@@ -143,7 +145,7 @@ describe("DefineFeatureNode.updateParameter enum/default editing", () => {
         const socketKey = n.parameterKeys()[0];
         expect(n.updateParameter(socketKey, { defaultValue: "true" })).toBe(true);
         expect(n.getPreconditions()[0].defaultValue).toBe(true);
-        expect(n.getFeaturescript({})).toContain('annotation{"Default" : true}');
+        expect(n.getFeaturescript({})).toContain('annotation{"Name": "flag", "Default" : true}');
     });
 });
 
@@ -156,7 +158,7 @@ describe("DefineFeatureNode parameter annotations (#100: UIHint + query Filter)"
                 filter: "EntityType.VERTEX && SketchObject.YES && ModifiableEntityOnly.YES || BodyType.MATE_CONNECTOR",
             },
         ]).getFeaturescript({});
-        expect(fs).toContain('annotation{"Filter" : EntityType.VERTEX && SketchObject.YES && ModifiableEntityOnly.YES || BodyType.MATE_CONNECTOR}');
+        expect(fs).toContain('annotation{"Name": "locations", "Filter" : EntityType.VERTEX && SketchObject.YES && ModifiableEntityOnly.YES || BodyType.MATE_CONNECTOR}');
         const filterAt = fs.indexOf('"Filter"');
         const declAt = fs.indexOf("is Query;");
         expect(filterAt).toBeGreaterThan(-1);
@@ -167,7 +169,9 @@ describe("DefineFeatureNode parameter annotations (#100: UIHint + query Filter)"
         const ok = node([
             { annotation: { type: "Name", value: "depth" }, btType: "BTParameterSpecQuantity-173", uiHint: "ALWAYS_HIDDEN" },
         ]).getFeaturescript({});
-        expect(ok).toContain('annotation{"UIHint" : UIHint.ALWAYS_HIDDEN}');
+        expect(ok).toContain('annotation{"Name": "depth", "UIHint" : UIHint.ALWAYS_HIDDEN}');
+        // Owner correction: exactly ONE annotation block for the parameter.
+        expect(ok.match(/annotation\{/g)).toHaveLength(1);
         expect(() =>
             node([
                 { annotation: { type: "Name", value: "depth" }, btType: "BTParameterSpecQuantity-173", uiHint: "WHENEVER" },

@@ -445,7 +445,13 @@ export class DefineFeatureNode extends OnshapeNode {
             const annotationType = precondition.annotation.type === 'Property Function Name'
                 ? 'Name'
                 : precondition.annotation.type;
-            preconditionString += `\tannotation{"${escapeFsString(annotationType)}": "${escapeFsString(precondition.annotation.value)}"}\n`
+            // Owner correction 2026-12-15: all annotations for one
+            // parameter live in a SINGLE annotation map (std form:
+            // `annotation { "Name" : ..., "Default" : ..., "UIHint" : ... }`);
+            // separate annotation{} blocks per key do not all attach.
+            const annotationEntries: string[] = [
+                `"${escapeFsString(annotationType)}": "${escapeFsString(precondition.annotation.value)}"`,
+            ];
             if (precondition.defaultValue !== undefined) {
                 // Enum defaults are stored as the bare token ('BODY'); tolerate
                 // a stored qualified form ('EntityType.BODY') by stripping our
@@ -460,7 +466,7 @@ export class DefineFeatureNode extends OnshapeNode {
                     : precondition.btType === 'BTParameterSpecEnum-171'
                         ? `${toFsIdentifier(String(precondition.enumName ?? ''), 'Enum')}.${toFsIdentifier(bareDefault, 'DEFAULT')}`
                         : `"${escapeFsString(rawDefault)}"`;
-                preconditionString += `\tannotation{"Default" : ${defaultLiteral}}\n`
+                annotationEntries.push(`"Default" : ${defaultLiteral}`);
             }
             if (precondition.uiHint != null && precondition.uiHint !== "") {
                 if (!UI_HINT_MEMBER_SET.has(precondition.uiHint)) {
@@ -468,7 +474,7 @@ export class DefineFeatureNode extends OnshapeNode {
                         `Cannot generate FeatureScript: parameter "${precondition.annotation.value}" has unknown UIHint "${precondition.uiHint}" (known members: ${UI_HINT_MEMBERS.join(", ")}).`,
                     );
                 }
-                preconditionString += `\tannotation{"UIHint" : UIHint.${precondition.uiHint}}\n`
+                annotationEntries.push(`"UIHint" : UIHint.${precondition.uiHint}`);
             }
             if (precondition.filter != null && precondition.filter !== "" && precondition.btType === 'BTParameterSpecQuery-174') {
                 const filter = precondition.filter.trim();
@@ -480,8 +486,9 @@ export class DefineFeatureNode extends OnshapeNode {
                         `Cannot generate FeatureScript: parameter "${precondition.annotation.value}" has an invalid query Filter "${precondition.filter}" (expected e.g. "EntityType.FACE && ModifiableEntityOnly.YES").`,
                     );
                 }
-                preconditionString += `\tannotation{"Filter" : ${filter}}\n`
+                annotationEntries.push(`"Filter" : ${filter}`);
             }
+            preconditionString += `\tannotation{${annotationEntries.join(", ")}}\n`;
             // Precondition declarations create feature PARAMETERS via
             // predicate/type forms the std library uses (primitives.fs
             // cube: `isLength(definition.sideLength,
