@@ -4,7 +4,10 @@
     {
       "id": "a111111111111111",
       "kind": "define-feature",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -20,7 +23,10 @@
     {
       "id": "a222222222222222",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 320,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -54,7 +60,10 @@
     {
       "id": "a333333333333333",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 200
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -102,7 +111,10 @@
     {
       "id": "a444444444444444",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 400
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -150,7 +162,10 @@
     {
       "id": "b555555555555555",
       "kind": "utility-statement",
-      "position": null,
+      "position": {
+        "x": 640,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -161,7 +176,10 @@
     {
       "id": "c666666666666666",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 960,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -223,7 +241,10 @@
     {
       "id": "d777777777777777",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 1280,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -251,7 +272,10 @@
     {
       "id": "d888888888888888",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 1600,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -285,7 +309,10 @@
     {
       "id": "e999999999999999",
       "kind": "CustomFeature",
-      "position": null,
+      "position": {
+        "x": 1920,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -535,7 +562,10 @@
     {
       "id": "1717171717171717",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 2240,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -573,7 +603,10 @@
     {
       "id": "1212121212121212",
       "kind": "CustomFeature",
-      "position": null,
+      "position": {
+        "x": 2560,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -717,7 +750,10 @@
     {
       "id": "1919191919191919",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 320,
+        "y": 200
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -751,7 +787,10 @@
     {
       "id": "1515151515151515",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 600
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -799,7 +838,10 @@
     {
       "id": "1616161616161616",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 0,
+        "y": 800
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -847,7 +889,10 @@
     {
       "id": "b666666666666666",
       "kind": "utility-statement",
-      "position": null,
+      "position": {
+        "x": 2880,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -858,7 +903,10 @@
     {
       "id": "c777777777777777",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 3200,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -920,7 +968,10 @@
     {
       "id": "d999999999999999",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 3520,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -948,7 +999,10 @@
     {
       "id": "e000000000000000",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 3840,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -982,7 +1036,10 @@
     {
       "id": "1818181818181818",
       "kind": "function",
-      "position": null,
+      "position": {
+        "x": 2880,
+        "y": 200
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -1020,7 +1077,10 @@
     {
       "id": "1313131313131313",
       "kind": "CustomFeature",
-      "position": null,
+      "position": {
+        "x": 4160,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150
@@ -1181,7 +1241,10 @@
     {
       "id": "f000000000000000",
       "kind": "output-feature",
-      "position": null,
+      "position": {
+        "x": 4480,
+        "y": 0
+      },
       "size": {
         "width": 220,
         "height": 150

@@ -673,7 +673,7 @@ export default defineComponent({
 /* In-app help: the node's help glyph is a real button (no navigation); the
    vendored .os-help-link/.os-help-btn classes only supply the glyph box. */
 .node-help-btn {
-  padding: 0;
+  padding: 4px;
   border: none;
   background: transparent;
   color: inherit;

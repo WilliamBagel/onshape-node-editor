@@ -107,6 +107,7 @@
 .multiselect-single-label-text {
     overflow: hidden;
     display: block;
+    min-width: 0;
     white-space: nowrap;
     text-overflow: ellipsis;
     max-width: 100%;
