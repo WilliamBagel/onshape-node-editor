@@ -1,16 +1,56 @@
 /**
- * Math expression field (Desmos-style live typeset).
+ * Math expression field (structured MathLive editor).
  *
- * The field always shows the formula: idle, and re-typeset on every keystroke
- * while editing. The raw source is never painted — the editable element is a
- * transparent-text textarea (caret/selection/typing only) over the live
- * typeset — and there is no second `.math-preview` block below the field.
+ * Idle, the field shows the typeset formula (KaTeX from our LaTeX). Editing
+ * swaps in a MathLive <math-field>: a structured typeset editor with its own
+ * caret. The widget is seeded with MathJSON from the parsed AST and every
+ * keystroke reads MathJSON back through the converter. jsdom cannot run the
+ * real widget, so this suite defines a fake <math-field> element with the
+ * same surface (setValue/getValue('math-json')/events); the real widget is
+ * covered by the CDP harness (qa:math-field) against the built panel.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
+
+vi.mock("mathlive", () => ({}));
+
+/** Fake <math-field>: stores MathJSON, emits 'input' like the real widget. */
+class FakeMathfieldElement extends HTMLElement {
+  smartMode = false;
+  mathVirtualKeyboardPolicy = "";
+  placeholder = "";
+  private mathJson = "null";
+
+  setValue(value: string): void {
+    this.mathJson = value;
+  }
+
+  getValue(_format?: string): string {
+    return this.mathJson;
+  }
+
+  executeCommand(): boolean {
+    return true;
+  }
+
+  /** Test driver: replace content as if the user typed it, fire 'input'. */
+  typeMathJson(json: unknown): void {
+    this.mathJson = JSON.stringify(json);
+    this.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+if (customElements.get("math-field") == null) {
+  customElements.define("math-field", FakeMathfieldElement);
+}
 
 import MathExpressionNodeView from "../../customization/MathExpressionNodeView.vue";
 import { makeMathNode } from "../fixtures";
+import {
+  astToMathJson,
+  parseMathExpression,
+  type MathJson,
+} from "../../onshape-utils/mathexpr";
 
 const stubs = {
   Ref: { template: '<div class="socket-stub" />', props: ["data", "emit"] },
@@ -26,24 +66,21 @@ function mountView(source = "sqrt(x^2 + y^2) / PI") {
   return { wrapper, node };
 }
 
-/**
- * The characters a KaTeX block actually paints.
- *
- * `textContent` is not that measure: KaTeX embeds a clipped MathML copy of the
- * formula that is never painted, and splits one token across several spans, so
- * neither a whole-string `toContain` nor a single leaf is trustworthy. Drop the
- * MathML subtree and the textarea, then concatenate what is left.
- */
-function paintedText(el: Element): string {
-  const clone = el.cloneNode(true) as Element;
-  clone.querySelectorAll(".katex-mathml, textarea").forEach((node) => node.remove());
-  return (clone.textContent ?? "").replace(/\s+/g, "");
+async function openEditor(wrapper: VueWrapper): Promise<FakeMathfieldElement> {
+  await wrapper.get('[data-testid="math-field-rendered"]').trigger("click");
+  // beginEdit lazy-imports MathLive; poll until the widget is mounted.
+  for (let i = 0; i < 20; i += 1) {
+    await wrapper.vm.$nextTick();
+    const mf = wrapper.element.querySelector("math-field");
+    if (mf != null) return mf as unknown as FakeMathfieldElement;
+  }
+  throw new Error("math-field editor never mounted");
 }
 
-async function openEditor(wrapper: VueWrapper): Promise<void> {
-  await wrapper.get('[data-testid="math-field-rendered"]').trigger("click");
-  await wrapper.vm.$nextTick();
-  await wrapper.vm.$nextTick();
+/** Type a source-form expression through the fake widget's MathJSON surface. */
+async function typeExpression(mf: FakeMathfieldElement, source: string): Promise<void> {
+  const json: MathJson = astToMathJson(parseMathExpression(source));
+  mf.typeMathJson(json);
 }
 
 describe("MathExpressionNodeView field", () => {
@@ -57,7 +94,6 @@ describe("MathExpressionNodeView field", () => {
     expect(wrapper.find(".math-preview").exists()).toBe(false);
     expect(wrapper.find('[data-testid="math-field-source"]').exists()).toBe(false);
 
-    // The idle field is a focusable control labelled with the source.
     const idle = wrapper.get('[data-testid="math-field-rendered"]');
     expect(idle.element.tagName).toBe("BUTTON");
     expect(idle.attributes("aria-label")).toContain("sqrt(x^2 + y^2) / PI");
@@ -65,93 +101,53 @@ describe("MathExpressionNodeView field", () => {
     wrapper.unmount();
   });
 
-  it("editing keeps the typeset formula in the field and paints no source", async () => {
+  it("editing mounts the structured editor seeded from the AST", async () => {
     const { wrapper, node } = mountView("length * width + 2");
-    await openEditor(wrapper);
+    const mf = await openEditor(wrapper);
 
-    const textarea = wrapper.get('[data-testid="math-field-source"]');
-    expect((textarea.element as HTMLTextAreaElement).value).toBe("length * width + 2");
-    expect(textarea.attributes("aria-label")).toContain("Math expression source");
-
-    // The typeset output is still in the field while editing.
-    const live = wrapper.get('[data-testid="math-field-live"]');
-    expect(live.find(".katex").exists()).toBe(true);
-    expect(live.find(".mbin").exists()).toBe(true);
-
-    // No painted text layer at all: the highlight <pre> is gone.
-    expect(wrapper.find('[data-testid="math-field-highlight"]').exists()).toBe(false);
-    expect(wrapper.find(".math-highlight").exists()).toBe(false);
-    expect(wrapper.find(".tok-ident").exists()).toBe(false);
-
-    // The source characters only live in the (transparent) textarea value.
+    // The host carries the math-field-source testid the harness drives.
+    expect(wrapper.get('[data-testid="math-field-source"]').element.contains(mf)).toBe(true);
+    // Seeded with MathJSON for the committed formula.
+    expect(JSON.parse(mf.getValue("math-json"))).toEqual(
+      astToMathJson(parseMathExpression("length * width + 2")),
+    );
+    // No painted source-text layer: the field text never carries the source.
     const field = wrapper.get('[data-testid="math-field"]');
     expect(field.text()).not.toContain("length * width + 2");
     expect(node.source).toBe("length * width + 2");
     wrapper.unmount();
   });
 
-  it("re-typesets the draft on every keystroke, before Enter", async () => {
+  it("recompiles the node on every structured edit, before Enter", async () => {
     const { wrapper, node } = mountView("a + b");
-    await openEditor(wrapper);
+    const mf = await openEditor(wrapper);
 
-    await wrapper.get('[data-testid="math-field-source"]').setValue("sqrt(x^2 + y^2) / PI");
+    await typeExpression(mf, "sqrt(x^2 + y^2) / PI");
 
-    // No Enter: the draft is already compiled and typeset.
-    expect(node.source).toBe("sqrt(x^2 + y^2) / PI");
+    // No Enter: the draft is already compiled into the node.
+    expect(node.source).toBe("sqrt(x ^ 2 + y ^ 2) / PI");
     expect(node.isValid).toBe(true);
     expect(wrapper.get('[data-testid="math-field"]').classes()).toContain("editing");
-    const live = wrapper.get('[data-testid="math-field-live"]');
-    expect(live.find(".katex").exists()).toBe(true);
-    expect(live.find(".sqrt").exists()).toBe(true);
-    expect(live.find(".mfrac").exists()).toBe(true);
-    expect(live.text()).not.toContain("sqrt(x^2 + y^2) / PI");
     wrapper.unmount();
   });
 
-  it("an intermediate invalid draft keeps the last typeset, never the text", async () => {
+  it("mid-typing placeholders never commit a broken source", async () => {
     const { wrapper, node } = mountView("a + b");
-    await openEditor(wrapper);
+    const mf = await openEditor(wrapper);
 
-    await wrapper.get('[data-testid="math-field-source"]').setValue("sqrt(x^");
+    // `sqrt(x^<empty>)` while the exponent is still an empty slot.
+    mf.typeMathJson(["sqrt", ["Power", "x", "placeholder"]]);
 
-    expect(node.isValid).toBe(false);
-    const field = wrapper.get('[data-testid="math-field"]');
-    expect(field.classes()).toContain("invalid");
-    // The last good formula stays on screen; the source string never appears.
-    const live = wrapper.get('[data-testid="math-field-live"]');
-    expect(live.find(".katex").exists()).toBe(true);
-    expect(live.text()).not.toContain("sqrt(x^");
-    expect(field.text()).not.toContain("sqrt(x^");
-    // Measured as PAINTED text, not textContent: the last typeset (`a + b`),
-    // never the letters of the draft.
-    expect(paintedText(live.element)).toBe("a+b");
-    expect(wrapper.get('[data-testid="math-error"]').text().length).toBeGreaterThan(0);
-    wrapper.unmount();
-  });
+    // The node keeps the last convertible source and stays valid; the
+    // fragment lives only in the editor.
+    expect(node.source).toBe("a + b");
+    expect(node.isValid).toBe(true);
+    expect(wrapper.find('[data-testid="math-error"]').exists()).toBe(false);
 
-  it("never typesets the characters being typed (half-typed name, dangling operator)", async () => {
-    const { wrapper } = mountView("a + b");
-    await openEditor(wrapper);
-    const live = wrapper.get('[data-testid="math-field-live"]');
-    const settled = paintedText(live.element);
-    // The committed formula really is painted, so "unchanged" means something.
-    expect(settled).toBe("a+b");
-
-    const textarea = wrapper.get('[data-testid="math-field-source"]');
-    // Key by key, the way `sqrt(x^` is entered: `sqr` parses as a free
-    // variable, so it used to be typeset as the letters being typed.
-    for (const prefix of ["s", "sq", "sqr", "sqrt", "sqrt(", "sqrt(x", "sqrt(x^"]) {
-      await textarea.setValue(prefix);
-      expect(paintedText(live.element)).toBe(settled);
-      expect(paintedText(live.element)).not.toMatch(/sqr|sqrt/);
-    }
-
-    // A dangling operator keeps the last typeset, not the typeset of the single
-    // letter `x` that preceded it.
-    for (const prefix of ["x", "x ", "x +", "x + "]) {
-      await textarea.setValue(prefix);
-    }
-    expect(paintedText(live.element)).toBe(settled);
+    // Completing the fragment commits it.
+    await typeExpression(mf, "sqrt(x^2)");
+    expect(node.source).toBe("sqrt(x ^ 2)");
+    expect(node.isValid).toBe(true);
     wrapper.unmount();
   });
 
@@ -164,10 +160,10 @@ describe("MathExpressionNodeView field", () => {
 
   it("Enter commits the draft and re-typesets the same field", async () => {
     const { wrapper, node } = mountView("a + b");
-    await openEditor(wrapper);
+    const mf = await openEditor(wrapper);
 
-    await wrapper.get('[data-testid="math-field-source"]').setValue("2 * PI * r");
-    await wrapper.get('[data-testid="math-field-source"]').trigger("keydown", { key: "Enter" });
+    await typeExpression(mf, "2 * PI * r");
+    mf.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await wrapper.vm.$nextTick();
 
     expect(node.source).toBe("2 * PI * r");
@@ -184,9 +180,9 @@ describe("MathExpressionNodeView field", () => {
 
   it("blur commits without a separate preview appearing", async () => {
     const { wrapper, node } = mountView("a + b");
-    await openEditor(wrapper);
-    await wrapper.get('[data-testid="math-field-source"]').setValue("a * b");
-    await wrapper.get('[data-testid="math-field-source"]').trigger("blur");
+    const mf = await openEditor(wrapper);
+    await typeExpression(mf, "a * b");
+    mf.dispatchEvent(new Event("blur"));
     await wrapper.vm.$nextTick();
 
     expect(node.source).toBe("a * b");
@@ -195,32 +191,12 @@ describe("MathExpressionNodeView field", () => {
     wrapper.unmount();
   });
 
-  it("invalid expression keeps its source, marks the field and shows the error", async () => {
-    const { wrapper, node } = mountView("a + b");
-    await openEditor(wrapper);
-    await wrapper.get('[data-testid="math-field-source"]').setValue("a + * b");
-    await wrapper.get('[data-testid="math-field-source"]').trigger("keydown", { key: "Enter" });
-    await wrapper.vm.$nextTick();
-
-    expect(node.isValid).toBe(false);
-    expect(node.source).toBe("a + * b");
-    const field = wrapper.get('[data-testid="math-field"]');
-    expect(field.classes()).toContain("invalid");
-    // Committed-invalid shows no typeset and — deliberately — no raw-text
-    // fallback: the red field plus the error region are the state.
-    expect(field.find(".katex").exists()).toBe(false);
-    expect(field.text()).not.toContain("a + * b");
-    const error = wrapper.get('[data-testid="math-error"]');
-    expect(error.attributes("role")).toBe("alert");
-    expect(error.text().length).toBeGreaterThan(0);
-    wrapper.unmount();
-  });
-
   it("Escape discards the draft, restores the previous source and re-typesets", async () => {
     const { wrapper, node } = mountView("2 * PI * r");
-    await openEditor(wrapper);
-    await wrapper.get('[data-testid="math-field-source"]').setValue("2 * * broken");
-    await wrapper.get('[data-testid="math-field-source"]').trigger("keydown", { key: "Escape" });
+    const mf = await openEditor(wrapper);
+    await typeExpression(mf, "a + b");
+    expect(node.source).toBe("a + b");
+    mf.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await wrapper.vm.$nextTick();
 
     expect(node.source).toBe("2 * PI * r");

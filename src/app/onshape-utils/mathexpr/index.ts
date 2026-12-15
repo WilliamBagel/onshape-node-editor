@@ -29,6 +29,7 @@ export * from './emitter';
 export * from './units';
 export * from './functions';
 export { toLatex } from './latex';
+export * from './mathjson';
 
 export type CompileResult =
     | {

@@ -153,48 +153,25 @@
           </svg>
         </button>
 
-        <!-- Desmos-style editing: the draft is typeset again on every
-             keystroke and the source characters are never painted. The only
-             element carrying the source text is a real <textarea> laid over
-             the typeset output with transparent text and a visible caret, so
-             typing, arrow keys, selection and backspace stay native.
-
-             CARET DECISION: the caret stays the textarea's own native caret,
-             so it tracks the raw-text cursor column (roughly where the next
-             character will be typed), not the corresponding typeset glyph
-             cluster. A caret snapped inside the typeset expression is a full
-             Desmos layout engine and is out of scope; using the real caret is
-             honest about which character the edit hits. -->
-        <div v-else class="math-edit" data-testid="math-field-editing">
-          <div class="math-live" data-testid="math-field-live" aria-hidden="true">
-            <!-- `displayRendered` is the draft typeset live, or — while the
-                 draft is incomplete (it does not parse, or it is a function
-                 name still being typed, `sqr` → `sqrt(`) — the last SETTLED
-                 typeset, so no incomplete input ever paints the characters
-                 being typed. -->
-            <span
-              v-if="displayRendered != null"
-              class="math-rendered"
-              v-html="displayRendered.html"
-            ></span>
-            <span v-else-if="isEmpty" class="math-placeholder">Enter an expression</span>
-          </div>
-          <textarea
-            ref="editorRef"
-            class="math-source"
+        <!-- Structured editing (MathLive <math-field>): a real typeset
+             editor with its own caret inside the formula — parentheses,
+             fractions and roots appear as templates the moment they are
+             typed. The widget is created imperatively on edit start and
+             seeded from the parsed AST (MathJSON); every keystroke reads
+             MathJSON back, converts to our AST, regenerates the source
+             text and recompiles the node. The source characters are never
+             painted as text; the node source lives only in data. -->
+        <div
+          v-else
+          class="math-edit"
+          data-testid="math-field-editing"
+          @pointerdown.stop
+        >
+          <div
+            ref="mathEditorHostRef"
+            class="math-live-editor"
             data-testid="math-field-source"
-            rows="1"
-            spellcheck="false"
-            autocomplete="off"
-            autocapitalize="off"
-            :value="source"
-            :aria-label="`Math expression source. ${data.errorMessage ?? ''}`"
-            @input="onInput"
-            @blur="commitEdit(false)"
-            @keydown.enter.prevent="commitEdit(true)"
-            @keydown.esc.stop.prevent="cancelEdit"
-            @pointerdown.stop
-          ></textarea>
+          ></div>
         </div>
       </div>
 
@@ -242,7 +219,19 @@ import {
 import { Ref } from "rete-vue-plugin";
 import { TranslateLock } from "../utils/translatelock";
 import { valueTypeLabel } from "../onshape-utils/valuetypes";
-import { FUNCTION_SIGNATURES } from "../onshape-utils/mathexpr";
+import {
+  astToMathJson,
+  astToSourceText,
+  mathJsonToAst,
+  parseMathExpression,
+  type MathJson,
+} from "../onshape-utils/mathexpr";
+// MathLive CSS (fonts + shadow-DOM static styles) is pure CSS: safe to
+// import statically (jsdom tests ignore it; the browser build bundles the
+// KaTeX woff2 fonts). The JS widget itself is lazy-loaded in beginEdit so
+// node cards that are never edited never pay for it.
+import "mathlive/fonts.css";
+import "mathlive/static.css";
 import type { MathExpressionNode } from "../rete/nodes/mathexpressionnode";
 import { requestDocHelp } from "../docs/help-request";
 import {
@@ -279,7 +268,31 @@ export default defineComponent({
     /** Source before the edit began, restored by Escape. */
     let beforeEdit = props.data.source;
     const fieldRef = ref<HTMLButtonElement | null>(null);
-    const editorRef = ref<HTMLTextAreaElement | null>(null);
+    const mathEditorHostRef = ref<HTMLDivElement | null>(null);
+
+    /**
+     * Minimal structural view of the MathLive element: enough of the
+     * `MathfieldElement` surface this component uses, without importing the
+     * widget's types (or code) until an edit actually starts.
+     */
+    interface MathfieldLike extends HTMLElement {
+        smartMode: boolean;
+        mathVirtualKeyboardPolicy: string;
+        placeholder: string;
+        setValue(value: string, options?: { format?: string }): void;
+        getValue(format?: string): string;
+        executeCommand(command: string): boolean;
+    }
+    let mathfieldEl: MathfieldLike | null = null;
+
+    /** Remove the live editor widget (commit/cancel/unmount paths). */
+    function disposeMathfield(): void {
+        if (mathfieldEl != null) {
+            mathfieldEl.remove();
+            mathfieldEl = null;
+        }
+        mathEditorHostRef.value?.replaceChildren();
+    }
 
     /** Pull external changes (load, undo, group defaults) into the editor. */
     function syncFromData(): void {
@@ -312,83 +325,94 @@ export default defineComponent({
       return latex != null ? getMathRenderer().render(latex, { displayMode: true }) : null;
     });
 
-    /**
-     * Last typeset of a SETTLED source: the one on screen when the edit began,
-     * or one that arrived from outside the editor (load, undo). Deliberately
-     * NOT every keystroke: `x` is a valid expression on its own, so recording
-     * each parse would make it the "last valid typeset" of the draft `x + `
-     * and paint the very character being typed.
-     */
-    const lastSettled = ref<RenderedMath | null>(null);
-    watch(
-      rendered,
-      (value) => {
-        if (!editing.value) lastSettled.value = value;
-      },
-      { immediate: true },
-    );
-
     const isEmpty = computed(() => source.value.trim() === "");
-
-    /** Known function names (`sqrt`, `sin`, ...); a bare prefix is a half-typed call. */
-    const FUNCTION_NAMES = Object.keys(FUNCTION_SIGNATURES);
-
-    /**
-     * Is this draft a token still being typed rather than an expression?
-     *
-     * `sqr` on the way to `sqrt(...)` parses as a free variable, so the
-     * renderer will happily typeset the letters `sqr` — the one thing this
-     * field exists to avoid. A bare identifier that is a known function name
-     * (or a prefix of one) is a call whose `(` has not arrived yet, so it must
-     * not be painted; the last settled typeset stays up instead.
-     */
-    function isPartialToken(text: string): boolean {
-      const trimmed = text.trim();
-      if (trimmed === "" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed)) return false;
-      return FUNCTION_NAMES.some((name) => name.startsWith(trimmed));
-    }
-
-    /**
-     * What the editing field paints: the draft, typeset live, when it is a
-     * complete expression; otherwise the last settled typeset — never the
-     * characters being typed. An emptied draft falls through to the
-     * placeholder: a stale formula on an empty field would misreport what is
-     * about to be typed. With no settled typeset (an invalid source being
-     * re-edited) the live layer stays empty: the error region is the state.
-     */
-    const displayRendered = computed<RenderedMath | null>(() => {
-      if (isEmpty.value) return null;
-      const draft = rendered.value;
-      if (draft != null && !isPartialToken(source.value)) return draft;
-      return lastSettled.value;
-    });
 
     function syncNode(): void {
       props.data.setSource(source.value);
       props.data.update();
+      renderTick.value += 1;
     }
 
     async function beginEdit(): Promise<void> {
       beforeEdit = source.value;
-      // Whatever the committed formula typeset to is the fallback an
-      // incomplete draft must keep; a keystroke's parse never becomes it.
-      lastSettled.value = rendered.value;
       editing.value = true;
       await nextTick();
-      const el = editorRef.value;
-      if (el == null) return;
+      const host = mathEditorHostRef.value;
+      if (host == null) return;
+      try {
+        // Lazy: the structured editor is ~1MB of JS; node cards that are
+        // never edited should not pay for it. Importing registers the
+        // <math-field> custom element.
+        await import("mathlive");
+      } catch {
+        return;
+      }
+      if (!editing.value || mathEditorHostRef.value !== host) return;
+      const el = document.createElement("math-field") as unknown as MathfieldLike;
+      el.setAttribute("data-testid", "math-field-element");
+      // Literals only: smart mode would turn typed letters into symbols
+      // (x -> ×, pi -> π glyphs) the source language does not want.
+      el.smartMode = false;
+      el.mathVirtualKeyboardPolicy = "manual";
+      el.placeholder = "\\text{Enter an expression}";
+      // Seed from the parsed AST; an unparseable committed source (the
+      // error region below carries that state) seeds an empty editor.
+      let seeded = false;
+      try {
+        const ast = parseMathExpression(source.value);
+        el.setValue(JSON.stringify(astToMathJson(ast)), { format: "math-json" });
+        seeded = true;
+      } catch {
+        seeded = false;
+      }
+      if (!seeded) {
+        try {
+          el.setValue("null", { format: "math-json" });
+        } catch {
+          el.setValue("");
+        }
+      }
+      el.addEventListener("input", onMathInput);
+      el.addEventListener("keydown", onMathKeydown);
+      el.addEventListener("blur", onMathBlur);
+      host.replaceChildren(el);
+      mathfieldEl = el;
       el.focus();
-      const end = el.value.length;
-      el.setSelectionRange(end, end);
+      el.executeCommand("moveToMathfieldEnd");
     }
 
-    function onInput(event: Event): void {
-      source.value = (event.target as HTMLTextAreaElement).value;
-      // The node is the parser: compile the draft first, then let the live
-      // typeset re-read it in the same tick, so the field shows the formula
-      // for this keystroke — never the text that produced it.
+    function onMathInput(): void {
+      if (mathfieldEl == null) return;
+      let astSource: string | null = null;
+      try {
+        const parsed = JSON.parse(mathfieldEl.getValue("math-json")) as MathJson;
+        const ast = mathJsonToAst(parsed);
+        if (ast != null) astSource = astToSourceText(ast);
+      } catch {
+        astSource = null;
+      }
+      // Unconvertible fragments (mid-typing shapes MathJSON allows but our
+      // language does not) keep the last convertible source: the field
+      // still shows the user's edit; the node compiles the last good AST.
+      if (astSource == null) return;
+      source.value = astSource;
       syncNode();
-      renderTick.value += 1;
+    }
+
+    function onMathKeydown(event: KeyboardEvent): void {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        commitEdit(true);
+      } else if (event.key === "Escape") {
+        event.stopPropagation();
+        event.preventDefault();
+        cancelEdit();
+      }
+    }
+
+    function onMathBlur(): void {
+      commitEdit(false);
     }
 
     /** Blur or Enter: keep the draft, re-typeset in place. */
@@ -396,6 +420,7 @@ export default defineComponent({
       if (!editing.value) return;
       syncNode();
       editing.value = false;
+      disposeMathfield();
       if (refocus) void nextTick(() => fieldRef.value?.focus());
     }
 
@@ -405,6 +430,7 @@ export default defineComponent({
       source.value = beforeEdit;
       syncNode();
       editing.value = false;
+      disposeMathfield();
       void nextTick(() => fieldRef.value?.focus());
     }
 
@@ -546,12 +572,10 @@ export default defineComponent({
       source,
       editing,
       rendered,
-      displayRendered,
       isEmpty,
       fieldRef,
-      editorRef,
+      mathEditorHostRef,
       beginEdit,
-      onInput,
       commitEdit,
       cancelEdit,
       toggleCollapse,
@@ -837,14 +861,12 @@ export default defineComponent({
 }
 
 /*
- * Editing is a live typeset layer plus one transparent editable layer on top.
- * Nothing in the live layer carries the source characters, and the textarea's
- * own glyphs are unpainted (`color`/`-webkit-text-fill-color` transparent), so
- * the field only ever shows the formula. The caret stays visible because it is
- * the textarea's native caret.
+ * Editing hosts the MathLive <math-field> widget: a structured typeset
+ * editor whose caret lives inside the formula. The widget paints its own
+ * glyphs; this rule only sizes it to the field and inherits the card's
+ * type scale.
  */
 .math-edit {
-  position: relative;
   flex: 1 1 auto;
   width: 100%;
   min-height: 2.8em;
@@ -852,47 +874,17 @@ export default defineComponent({
   align-items: center;
 }
 
-.math-live {
-  position: relative;
-  z-index: 0;
-  display: flex;
-  align-items: center;
-  width: 100%;
+.math-live-editor {
+  flex: 1 1 auto;
   min-width: 0;
-  /* Every click belongs to the editor overlay, not the typeset output. */
-  pointer-events: none;
-}
-
-.math-source {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: block;
   width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-field);
-  line-height: 1.4;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  /* Unpainted source: the text is there for caret/selection/typing only. */
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  caret-color: var(--text-primary);
 }
 
-.math-source::selection {
-  background: var(--active-tint);
+.math-live-editor :deep(math-field) {
+  width: 100%;
+  font-size: var(--font-size-value);
+  background: transparent;
+  color: var(--text-primary);
 }
 
 .math-error {
