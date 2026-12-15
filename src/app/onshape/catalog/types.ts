@@ -46,6 +46,8 @@ export type CatalogValueType =
     | 'Box3d'
     | 'EdgeConvexityType'
     | 'DistanceResult'
+    | 'EdgeCurvatureResult'
+    | 'FaceCurvatureResult'
     | 'Query'
     /** `array` of an element the catalog does not further type (e.g. `array<Transform>`). */
     | 'array'
