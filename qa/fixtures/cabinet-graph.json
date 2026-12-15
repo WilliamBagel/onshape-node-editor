@@ -21,28 +21,32 @@
             "type": "Name",
             "value": "width"
           },
-          "btType": "BTParameterSpecQuantity-173"
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "800 * millimeter"
         },
         {
           "annotation": {
             "type": "Name",
             "value": "height"
           },
-          "btType": "BTParameterSpecQuantity-173"
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "900 * millimeter"
         },
         {
           "annotation": {
             "type": "Name",
             "value": "depth"
           },
-          "btType": "BTParameterSpecQuantity-173"
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "450 * millimeter"
         },
         {
           "annotation": {
             "type": "Name",
             "value": "thickness"
           },
-          "btType": "BTParameterSpecQuantity-173"
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "18 * millimeter"
         }
       ]
     },
