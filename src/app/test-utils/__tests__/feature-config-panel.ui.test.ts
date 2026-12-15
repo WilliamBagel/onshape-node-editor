@@ -76,9 +76,40 @@ describe("FeatureConfigPanel", () => {
     wrapper.unmount();
   });
 
+  it("query parameters expose a Filter input; every parameter exposes a UIHint select (#100)", async () => {
+    const state = {
+      nodeId: "define-1",
+      featureName: "F",
+      parameters: [
+        { socketKey: "definition.entities", name: "entities", valueType: "Query", btType: "BTParameterSpecQuery-174" },
+        { socketKey: "definition.depth", name: "depth", valueType: "numberValueWithUnits", btType: "BTParameterSpecQuantity-173" },
+      ],
+    };
+    const wrapper = mountPanel(state as never);
+    const filters = wrapper.findAll('[data-testid="feature-param-filter"]');
+    expect(filters).toHaveLength(1);
+    await filters[0].setValue("EntityType.FACE && ModifiableEntityOnly.YES");
+    await filters[0].trigger("blur");
+    expect(wrapper.emitted("update-param")?.[0][0]).toEqual({
+      socketKey: "definition.entities",
+      patch: { filter: "EntityType.FACE && ModifiableEntityOnly.YES" },
+    });
+    const hints = wrapper.findAll('[data-testid="feature-param-uihint"]');
+    expect(hints).toHaveLength(2);
+    await hints[1].setValue("ALWAYS_HIDDEN");
+    await hints[1].trigger("change");
+    expect(wrapper.emitted("update-param")?.[1][0]).toEqual({
+      socketKey: "definition.depth",
+      patch: { uiHint: "ALWAYS_HIDDEN" },
+    });
+    wrapper.unmount();
+  });
+
   it("has no member-socket dropdown and no browser dialogs", () => {
     const wrapper = mountPanel();
-    expect(wrapper.findAll("select")).toHaveLength(0);
+    // The only <select> elements are the per-parameter UIHint pickers (#100);
+    // a member-socket candidate dropdown must never come back.
+    expect(wrapper.findAll("select")).toHaveLength(wrapper.findAll('[data-testid="feature-param-uihint"]').length);
     expect(wrapper.findAll(".candidate-select")).toHaveLength(0);
     expect(wrapper.html()).not.toContain("Select a member socket");
     wrapper.unmount();

@@ -15,6 +15,7 @@ import { ref, watch } from 'vue'
 import SvgIcon from './SvgIcon.vue'
 import TypePicker from './TypePicker.vue'
 import { FEATURE_PARAMETER_VALUE_TYPES } from './valueTypeMeta'
+import { UI_HINT_MEMBERS } from '../rete/nodes/definefeaturenode'
 import type { DefineFeatureState } from '../rete/nodes/definefeaturenode'
 
 const props = defineProps<{
@@ -25,7 +26,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update-name', name: string): void
   (e: 'add', payload: { name: string; valueType: string }): void
-  (e: 'update-param', payload: { socketKey: string; patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string } }): void
+  (e: 'update-param', payload: { socketKey: string; patch: { name?: string; valueType?: string; enumName?: string; defaultValue?: string; uiHint?: string; filter?: string } }): void
   (e: 'remove-param', payload: { socketKey: string }): void
   (e: 'close'): void
 }>()
@@ -34,6 +35,7 @@ const nameDraft = ref('')
 const paramDrafts = ref<Record<string, string>>({})
 const enumDrafts = ref<Record<string, string>>({})
 const defaultDrafts = ref<Record<string, string>>({})
+const filterDrafts = ref<Record<string, string>>({})
 const newParamName = ref('')
 const newParamType = ref('string')
 
@@ -44,6 +46,7 @@ function syncDrafts(): void {
     paramDrafts.value[param.socketKey] = param.name
     enumDrafts.value[param.socketKey] = param.enumName ?? ''
     defaultDrafts.value[param.socketKey] = param.defaultValue ?? ''
+    filterDrafts.value[param.socketKey] = param.filter ?? ''
   }
 }
 
@@ -90,6 +93,17 @@ function onDefaultBlur(socketKey: string, current: string | undefined): void {
   if (next !== (current ?? '')) {
     emit('update-param', { socketKey, patch: { defaultValue: next } })
   }
+}
+
+function onFilterBlur(socketKey: string, current: string | undefined): void {
+  const next = (filterDrafts.value[socketKey] ?? '').trim()
+  if (next !== (current ?? '')) {
+    emit('update-param', { socketKey, patch: { filter: next } })
+  }
+}
+
+function onUiHintChange(socketKey: string, next: string): void {
+  emit('update-param', { socketKey, patch: { uiHint: next } })
 }
 
 function removeParameter(socketKey: string): void {
@@ -214,6 +228,30 @@ function removeParameter(socketKey: string): void {
             @blur="onDefaultBlur(param.socketKey, param.defaultValue)"
             @keydown.enter.prevent="commitOnEnter"
           />
+        </div>
+        <div v-if="param.valueType === 'Query'" class="enum-row">
+          <input
+            v-model="filterDrafts[param.socketKey]"
+            class="name-input"
+            type="text"
+            placeholder="Query filter, e.g. EntityType.FACE && ModifiableEntityOnly.YES"
+            :aria-label="`Query filter for parameter ${param.name}`"
+            data-testid="feature-param-filter"
+            @blur="onFilterBlur(param.socketKey, param.filter)"
+            @keydown.enter.prevent="commitOnEnter"
+          />
+        </div>
+        <div class="enum-row">
+          <select
+            :value="param.uiHint ?? ''"
+            class="name-input"
+            :aria-label="`UI hint for parameter ${param.name}`"
+            data-testid="feature-param-uihint"
+            @change="onUiHintChange(param.socketKey, ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">UI hint: (none)</option>
+            <option v-for="member in UI_HINT_MEMBERS" :key="member" :value="member">{{ member }}</option>
+          </select>
         </div>
       </div>
       <div class="add-row">
