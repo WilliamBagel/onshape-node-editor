@@ -684,9 +684,9 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         displayName: 'vector',
         kind: 'value',
         inputs: [
-            port('x', 'ValueWithUnits', 'X component (length).', '0 * mm', 'x'),
-            port('y', 'ValueWithUnits', 'Y component (length).', '0 * mm', 'y'),
-            port('z', 'ValueWithUnits', 'Z component (length).', '0 * mm', 'z'),
+            port('x', 'ValueWithUnits', 'X component (length).', '0 * millimeter', 'x'),
+            port('y', 'ValueWithUnits', 'Y component (length).', '0 * millimeter', 'y'),
+            port('z', 'ValueWithUnits', 'Z component (length).', '0 * millimeter', 'z'),
         ],
         outputs: [port('return', 'Vector', 'Constructed 3D vector.')],
         tooltip: 'Maps to FeatureScript vector(x, y, z) (Math/vector).',
@@ -758,7 +758,7 @@ export const UTILITY_OVERRIDES: Readonly<Record<string, UtilityOverride>> = {
         kind: 'value',
         inputs: [
             port('linear', 'Matrix', 'Rotation/scaling matrix.', 'identityMatrix(3)'),
-            port('translation', 'Vector', 'Translation vector.', 'vector(0 * mm, 0 * mm, 0 * mm)'),
+            port('translation', 'Vector', 'Translation vector.', 'vector(0 * millimeter, 0 * millimeter, 0 * millimeter)'),
         ],
         outputs: [port('return', 'Transform', 'Constructed transform.')],
         tooltip: 'Maps to FeatureScript transform(linear, translation) (Math/transform).',

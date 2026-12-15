@@ -205,6 +205,21 @@ export function buildCatalog(library: RawLibrary, classification: RawClassificat
                 entry.utilityId = override.utilityId;
             }
         }
+        // Wave 0 (nodelib P0-2): `op*` twins (opExtrude) duplicate the bare
+        // feature entry (extrude) but resolve no cached spec, so the factory
+        // synthesizes a truncated definition map and emission silently drops
+        // params. Hide the twin from the palette when the bare entry exists;
+        // genuinely op-only entries (no bare twin) stay. Saved graphs with
+        // op* nodes still load/emission unchanged — only placement is gated.
+        {
+            const names = new Set(entries.map((e) => e.name));
+            for (const entry of entries) {
+                const bare = /^op([A-Z].*)$/.exec(entry.name)?.[1];
+                if (bare != null && names.has(bare[0].toLowerCase() + bare.slice(1))) {
+                    entry.nodeable = false;
+                }
+            }
+        }
         const synthetic = instanceOnPointsEntry();
         entries.push(synthetic);
         categorySet.add(synthetic.category);

@@ -195,12 +195,11 @@ describe("standard-library generic definitions", () => {
     expect(synthesizeFeatureSpec(chamfer!).parameters).toEqual([]);
   });
 
-  it("opChamfer synthesizes its typed definition parameters", () => {
-    const node = createNodeFromCatalogEntry(opChamfer!) as CustomFeatureNode;
-    expect(node.genericDefinition).toBe(true);
-    expect(node.getTitle()).toBe("OpChamfer");
-    expect(synthesizeFeatureSpec(opChamfer!).parameters.map(p => p.parameterId)).toContain("entities");
-    expect(node.inputs.entities).toBeDefined();
+  it("opChamfer twin is not palette-placeable (Wave 0: bare chamfer is the entry)", () => {
+    // op* twins resolve no cached spec and emitted truncated definitions;
+    // the catalog hides them when the bare twin exists (spec-catalog).
+    expect(opChamfer!.nodeable).toBe(false);
+    expect(createNodeFromCatalogEntry(opChamfer!)).toBeNull();
   });
 
   it("fillet remains insertable and ranking is deterministic on ties", () => {

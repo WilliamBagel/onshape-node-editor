@@ -40,10 +40,12 @@ describe("palette display names", () => {
     expect(chamfer).toBeDefined();
     expect(chamfer.name).toBe("Chamfer");
     expect(chamfer.entry?.name).toBe("chamfer");
-    const op = items.find((i) => i.entry?.name === "opChamfer")!;
+    const op = items.find((i) => i.entry?.name === "opFillSurface")!;
     expect(op).toBeDefined();
-    expect(op.name).toBe("OpChamfer");
-    expect(op.entry?.name).toBe("opChamfer");
+    expect(op.name).toBe("OpFillSurface");
+    expect(op.entry?.name).toBe("opFillSurface");
+    // op* twins with a bare entry (opChamfer) are hidden (Wave 0).
+    expect(items.find((i) => i.entry?.name === "opChamfer")).toBeUndefined();
   });
 
   it("does not capitalize deliberately-cased utility/array/math/group labels", () => {
@@ -62,8 +64,8 @@ describe("palette display names", () => {
     const found = searchPaletteInsertables(items, "chamfer");
     expect(found[0].name).toBe("Chamfer");
     expect(found[0].entry?.name).toBe("chamfer");
-    const foundOp = searchPaletteInsertables(items, "opchamfer");
-    expect(foundOp.map((i) => i.name)).toContain("OpChamfer");
+    const foundOp = searchPaletteInsertables(items, "opFillSurface");
+    expect(foundOp.map((i) => i.name)).toContain("OpFillSurface");
     const foundSheet = searchPaletteInsertables(items, "sheetmetalcornerbreak");
     expect(foundSheet.map((i) => i.name)).toContain("SheetMetalCornerBreak");
   });

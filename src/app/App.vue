@@ -852,6 +852,9 @@ export default defineComponent({
     /** #73: resolve a palette insertable to its creation path. */
     async onPaletteSelect(item: PaletteInsertable) {
       this.paletteOpen = false;
+      // Wave 0: greyed-out (blocked) entries are display-only on every
+      // insert path — NodePalette guards this; the action palette must too.
+      if (item.blockedReason != null) return;
       if (item.entry != null) { await this.controls?.addNodeFromCatalog(item.entry); return; }
       if (item.arrayVariant != null) { await this.controls?.addArrayNode(item.arrayVariant); return; }
       if (item.isMathExpression === true) { await this.controls?.addMathExpressionNode(); return; }
