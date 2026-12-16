@@ -221,6 +221,9 @@ export class GroupEditorController {
         level.boundaryInput = this.groupInput;
         level.boundaryOutput = this.groupOutput;
         await this.host.settleConnections?.();
+        // Notify so App syncs groupEditing from the breadcrumb even when
+        // entry/exit came via canvas actions (not the TopBar toggle).
+        this.notifyBoundaryChanged();
         return true;
     }
 
@@ -713,6 +716,9 @@ export class GroupEditorController {
             parent.boundaryOutput = this.groupOutput;
         }
         await this.host.settleConnections?.();
+        // Notify so App syncs groupEditing from the breadcrumb even when
+        // entry/exit came via canvas actions (not the TopBar toggle).
+        this.notifyBoundaryChanged();
         return true;
     }
 
