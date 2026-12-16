@@ -203,6 +203,27 @@ const CASES: Array<{
         ],
     },
     {
+        name: "bnjoin-graph (cube x2 -> bnJoinGeometry UNION tools=qCreatedBy(cube1))",
+        fixture: "qa/fixtures/bnjoin-graph.json",
+        nodes: 6,
+        connections: 9,
+        fragments: [
+            "export const bnJoinTest",
+            "opBoolean(context,",
+            "BooleanOperationType.UNION",
+        ],
+    },
+    {
+        name: "bndel-graph (cube x2 -> bnDeleteGeometry entities=qCreatedBy(cube1))",
+        fixture: "qa/fixtures/bndel-graph.json",
+        nodes: 6,
+        connections: 9,
+        fragments: [
+            "export const bnDeleteTest",
+            "opDeleteBodies(context,",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,
