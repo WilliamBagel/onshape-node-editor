@@ -214,3 +214,50 @@ describe("GroupConfigPanel", () => {
     wrapper.unmount();
   });
 });
+
+describe("GroupConfigPanel loop section (owner 2026-12-16)", () => {
+    function loopState(loop: { boundType: "count" | "array"; carried: string[] } | null) {
+        const state = buildState() as unknown as Record<string, unknown>;
+        state.loop = loop;
+        state.inputs = [
+            ...(state.inputs as unknown[]),
+            { id: "in-total", label: "total", direction: "input", valueType: "ValueWithUnits", nodeId: "node-a", socketKey: "total" },
+        ];
+        state.outputs = [
+            ...(state.outputs as unknown[]),
+            { id: "out-total", label: "total", direction: "output", valueType: "ValueWithUnits", nodeId: "node-a", socketKey: "return" },
+        ];
+        return state;
+    }
+
+    it("shows the loop toggle unchecked for ordinary groups and emits on enable", async () => {
+        const wrapper = mountPanel(loopState(null) as never);
+        const toggle = findByTestId(wrapper, "group-loop-enabled");
+        expect(toggle.exists()).toBe(true);
+        expect((toggle.element as HTMLInputElement).checked).toBe(false);
+        await toggle.setValue(true);
+        const emitted = wrapper.emitted("loop");
+        expect(emitted?.[0]?.[0]).toEqual({ boundType: "count", carried: [] });
+    });
+
+    it("shows bound select and carried checkboxes for loop groups; emits carried toggles", async () => {
+        const wrapper = mountPanel(loopState({ boundType: "count", carried: ["total"] }) as never);
+        const toggle = findByTestId(wrapper, "group-loop-enabled");
+        expect((toggle.element as HTMLInputElement).checked).toBe(true);
+        expect(findByTestId(wrapper, "group-loop-bound").exists()).toBe(true);
+        const carried = findByTestId(wrapper, "group-loop-carried-total");
+        expect(carried.exists()).toBe(true);
+        expect((carried.element as HTMLInputElement).checked).toBe(true);
+        await carried.setValue(false);
+        const emitted = wrapper.emitted("loop");
+        expect(emitted?.[0]?.[0]).toEqual({ boundType: "count", carried: [] });
+    });
+
+    it("emits null when the loop toggle is turned off", async () => {
+        const wrapper = mountPanel(loopState({ boundType: "array", carried: [] }) as never);
+        const toggle = findByTestId(wrapper, "group-loop-enabled");
+        await toggle.setValue(false);
+        const emitted = wrapper.emitted("loop");
+        expect(emitted?.[0]?.[0]).toBeNull();
+    });
+});

@@ -99,6 +99,12 @@ export class ReteOnshapeNodeProcessor {
 
         const endId = this.identifyEnds()[0];
         const end = this.nodes[endId];
+        if (end == null) {
+            // No end node in this graph level (e.g. building while editing
+            // inside a group whose members have no output node yet):
+            // nothing to mark main; downstream codegen reports cleanly.
+            return;
+        }
         end.type = NodeType.end;
 
         const endParents = end.getParents();
