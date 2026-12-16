@@ -814,14 +814,17 @@ export function groupFunctionSignature(definition: GroupDefinition): GroupFuncti
             continue;
         }
         // Loop groups (L2): the boundary input with id "index" is the loop
-        // variable inside the body, never a call parameter.
-        if (definition.loop != null && socket.id === "index") {
+        // variable inside the body, never a call parameter. Array loops
+        // (L4): the "element" boundary input is items[loopIndex] inside
+        // the body, likewise never a call parameter (the "items" array
+        // input itself IS a parameter).
+        if (definition.loop != null && (socket.id === "index" || socket.id === "element")) {
             continue;
         }
         const desired = sanitizeFsIdentifier(socket.label, sanitizeFsIdentifier(socket.socketKey ?? socket.label, "input"));
         params.push({ socket, implicit: null, name: uniqueName(desired), fsType: fsTypeOf(socket) });
     }
-    if (definition.loop != null) {
+    if (definition.loop != null && definition.loop.boundType === "count") {
         params.push({ socket: null, implicit: "loopBound", name: uniqueName("loopBound"), fsType: "number" });
     }
     return {

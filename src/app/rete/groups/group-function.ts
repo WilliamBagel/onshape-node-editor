@@ -257,17 +257,23 @@ function generateFunctionBody(
     const byId = new Map(members.map((member) => [member.id, member]));
     const ordered = topologicalMembers(definition);
 
-    // Loop groups (L2, count bounds): the body is wrapped in a `for` loop
-    // inside this helper function. Carried sockets (loop.carried labels)
-    // are function parameters copied into mutable locals before the loop,
-    // reassigned from their boundary outputs at each iteration end, and
-    // returned after the loop. The boundary input with id "index" feeds
-    // members from the loop variable instead of a parameter.
+    // Loop groups (L2 count / L4 array): the body is wrapped in a `for`
+    // loop inside this helper function. Carried sockets (loop.carried
+    // labels) are function parameters copied into mutable locals before
+    // the loop, reassigned from their boundary outputs at each iteration
+    // end, and returned after the loop. The boundary inputs with ids
+    // "index" (loop variable) and "element" (items[loopIndex] for array
+    // loops) feed members from loop state instead of parameters. Array
+    // bounds iterate over the boundary input with id "items".
     const loop = definition.loop ?? null;
-    if (loop != null && loop.boundType !== "count") {
+    const itemsParam =
+        loop != null && loop.boundType === "array"
+            ? signature.params.find((param) => param.socket?.id === "items")
+            : undefined;
+    if (loop != null && loop.boundType === "array" && itemsParam == null) {
         throw new Error(
-            `Group "${definition.id}": array loop bounds are not supported yet (iteration plan L4); ` +
-                `use a count bound.`,
+            `Group "${definition.id}": array loop bound has no "items" boundary input; ` +
+                `bind an array input with socket id "items" to set the iteration count.`,
         );
     }
     const LOOP_VAR = "loopIndex";
@@ -377,6 +383,9 @@ function generateFunctionBody(
             const loopSocket = boundarySocketFor(member.id, inputKey);
             if (loopSocket != null && loopSocket.id === "index") {
                 return { kind: "param", name: LOOP_VAR };
+            }
+            if (loopSocket != null && loopSocket.id === "element" && itemsParam != null) {
+                return { kind: "param", name: `${itemsParam.name}[${LOOP_VAR}]` };
             }
             const carriedLocal = loopSocket != null ? carriedLocals.get(loopSocket.label) : undefined;
             if (carriedLocal != null) {
@@ -630,10 +639,16 @@ function generateFunctionBody(
         return outputIdentifier(member, socket.socketKey);
     };
     if (loop != null) {
-        const boundParam = signature.params.find((param) => param.implicit === "loopBound");
-        if (boundParam == null) {
-            throw new Error(`Group "${definition.id}": loop definition has no loopBound parameter.`);
-        }
+        const boundExpr = (() => {
+            if (loop.boundType === "array") {
+                return `size(${itemsParam!.name})`;
+            }
+            const boundParam = signature.params.find((param) => param.implicit === "loopBound");
+            if (boundParam == null) {
+                throw new Error(`Group "${definition.id}": loop definition has no loopBound parameter.`);
+            }
+            return boundParam.name;
+        })();
         const lines: NodeFeaturescriptInfo[] = [];
         for (const [name, local] of carriedLocals) {
             const param = signature.params.find((entry) => entry.socket != null && entry.socket.label === name);
@@ -643,7 +658,7 @@ function generateFunctionBody(
             line: `var ${LOOP_SUFFIX_VAR} = [${Array.from({ length: LOOP_SUFFIX_COUNT }, (_, i) => `"${"n".repeat(i)}"`).join(", ")}];`,
         });
         lines.push({
-            line: `for (var ${LOOP_VAR} = 0; ${LOOP_VAR} < ${boundParam.name}; ${LOOP_VAR} += 1) {`,
+            line: `for (var ${LOOP_VAR} = 0; ${LOOP_VAR} < ${boundExpr}; ${LOOP_VAR} += 1) {`,
             postindent: 1,
         });
         lines.push(...bodyLines);

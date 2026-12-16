@@ -90,10 +90,32 @@ describe("loop group codegen (L2)", () => {
         expect(() => infosText(definition)).toThrow(/has no boundary input/);
     });
 
-    it("array bounds refuse loudly until L4", () => {
+    it("array loops iterate items with element feeds and no loopBound (L4)", () => {
         const definition = buildLoopDefinition();
         definition.loop = { boundType: "array", carried: ["total"] };
-        expect(() => infosText(definition)).toThrow(/array loop bounds/);
+        // Math member reads total + element; element boundary socket feeds
+        // from items[loopIndex]; items boundary input is a plain parameter.
+        const math = definition.nodes.find((node) => node instanceof MathExpressionNode) as MathExpressionNode;
+        math.setSource("total + element");
+        const elementIn = createAnyGroupSocket(definition, "input", "element");
+        elementIn.id = "element";
+        bindGroupSocket(definition, "element", math.id, "element", "input");
+        const itemsIn = createAnyGroupSocket(definition, "input", "items");
+        itemsIn.id = "items";
+        const signature = groupFunctionSignature(definition);
+        expect(signature.params.some((param) => param.socket?.id === "items")).toBe(true);
+        expect(signature.params.some((param) => param.implicit === "loopBound")).toBe(false);
+        const text = infosText(definition);
+        expect(text).toMatch(/loopIndex < size\(items\)/);
+        expect(text).toContain("items[loopIndex]");
+        expect(text).toContain("var carried_total = total;");
+        expect(text).toContain("return carried_total;");
+    });
+
+    it("array loop without an items boundary input refuses loudly", () => {
+        const definition = buildLoopDefinition();
+        definition.loop = { boundType: "array", carried: ["total"] };
+        expect(() => infosText(definition)).toThrow(/no "items" boundary input/);
     });
 
     it("ordinary definitions are unchanged (no loop syntax)", () => {
