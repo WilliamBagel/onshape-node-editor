@@ -330,6 +330,44 @@
           }
         },
         {
+          "id": "1212121212122222",
+          "kind": "function",
+          "position": null,
+          "size": {
+            "width": 220,
+            "height": 150
+          },
+          "group": null,
+          "functionName": "qCreatedBy",
+          "outputs": [
+            {
+              "name": "return",
+              "valueType": "Query",
+              "scrapedType": "Query",
+              "description": "Entities created by the feature."
+            }
+          ],
+          "inputs": [
+            {
+              "name": "featureId",
+              "valueType": "Id",
+              "scrapedType": "Id",
+              "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+            },
+            {
+              "name": "entityType",
+              "valueType": "Enum",
+              "scrapedType": "EntityType",
+              "description": "Entity type to query.",
+              "defaultLiteral": "EntityType.BODY"
+            }
+          ],
+          "utilityId": "qCreatedBy",
+          "literals": {
+            "entityType": "EntityType.BODY"
+          }
+        },
+        {
           "id": "3333333333333333",
           "kind": "function",
           "position": null,
@@ -528,8 +566,14 @@
         {
           "source": "1111111111111111",
           "sourceOutput": "id",
+          "target": "1212121212122222",
+          "targetInput": "featureId"
+        },
+        {
+          "source": "1212121212122222",
+          "sourceOutput": "return",
           "target": "5555555555555555",
-          "targetInput": "entities"
+          "targetInput": "bodies"
         },
         {
           "source": "5555555555555555",
