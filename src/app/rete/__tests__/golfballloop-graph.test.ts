@@ -4,8 +4,11 @@
  * unrolled chain. Pins the loop emission shape end-to-end (definition
  * round-trip, helper-function for-loop, carried assignment, instance call
  * with the count bound) so L2 regressions cannot silently return. Live
- * kernel proof (repeated member ids per iteration) is driven via the CDP
- * corpus, not here.
+ * kernel status (2026-12-16 bisection): qCreatedBy inside a for-loop body
+ * does not evaluate at kernel in any valid variant (returned, carried, or
+ * consumed in-loop — all kernel ERROR with correct sources), so this
+ * fixture pins emission shape only; loop statement chains without
+ * in-loop queries insert live (count=1). See checkpoint 2026-12-16.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
