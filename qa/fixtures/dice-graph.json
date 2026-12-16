@@ -18,7 +18,24 @@
         "type": "Feature Type Name",
         "value": "Dice"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "size"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "30 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "pipSize"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "4 * millimeter"
+        }
+      ]
     },
     {
       "id": "b222222222222222",
@@ -395,8 +412,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "-10 * millimeter",
         "y": "0 * millimeter",
+        "x": "-10 * millimeter",
         "z": "15 * millimeter"
       }
     },
@@ -1697,8 +1714,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "10 * millimeter",
         "y": "0 * millimeter",
+        "x": "10 * millimeter",
         "z": "15 * millimeter"
       }
     },
@@ -2170,6 +2187,62 @@
         "height": 150
       },
       "group": "frame-dice-cut"
+    },
+    {
+      "id": "math-dice-size-3",
+      "kind": "math-expression",
+      "position": {
+        "x": 1350,
+        "y": -90
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "size / 3"
+    },
+    {
+      "id": "math-dice-size-2",
+      "kind": "math-expression",
+      "position": {
+        "x": 1350,
+        "y": 80
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "size / 2"
+    },
+    {
+      "id": "math-dice--size-3",
+      "kind": "math-expression",
+      "position": {
+        "x": 1350,
+        "y": 250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-size / 3"
+    },
+    {
+      "id": "math-dice--size-2",
+      "kind": "math-expression",
+      "position": {
+        "x": 1350,
+        "y": 420
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-size / 2"
     }
   ],
   "connections": [
@@ -2646,6 +2719,216 @@
       "sourceOutput": "return",
       "target": "1919191919191919",
       "targetInput": "tools"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.size",
+      "target": "math-dice-size-3",
+      "targetInput": "size"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.size",
+      "target": "math-dice-size-2",
+      "targetInput": "size"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.size",
+      "target": "math-dice--size-3",
+      "targetInput": "size"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.size",
+      "target": "math-dice--size-2",
+      "targetInput": "size"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.size",
+      "target": "b222222222222222",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c00333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c01333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c02333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c03333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c04333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c05333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c06333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c07333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.pipSize",
+      "target": "c08333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f00333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f00333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f00333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f01333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f01333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f02333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f02333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f02333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f03333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f03333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f04333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f05333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f05333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f06333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice--size-3",
+      "sourceOutput": "return",
+      "target": "f06333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f06333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f07333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f07333333333333",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f08333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-dice-size-3",
+      "sourceOutput": "return",
+      "target": "f08333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-dice-size-2",
+      "sourceOutput": "return",
+      "target": "f08333333333333",
+      "targetInput": "z"
     }
   ],
   "nodeOrder": [
@@ -2709,7 +2992,11 @@
     "a000000000000002",
     "1717171717171717",
     "1919191919191919",
-    "f777777777777777"
+    "f777777777777777",
+    "math-dice-size-3",
+    "math-dice-size-2",
+    "math-dice--size-3",
+    "math-dice--size-2"
   ],
   "frames": [
     {
@@ -2717,10 +3004,7 @@
       "label": "Cube",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": -40
-      },
+      "position": null,
       "size": {
         "width": 588,
         "height": 222
@@ -2732,10 +3016,7 @@
       "label": "Pips (9)",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": -40
-      },
+      "position": null,
       "size": {
         "width": 1868,
         "height": 1842
@@ -2747,10 +3028,7 @@
       "label": "Cut",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": 1580
-      },
+      "position": null,
       "size": {
         "width": 1868,
         "height": 402

@@ -18,7 +18,32 @@
         "type": "Feature Type Name",
         "value": "Knob"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "discRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "15 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "boreRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "4 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "toothSize"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "3 * millimeter"
+        }
+      ]
     },
     {
       "id": "a222222222222222",
@@ -1087,9 +1112,9 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "15 * millimeter",
         "y": "0 * millimeter",
-        "z": "4 * millimeter"
+        "z": "4 * millimeter",
+        "x": "15 * millimeter"
       }
     },
     {
@@ -1304,9 +1329,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "12.99 * millimeter",
-        "y": "7.5 * millimeter",
-        "z": "4 * millimeter"
+        "y": "7.5 * millimeter"
       }
     },
     {
@@ -1521,9 +1546,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "7.5 * millimeter",
-        "y": "12.99 * millimeter",
-        "z": "4 * millimeter"
+        "y": "12.99 * millimeter"
       }
     },
     {
@@ -1739,8 +1764,8 @@
       "utilityId": "vector",
       "literals": {
         "x": "0 * millimeter",
-        "y": "15 * millimeter",
-        "z": "4 * millimeter"
+        "z": "4 * millimeter",
+        "y": "15 * millimeter"
       }
     },
     {
@@ -1955,9 +1980,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "-7.5 * millimeter",
-        "y": "12.99 * millimeter",
-        "z": "4 * millimeter"
+        "y": "12.99 * millimeter"
       }
     },
     {
@@ -2172,9 +2197,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "-12.99 * millimeter",
-        "y": "7.5 * millimeter",
-        "z": "4 * millimeter"
+        "y": "7.5 * millimeter"
       }
     },
     {
@@ -2389,9 +2414,9 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "-15 * millimeter",
         "y": "0 * millimeter",
-        "z": "4 * millimeter"
+        "z": "4 * millimeter",
+        "x": "-15 * millimeter"
       }
     },
     {
@@ -2606,9 +2631,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "-12.99 * millimeter",
-        "y": "-7.5 * millimeter",
-        "z": "4 * millimeter"
+        "y": "-7.5 * millimeter"
       }
     },
     {
@@ -2823,9 +2848,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "-7.5 * millimeter",
-        "y": "-12.99 * millimeter",
-        "z": "4 * millimeter"
+        "y": "-12.99 * millimeter"
       }
     },
     {
@@ -3041,8 +3066,8 @@
       "utilityId": "vector",
       "literals": {
         "x": "0 * millimeter",
-        "y": "-15 * millimeter",
-        "z": "4 * millimeter"
+        "z": "4 * millimeter",
+        "y": "-15 * millimeter"
       }
     },
     {
@@ -3257,9 +3282,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "7.5 * millimeter",
-        "y": "-12.99 * millimeter",
-        "z": "4 * millimeter"
+        "y": "-12.99 * millimeter"
       }
     },
     {
@@ -3474,9 +3499,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "4 * millimeter",
         "x": "12.99 * millimeter",
-        "y": "-7.5 * millimeter",
-        "z": "4 * millimeter"
+        "y": "-7.5 * millimeter"
       }
     },
     {
@@ -3730,6 +3755,90 @@
         "height": 150
       },
       "group": "frame-knob-union"
+    },
+    {
+      "id": "math-1-00000-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -420
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "1.00000 * discRadius"
+    },
+    {
+      "id": "math-0-86600-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.86600 * discRadius"
+    },
+    {
+      "id": "math-0-50000-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -80
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.50000 * discRadius"
+    },
+    {
+      "id": "math--0-50000-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 90
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.50000 * discRadius"
+    },
+    {
+      "id": "math--0-86600-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 260
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.86600 * discRadius"
+    },
+    {
+      "id": "math--1-00000-discRadius-discRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 430
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-1.00000 * discRadius"
     }
   ],
   "connections": [
@@ -4452,6 +4561,246 @@
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "c666666666666666",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boreRadius",
+      "target": "c777777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c00333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c01333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c02333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c03333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c04333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c05333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c06333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c07333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c08333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c09333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c10333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.toothSize",
+      "target": "c11333333333333",
+      "targetInput": "sideLength"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math-1-00000-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math-1-00000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f00333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math-0-86600-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math-0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f01333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math-0-50000-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math-0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f01333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f02333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f02333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-1-00000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f03333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math--0-50000-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math--0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f04333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f04333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math--0-86600-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math--0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f05333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f05333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "math--1-00000-discRadius-discRadius",
+      "targetInput": "discRadius"
+    },
+    {
+      "source": "math--1-00000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f06333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f07333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f07333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f08333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f08333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--1-00000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f09333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f10333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f10333333333333",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-86600-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f11333333333333",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-50000-discRadius-discRadius",
+      "sourceOutput": "return",
+      "target": "f11333333333333",
+      "targetInput": "y"
     }
   ],
   "nodeOrder": [
@@ -4545,7 +4894,13 @@
     "a000000000000002",
     "1717171717171717",
     "1919191919191919",
-    "f000000000000000"
+    "f000000000000000",
+    "math-1-00000-discRadius-discRadius",
+    "math-0-86600-discRadius-discRadius",
+    "math-0-50000-discRadius-discRadius",
+    "math--0-50000-discRadius-discRadius",
+    "math--0-86600-discRadius-discRadius",
+    "math--1-00000-discRadius-discRadius"
   ],
   "frames": [
     {
@@ -4553,10 +4908,7 @@
       "label": "Disc + bore",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": -40
-      },
+      "position": null,
       "size": {
         "width": 1868,
         "height": 582
@@ -4568,10 +4920,7 @@
       "label": "Teeth (12)",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": 320
-      },
+      "position": null,
       "size": {
         "width": 1868,
         "height": 2382
@@ -4583,10 +4932,7 @@
       "label": "Union",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": 2480
-      },
+      "position": null,
       "size": {
         "width": 1868,
         "height": 402

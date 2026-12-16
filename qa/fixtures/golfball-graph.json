@@ -18,7 +18,24 @@
         "type": "Feature Type Name",
         "value": "Golfball"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "ballRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "21.35 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "dimpleRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "3.5 * millimeter"
+        }
+      ]
     },
     {
       "id": "b222222222222222",
@@ -302,9 +319,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "0 * millimeter",
         "x": "-10.62 * millimeter",
-        "y": "17.183 * millimeter",
-        "z": "0 * millimeter"
+        "y": "17.183 * millimeter"
       }
     },
     {
@@ -523,9 +540,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "0 * millimeter",
         "x": "10.62 * millimeter",
-        "y": "17.183 * millimeter",
-        "z": "0 * millimeter"
+        "y": "17.183 * millimeter"
       }
     },
     {
@@ -744,9 +761,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "0 * millimeter",
         "x": "-10.62 * millimeter",
-        "y": "-17.183 * millimeter",
-        "z": "0 * millimeter"
+        "y": "-17.183 * millimeter"
       }
     },
     {
@@ -965,9 +982,9 @@
       ],
       "utilityId": "vector",
       "literals": {
+        "z": "0 * millimeter",
         "x": "10.62 * millimeter",
-        "y": "-17.183 * millimeter",
-        "z": "0 * millimeter"
+        "y": "-17.183 * millimeter"
       }
     },
     {
@@ -2070,8 +2087,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "17.183 * millimeter",
         "y": "0 * millimeter",
+        "x": "17.183 * millimeter",
         "z": "-10.62 * millimeter"
       }
     },
@@ -2291,8 +2308,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "17.183 * millimeter",
         "y": "0 * millimeter",
+        "x": "17.183 * millimeter",
         "z": "10.62 * millimeter"
       }
     },
@@ -2512,8 +2529,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "-17.183 * millimeter",
         "y": "0 * millimeter",
+        "x": "-17.183 * millimeter",
         "z": "-10.62 * millimeter"
       }
     },
@@ -2733,8 +2750,8 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "-17.183 * millimeter",
         "y": "0 * millimeter",
+        "x": "-17.183 * millimeter",
         "z": "10.62 * millimeter"
       }
     },
@@ -2873,6 +2890,62 @@
       "literals": {
         "entityType": "EntityType.BODY"
       }
+    },
+    {
+      "id": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -420
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.52574 * (ballRadius - 1.15 * millimeter)"
+    },
+    {
+      "id": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.85064 * (ballRadius - 1.15 * millimeter)"
+    },
+    {
+      "id": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -80
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.52574 * (ballRadius - 1.15 * millimeter)"
+    },
+    {
+      "id": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 90
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.85064 * (ballRadius - 1.15 * millimeter)"
     }
   ],
   "connections": [
@@ -3493,6 +3566,252 @@
       "sourceOutput": "context",
       "target": "1919191919191919",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.ballRadius",
+      "target": "b222222222222222",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000000",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000001",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000002",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000003",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000004",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000005",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000006",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000007",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000008",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000009",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000010",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.dimpleRadius",
+      "target": "c100000000000011",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.ballRadius",
+      "target": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "targetInput": "ballRadius"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000000",
+      "targetInput": "x"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.ballRadius",
+      "target": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "targetInput": "ballRadius"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000000",
+      "targetInput": "y"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.ballRadius",
+      "target": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "targetInput": "ballRadius"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000001",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000001",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000002",
+      "targetInput": "x"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.ballRadius",
+      "target": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "targetInput": "ballRadius"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000002",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000003",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000003",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000004",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000004",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000005",
+      "targetInput": "y"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000005",
+      "targetInput": "z"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000006",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000006",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000007",
+      "targetInput": "y"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000007",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000008",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000008",
+      "targetInput": "z"
+    },
+    {
+      "source": "math-0-85064-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000009",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000009",
+      "targetInput": "z"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000010",
+      "targetInput": "x"
+    },
+    {
+      "source": "math--0-52574-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000010",
+      "targetInput": "z"
+    },
+    {
+      "source": "math--0-85064-ballRadius-1-15-millimeter-ball",
+      "sourceOutput": "return",
+      "target": "a100000000000011",
+      "targetInput": "x"
+    },
+    {
+      "source": "math-0-52574-ballRadius-1-15-millimeter-ballR",
+      "sourceOutput": "return",
+      "target": "a100000000000011",
+      "targetInput": "z"
     }
   ],
   "nodeOrder": [
@@ -3574,7 +3893,11 @@
     "e100000000000011",
     "f100000000000011",
     "d100000000000011",
-    "1800000000000011"
+    "1800000000000011",
+    "math--0-52574-ballRadius-1-15-millimeter-ball",
+    "math-0-85064-ballRadius-1-15-millimeter-ballR",
+    "math-0-52574-ballRadius-1-15-millimeter-ballR",
+    "math--0-85064-ballRadius-1-15-millimeter-ball"
   ],
   "frames": [
     {
@@ -3582,10 +3905,7 @@
       "label": "Ball + cut",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": -40
-      },
+      "position": null,
       "size": {
         "width": 1768,
         "height": 472
@@ -3597,10 +3917,7 @@
       "label": "Dimple cutters (12)",
       "color": "#2f5f8f",
       "collapsed": false,
-      "position": {
-        "x": -24,
-        "y": -40
-      },
+      "position": null,
       "size": {
         "width": 1548,
         "height": 2742
