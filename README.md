@@ -54,7 +54,7 @@ through the workflow's push trigger. To follow it:
 `gh run list --workflow deploy-production.yml`.
 
 The deployed URL is part of the Onshape extension registration, so it must stay
-in step with `myclient` (`src/app/app.ts:51`), `public/redirect.html:17` and the
+in step with `myclient` (`src/app/app.ts:68`), `public/redirect.html:17` and the
 portal — see `docs/extension-setup.md` §7.
 
 ### UI QA dashboard (CI/CD product)
@@ -113,15 +113,25 @@ protection rules"*. Add a policy for a new pattern before dispatching from it:
 gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies -f name='deploy/*'
 ```
 
-### Build and deploy the server (Azure Functions)
+### Build and deploy the server (Azure Web App)
 
-Builds the server TypeScript into `dist/server`, producing a function app layout. Then publish using the Azure Functions Core Tools.
+Builds the server TypeScript into `dist/server`, then zip-deploys that folder
+to an Azure App Service **Web App** via the Kudu zipdeploy endpoint (no
+Azure Functions Core Tools involved):
 
 ```
-pnpm run build:server
-set AZURE_FUNCTIONAPP_NAME=your-functionapp-name
 pnpm run deploy:server
 ```
 
-The `deploy:server` script calls `func azure functionapp publish` — make sure the Azure Functions Core Tools (`func`) are installed and you are logged in.
+`scripts/deployServer.cjs` needs, from the root `.env` or the shell:
+`AZURE_PUBLISH_USER` / `AZURE_PUBLISH_PASS` (publish-profile credentials from
+the Azure portal) and `AZURE_WEBAPP_NAME` (`AZURE_FUNCTIONAPP_NAME` is still
+accepted as a fallback). It exits loudly if any are missing or `npm ci` fails.
+
+The live deployment ships one combined zip (server output at the root,
+frontend under `onshape-node-editor/`, with `node_modules` included because
+OneDeploy does not install dependencies) via `az webapp deploy --type zip`;
+the server itself serves the frontend statics (`src/server/staticApp.ts`).
+Rebuilding that combined zip is a manual deploy-time step — see
+`docs/extension-setup.md`.
 
