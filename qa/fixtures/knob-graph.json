@@ -12,7 +12,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "title": "Knob",
       "annotation": {
         "type": "Feature Type Name",
@@ -31,7 +31,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "plane",
       "outputs": [
         {
@@ -68,7 +68,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "vector",
       "outputs": [
         {
@@ -119,7 +119,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "vector",
       "outputs": [
         {
@@ -170,7 +170,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "utilityId": "bnNewSketch"
     },
     {
@@ -184,7 +184,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSkCircle",
       "outputs": [
         {
@@ -249,7 +249,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -280,7 +280,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -317,7 +317,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -570,7 +570,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "utilityId": "bnNewSketch"
     },
     {
@@ -584,7 +584,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSkCircle",
       "outputs": [
         {
@@ -649,7 +649,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -680,7 +680,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -717,7 +717,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-disc",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -970,7 +970,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1000,7 +1000,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1017,7 +1017,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1052,7 +1052,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -1103,7 +1103,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -1146,7 +1146,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1187,7 +1187,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1217,7 +1217,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1234,7 +1234,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1269,7 +1269,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -1320,7 +1320,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -1363,7 +1363,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1404,7 +1404,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1434,7 +1434,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1451,7 +1451,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1486,7 +1486,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -1537,7 +1537,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -1580,7 +1580,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1621,7 +1621,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1651,7 +1651,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1668,7 +1668,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1703,7 +1703,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -1754,7 +1754,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -1797,7 +1797,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1838,7 +1838,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1868,7 +1868,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1885,7 +1885,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1920,7 +1920,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -1971,7 +1971,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -2014,7 +2014,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2055,7 +2055,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2085,7 +2085,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -2102,7 +2102,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2137,7 +2137,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -2188,7 +2188,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -2231,7 +2231,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2272,7 +2272,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2302,7 +2302,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -2319,7 +2319,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2354,7 +2354,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -2405,7 +2405,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -2448,7 +2448,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2489,7 +2489,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2519,7 +2519,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -2536,7 +2536,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2571,7 +2571,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -2622,7 +2622,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -2665,7 +2665,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2706,7 +2706,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2736,7 +2736,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -2753,7 +2753,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2788,7 +2788,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -2839,7 +2839,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -2882,7 +2882,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2923,7 +2923,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2953,7 +2953,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -2970,7 +2970,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -3005,7 +3005,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -3056,7 +3056,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -3099,7 +3099,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3140,7 +3140,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -3170,7 +3170,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -3187,7 +3187,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -3222,7 +3222,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -3273,7 +3273,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -3316,7 +3316,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3357,7 +3357,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -3387,7 +3387,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -3404,7 +3404,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -3439,7 +3439,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "vector",
       "outputs": [
         {
@@ -3490,7 +3490,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "transform",
       "outputs": [
         {
@@ -3533,7 +3533,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-teeth",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3574,7 +3574,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-union",
       "element": {
         "name": "Query"
       },
@@ -3591,7 +3591,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-union",
       "functionName": "qUnion",
       "outputs": [
         {
@@ -3622,7 +3622,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3663,7 +3663,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-knob-union",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -3729,7 +3729,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null
+      "group": "frame-knob-union"
     }
   ],
   "connections": [
@@ -4546,5 +4546,52 @@
     "1717171717171717",
     "1919191919191919",
     "f000000000000000"
+  ],
+  "frames": [
+    {
+      "id": "frame-knob-disc",
+      "label": "Disc + bore",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": -40
+      },
+      "size": {
+        "width": 1868,
+        "height": 582
+      },
+      "group": null
+    },
+    {
+      "id": "frame-knob-teeth",
+      "label": "Teeth (12)",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": 320
+      },
+      "size": {
+        "width": 1868,
+        "height": 2382
+      },
+      "group": null
+    },
+    {
+      "id": "frame-knob-union",
+      "label": "Union",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": 2480
+      },
+      "size": {
+        "width": 1868,
+        "height": 402
+      },
+      "group": null
+    }
   ]
 }

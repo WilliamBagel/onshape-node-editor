@@ -12,7 +12,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-ball",
       "title": "Golfball",
       "annotation": {
         "type": "Feature Type Name",
@@ -31,7 +31,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-ball",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -65,7 +65,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-ball",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -106,7 +106,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-ball",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -172,7 +172,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null
+      "group": "frame-golfball-ball"
     },
     {
       "id": "a000000000000001",
@@ -185,7 +185,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "element": {
         "name": "Query"
       },
@@ -202,7 +202,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qUnion",
       "outputs": [
         {
@@ -233,7 +233,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -267,7 +267,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -304,7 +304,7 @@
       "literals": {
         "x": "-10.62 * millimeter",
         "y": "17.183 * millimeter",
-        "z": "0.0 * millimeter"
+        "z": "0 * millimeter"
       }
     },
     {
@@ -318,7 +318,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -353,7 +353,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -380,7 +380,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000000",
@@ -393,9 +396,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000000",
@@ -408,7 +413,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -449,7 +454,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -483,7 +488,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -520,7 +525,7 @@
       "literals": {
         "x": "10.62 * millimeter",
         "y": "17.183 * millimeter",
-        "z": "0.0 * millimeter"
+        "z": "0 * millimeter"
       }
     },
     {
@@ -534,7 +539,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -569,7 +574,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -596,7 +601,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000001",
@@ -609,9 +617,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000001",
@@ -624,7 +634,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -665,7 +675,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -699,7 +709,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -736,7 +746,7 @@
       "literals": {
         "x": "-10.62 * millimeter",
         "y": "-17.183 * millimeter",
-        "z": "0.0 * millimeter"
+        "z": "0 * millimeter"
       }
     },
     {
@@ -750,7 +760,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -785,7 +795,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -812,7 +822,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000002",
@@ -825,9 +838,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000002",
@@ -840,7 +855,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -881,7 +896,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -915,7 +930,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -952,7 +967,7 @@
       "literals": {
         "x": "10.62 * millimeter",
         "y": "-17.183 * millimeter",
-        "z": "0.0 * millimeter"
+        "z": "0 * millimeter"
       }
     },
     {
@@ -966,7 +981,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1001,7 +1016,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -1028,7 +1043,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000003",
@@ -1041,9 +1059,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000003",
@@ -1056,7 +1076,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1097,7 +1117,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1131,7 +1151,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -1166,7 +1186,7 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "0.0 * millimeter",
+        "x": "0 * millimeter",
         "y": "-10.62 * millimeter",
         "z": "17.183 * millimeter"
       }
@@ -1182,7 +1202,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1217,7 +1237,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -1244,7 +1264,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000004",
@@ -1257,9 +1280,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000004",
@@ -1272,7 +1297,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1313,7 +1338,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1347,7 +1372,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -1382,7 +1407,7 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "0.0 * millimeter",
+        "x": "0 * millimeter",
         "y": "10.62 * millimeter",
         "z": "17.183 * millimeter"
       }
@@ -1398,7 +1423,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1433,7 +1458,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -1460,7 +1485,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000005",
@@ -1473,9 +1501,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000005",
@@ -1488,7 +1518,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1529,7 +1559,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1563,7 +1593,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -1598,7 +1628,7 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "0.0 * millimeter",
+        "x": "0 * millimeter",
         "y": "-10.62 * millimeter",
         "z": "-17.183 * millimeter"
       }
@@ -1614,7 +1644,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1649,7 +1679,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -1676,7 +1706,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000006",
@@ -1689,9 +1722,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000006",
@@ -1704,7 +1739,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1745,7 +1780,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1779,7 +1814,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -1814,7 +1849,7 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "0.0 * millimeter",
+        "x": "0 * millimeter",
         "y": "10.62 * millimeter",
         "z": "-17.183 * millimeter"
       }
@@ -1830,7 +1865,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1865,7 +1900,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -1892,7 +1927,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000007",
@@ -1905,9 +1943,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000007",
@@ -1920,7 +1960,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1961,7 +2001,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1995,7 +2035,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -2031,7 +2071,7 @@
       "utilityId": "vector",
       "literals": {
         "x": "17.183 * millimeter",
-        "y": "0.0 * millimeter",
+        "y": "0 * millimeter",
         "z": "-10.62 * millimeter"
       }
     },
@@ -2046,7 +2086,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2081,7 +2121,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -2108,7 +2148,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000008",
@@ -2121,9 +2164,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000008",
@@ -2136,7 +2181,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2177,7 +2222,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2211,7 +2256,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -2247,7 +2292,7 @@
       "utilityId": "vector",
       "literals": {
         "x": "17.183 * millimeter",
-        "y": "0.0 * millimeter",
+        "y": "0 * millimeter",
         "z": "10.62 * millimeter"
       }
     },
@@ -2262,7 +2307,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2297,7 +2342,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -2324,7 +2369,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000009",
@@ -2337,9 +2385,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000009",
@@ -2352,7 +2402,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2393,7 +2443,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2427,7 +2477,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -2463,7 +2513,7 @@
       "utilityId": "vector",
       "literals": {
         "x": "-17.183 * millimeter",
-        "y": "0.0 * millimeter",
+        "y": "0 * millimeter",
         "z": "-10.62 * millimeter"
       }
     },
@@ -2478,7 +2528,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2513,7 +2563,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -2540,7 +2590,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000010",
@@ -2553,9 +2606,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000010",
@@ -2568,7 +2623,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2609,7 +2664,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2643,7 +2698,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "vector",
       "outputs": [
         {
@@ -2679,7 +2734,7 @@
       "utilityId": "vector",
       "literals": {
         "x": "-17.183 * millimeter",
-        "y": "0.0 * millimeter",
+        "y": "0 * millimeter",
         "z": "10.62 * millimeter"
       }
     },
@@ -2694,7 +2749,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -2729,7 +2784,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "transform",
       "outputs": [
         {
@@ -2756,7 +2811,10 @@
         }
       ],
       "utilityId": "transform",
-      "literals": {}
+      "literals": {
+        "linear": "identityMatrix(3)",
+        "translation": "vector(0 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
     },
     {
       "id": "d100000000000011",
@@ -2769,9 +2827,11 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "utilityId": "opTransform",
-      "literals": {}
+      "literals": {
+        "bodies": "qNothing()"
+      }
     },
     {
       "id": "1800000000000011",
@@ -2784,7 +2844,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-golfball-cutters",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3515,5 +3575,37 @@
     "f100000000000011",
     "d100000000000011",
     "1800000000000011"
+  ],
+  "frames": [
+    {
+      "id": "frame-golfball-ball",
+      "label": "Ball + cut",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": -40
+      },
+      "size": {
+        "width": 1768,
+        "height": 472
+      },
+      "group": null
+    },
+    {
+      "id": "frame-golfball-cutters",
+      "label": "Dimple cutters (12)",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": -40
+      },
+      "size": {
+        "width": 1548,
+        "height": 2742
+      },
+      "group": null
+    }
   ]
 }

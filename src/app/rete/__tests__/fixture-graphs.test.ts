@@ -22,6 +22,8 @@ const CASES: Array<{
     nodes: number;
     connections: number;
     fragments: string[];
+    /** Frame labels pinned on the fixture (2026-12-15 framing pass); absent = no frames. */
+    frames?: string[];
 }> = [
     {
         name: "pattern-graph (cube -> qCreatedBy(BODY) -> linearPattern along first cube edge)",
@@ -78,7 +80,8 @@ const CASES: Array<{
     {
         name: "cabinet-graph (parametric carcass: 6 sketch-extrude panels -> boolean UNION)",
         fixture: "qa/fixtures/cabinet-graph.json",
-        nodes: 63,
+        nodes: 65,
+        frames: ["Panels (6)", "Union"],
         connections: 107,
         fragments: [
             "BooleanOperationType.UNION",
@@ -226,7 +229,8 @@ const CASES: Array<{
     {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
-        nodes: 97,
+        nodes: 101,
+        frames: ["Shell", "Lid + wrap", "Ribbon + bow", "Union"],
         connections: 165,
         fragments: [
             "BooleanOperationType.UNION",
@@ -258,7 +262,8 @@ const CASES: Array<{
     {
         name: "table-graph (parametric table: 4 legs + top slab -> UNION; const name tableFeature)",
         fixture: "qa/fixtures/table-graph.json",
-        nodes: 53,
+        nodes: 56,
+        frames: ["Top", "Legs (4)", "Union"],
         connections: 90,
         fragments: ["BooleanOperationType.UNION", "export const tableFeature", '"Feature Type Name" : "Table"'],
     },
@@ -301,6 +306,9 @@ describe("pinned fixture graphs", () => {
             expect(connectionTuples(roundTripped)).toEqual(
                 connectionTuples(JSON.parse(text) as ReturnType<typeof serializeGraph>),
             );
+            if (c.frames !== undefined) {
+                expect((roundTripped.frames ?? []).map((f) => f.label)).toEqual(c.frames);
+            }
         });
     }
 

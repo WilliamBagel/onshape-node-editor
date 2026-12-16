@@ -12,7 +12,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cube",
       "title": "Dice",
       "annotation": {
         "type": "Feature Type Name",
@@ -31,7 +31,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cube",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -61,7 +61,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -91,7 +91,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -108,7 +108,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -143,7 +143,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -194,7 +194,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -237,7 +237,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -278,7 +278,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -308,7 +308,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -325,7 +325,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -360,7 +360,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -411,7 +411,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -454,7 +454,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -495,7 +495,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -525,7 +525,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -542,7 +542,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -577,7 +577,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -628,7 +628,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -671,7 +671,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -712,7 +712,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -742,7 +742,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -759,7 +759,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -794,7 +794,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -845,7 +845,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -888,7 +888,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -929,7 +929,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -959,7 +959,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -976,7 +976,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1011,7 +1011,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -1062,7 +1062,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -1105,7 +1105,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1146,7 +1146,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1176,7 +1176,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1193,7 +1193,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1228,7 +1228,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -1279,7 +1279,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -1322,7 +1322,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1363,7 +1363,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1393,7 +1393,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1410,7 +1410,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1445,7 +1445,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -1496,7 +1496,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -1539,7 +1539,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1580,7 +1580,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1610,7 +1610,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1627,7 +1627,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1662,7 +1662,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -1713,7 +1713,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -1756,7 +1756,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -1797,7 +1797,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1827,7 +1827,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "utilityId": "opTransform",
       "literals": {
         "bodies": "qNothing()"
@@ -1844,7 +1844,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "identityMatrix",
       "outputs": [
         {
@@ -1879,7 +1879,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "vector",
       "outputs": [
         {
@@ -1930,7 +1930,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "transform",
       "outputs": [
         {
@@ -1973,7 +1973,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-pips",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2014,7 +2014,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cut",
       "element": {
         "name": "Query"
       },
@@ -2031,7 +2031,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cut",
       "functionName": "qUnion",
       "outputs": [
         {
@@ -2062,7 +2062,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cut",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2103,7 +2103,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-dice-cut",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2169,7 +2169,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null
+      "group": "frame-dice-cut"
     }
   ],
   "connections": [
@@ -2710,5 +2710,52 @@
     "1717171717171717",
     "1919191919191919",
     "f777777777777777"
+  ],
+  "frames": [
+    {
+      "id": "frame-dice-cube",
+      "label": "Cube",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": -40
+      },
+      "size": {
+        "width": 588,
+        "height": 222
+      },
+      "group": null
+    },
+    {
+      "id": "frame-dice-pips",
+      "label": "Pips (9)",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": -40
+      },
+      "size": {
+        "width": 1868,
+        "height": 1842
+      },
+      "group": null
+    },
+    {
+      "id": "frame-dice-cut",
+      "label": "Cut",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": -24,
+        "y": 1580
+      },
+      "size": {
+        "width": 1868,
+        "height": 402
+      },
+      "group": null
+    }
   ]
 }

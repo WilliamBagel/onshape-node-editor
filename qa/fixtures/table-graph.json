@@ -9,7 +9,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "title": "Table",
       "annotation": {
         "type": "Feature Type Name",
@@ -66,7 +66,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "vector",
       "outputs": [
         {
@@ -114,7 +114,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "vector",
       "outputs": [
         {
@@ -162,7 +162,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "plane",
       "outputs": [
         {
@@ -196,7 +196,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "utilityId": "bnNewSketch"
     },
     {
@@ -207,7 +207,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "bnSkRectangle",
       "outputs": [
         {
@@ -277,7 +277,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -305,7 +305,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -339,7 +339,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-top",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -589,7 +589,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "source": "height + thickness"
     },
     {
@@ -600,7 +600,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -648,7 +648,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -696,7 +696,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "plane",
       "outputs": [
         {
@@ -730,7 +730,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "utilityId": "bnNewSketch"
     },
     {
@@ -741,7 +741,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkRectangle",
       "outputs": [
         {
@@ -811,7 +811,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "source": "width - legSize"
     },
     {
@@ -822,7 +822,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -850,7 +850,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -884,7 +884,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1134,7 +1134,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -1182,7 +1182,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -1230,7 +1230,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "plane",
       "outputs": [
         {
@@ -1264,7 +1264,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "utilityId": "bnNewSketch"
     },
     {
@@ -1275,7 +1275,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkRectangle",
       "outputs": [
         {
@@ -1345,7 +1345,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "source": "depth - legSize"
     },
     {
@@ -1356,7 +1356,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -1384,7 +1384,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -1418,7 +1418,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -1668,7 +1668,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -1716,7 +1716,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -1764,7 +1764,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "plane",
       "outputs": [
         {
@@ -1798,7 +1798,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "utilityId": "bnNewSketch"
     },
     {
@@ -1809,7 +1809,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkRectangle",
       "outputs": [
         {
@@ -1879,7 +1879,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -1907,7 +1907,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -1941,7 +1941,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2191,7 +2191,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -2239,7 +2239,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "vector",
       "outputs": [
         {
@@ -2287,7 +2287,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "plane",
       "outputs": [
         {
@@ -2321,7 +2321,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "utilityId": "bnNewSketch"
     },
     {
@@ -2332,7 +2332,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkRectangle",
       "outputs": [
         {
@@ -2402,7 +2402,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSkSolve",
       "outputs": [
         {
@@ -2430,7 +2430,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "functionName": "bnSketchRegion",
       "outputs": [
         {
@@ -2464,7 +2464,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-legs",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2714,7 +2714,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "spec": {
         "did": "5ab0ba1a353e19a0a1bddc88",
         "wvm": "w",
@@ -2777,7 +2777,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "element": {
         "name": "Query"
       },
@@ -2791,7 +2791,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qUnion",
       "outputs": [
         {
@@ -2819,7 +2819,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2857,7 +2857,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2895,7 +2895,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2933,7 +2933,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -2971,7 +2971,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null,
+      "group": "frame-table-union",
       "functionName": "qCreatedBy",
       "outputs": [
         {
@@ -3009,7 +3009,7 @@
         "width": 220,
         "height": 150
       },
-      "group": null
+      "group": "frame-table-union"
     }
   ],
   "connections": [
@@ -3608,5 +3608,52 @@
     "000000000000a552",
     "000000000000a663",
     "f000000000000000"
+  ],
+  "frames": [
+    {
+      "id": "frame-table-top",
+      "label": "Top",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": null,
+        "y": null
+      },
+      "size": {
+        "width": null,
+        "height": null
+      },
+      "group": null
+    },
+    {
+      "id": "frame-table-legs",
+      "label": "Legs (4)",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": null,
+        "y": null
+      },
+      "size": {
+        "width": null,
+        "height": null
+      },
+      "group": null
+    },
+    {
+      "id": "frame-table-union",
+      "label": "Union",
+      "color": "#2f5f8f",
+      "collapsed": false,
+      "position": {
+        "x": null,
+        "y": null
+      },
+      "size": {
+        "width": null,
+        "height": null
+      },
+      "group": null
+    }
   ]
 }
