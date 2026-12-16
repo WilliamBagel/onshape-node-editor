@@ -20,9 +20,10 @@ graph and compiling it to FeatureScript. Long-term shape: build graph -> write
 FeatureScript into a Feature Studio -> insert the resulting custom feature into
 a Part Studio -> inspect values while authoring.
 
-Client: Vue 3 + Rete v2 (TypeScript, Vite). Server: Azure Functions shim that
-does OAuth token exchange/refresh, a file fetcher, and a wildcard proxy to the
-Onshape REST API (`src/server/`).
+Client: Vue 3 + Rete v2 (TypeScript, Vite). Server: Azure Web App (`src/server/`) that
+does OAuth token exchange/refresh, a file fetcher, serves the frontend statics
+(`staticApp.ts`), and a wildcard proxy to the
+Onshape REST API. It is a plain Node HTTP server, not Azure Functions.
 
 ## State of truth
 
@@ -162,7 +163,7 @@ src/app/customization/             Node/socket/connection/control Vue components
 src/app/onshape-utils/             AppStorage, NodeStore, FeatureStudioGenerator,
                                    btType<->FeatureScript helpers, client messaging
 src/app/onshape/                   Onshape CSS/icons + featurescript-library*.json (scraped)
-src/server/                        Azure Functions: oauth, refresh, getfile, api proxy
+src/server/                        Azure Web App: oauth, refresh, getfile, api proxy, statics
 scripts/std-library-scrapper/      FsDoc scraper + organizer (see "Data sources")
 ```
 
