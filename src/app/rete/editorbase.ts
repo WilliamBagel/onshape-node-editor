@@ -139,6 +139,8 @@ export type EditorControls = {
     toggleGroupEdit: () => Promise<string[]>
     /** #14: topbar breadcrumb — exit until `depth` levels remain (0 = top level). */
     exitGroupTo: (depth: number) => Promise<string[]>
+    /** #14: current group-edit breadcrumb (syncs App groupEditing on canvas entry). */
+    getGroupBreadcrumb: () => string[]
     /** #14: Tab hint — true when Tab can actually enter/exit a group. */
     canToggleGroupEdit: () => boolean
     /** #14: M — mute the selected nodes; returns how many changed. */
@@ -227,6 +229,8 @@ export type EditorBaseInfo = {
     toggleGroupEdit: () => Promise<string[]>
     /** #14: topbar breadcrumb — exit until `depth` levels remain (0 = top level). */
     exitGroupTo: (depth: number) => Promise<string[]>
+    /** #14: current group-edit breadcrumb (syncs App groupEditing on canvas entry). */
+    getGroupBreadcrumb: () => string[]
     /** #14: M — mute the selected nodes; returns how many changed. */
     toggleMuteSelected: () => Promise<number>
     /** #14: known group definitions, for placing another instance. */
@@ -1639,6 +1643,8 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         return groupController.breadcrumb();
     };
 
+    const getGroupBreadcrumb = (): string[] => groupController.breadcrumb();
+
     /** Topbar breadcrumb: leave levels until `depth` remains (0 = top level). */
     const exitGroupTo = async (depth: number): Promise<string[]> => {
         await groupController.exitTo(depth);
@@ -2402,6 +2408,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         organizeGraph,
         toggleGroupEdit,
         exitGroupTo,
+        getGroupBreadcrumb,
         canToggleGroupEdit,
         toggleMuteSelected,
         listGroupDefinitions,

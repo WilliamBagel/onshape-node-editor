@@ -325,7 +325,7 @@ export default defineComponent({
     // state immediately (read-only — refreshGroupBoundaryState never opens
     // the panel or writes back, so this cannot loop).
     editorControls.setGroupBoundaryChangedCallback?.(() => {
-      if (this.groupEditing) this.refreshGroupBoundaryState();
+      this.refreshGroupBoundaryState();
     });
     // #6: the App's save path reads the open graph through this provider.
     const host = this.featureStudioHost();
@@ -717,6 +717,21 @@ export default defineComponent({
     /** Group config: refresh the panel state from the editor controls. */
     refreshGroupBoundaryState() {
       this.groupBoundaryState = this.controls?.getGroupBoundaryState() ?? null;
+      // Sync groupEditing from the editor breadcrumb so entering a group
+      // via canvas double-click (which bypasses runToggleGroupEdit) also
+      // surfaces the Group I/O rail/toolbar affordance.
+      const breadcrumb = this.controls?.getGroupBreadcrumb?.() ?? null;
+      if (breadcrumb != null) {
+        this.groupBreadcrumb = breadcrumb;
+        const editing = breadcrumb.length > 1;
+        if (editing !== this.groupEditing) {
+          this.groupEditing = editing;
+          if (!editing) {
+            this.groupPanelOpen = false;
+            this.groupBoundaryState = null;
+          }
+        }
+      }
     },
     /**
      * Blender-style: if the selection now includes the Start/End card of
