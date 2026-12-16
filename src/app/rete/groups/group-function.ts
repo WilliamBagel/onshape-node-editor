@@ -191,6 +191,39 @@ export function assignGroupFunctionNames(editor: NodeEditor<Schemes>, plan: Grou
 /** The FeatureScript function definitions for a plan, innermost first. */
 export function buildGroupFunctionInfos(plan: GroupFunctionPlan): NodeFeaturescriptInfo[] {
     const infos: NodeFeaturescriptInfo[] = [];
+    // Inline bn* helpers used by group MEMBER nodes (e.g. bnSkRectangle via
+    // FunctionNode, bn* statement helpers via UtilityStatementNode) belong
+    // to the graph's generated studio source just like top-level nodes'
+    // helpers. Top-level harvesting only walks pipelineNodes; a group
+    // member is not one of them, so without this collection a group-only
+    // graph called helpers it never defined (live-proven 2026-12-16:
+    // cabinetgrp group source 5741B calls bnSkRectangle/bnSkSolve/
+    // bnSketchRegion with no definitions -> kernel insert ERROR while the
+    // flat graph defining the same helpers inserts).
+    const memberHelpers = new Map<string, { name: string; source: string }>();
+    for (const definition of plan.definitions) {
+        for (const member of definition.nodes) {
+            const maybeGetter = member as { getInlineHelpers?: () => Array<{ name: string; source: string }> };
+            let helpers: Array<{ name: string; source: string }> = [];
+            if (typeof maybeGetter.getInlineHelpers === "function") {
+                helpers = maybeGetter.getInlineHelpers();
+            } else {
+                try {
+                    helpers = member.getFeatureScriptInfo({}).inlineHelpers ?? [];
+                } catch {
+                    helpers = [];
+                }
+            }
+            for (const helper of helpers) {
+                if (!memberHelpers.has(helper.name)) {
+                    memberHelpers.set(helper.name, helper);
+                }
+            }
+        }
+    }
+    if (memberHelpers.size > 0) {
+        infos.push({ line: "", inlineHelpers: [...memberHelpers.values()] });
+    }
     for (const definition of plan.definitions) {
         const signature = groupFunctionSignature(definition);
         const name = plan.names.get(definition.id) ?? defaultGroupFunctionName(definition);
