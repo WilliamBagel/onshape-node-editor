@@ -60,7 +60,7 @@ const inventory = await page.evaluate(() => ({
     nodes: window.editor.getNodes().length,
     connections: window.editor.getConnections().length,
 }));
-check(`editor holds ${expectedNodes} nodes`, inventory.nodes === expectedNodes, String(inventory.nodes));
+check(`editor holds ${expectedNodes} nodes (+frames)`, inventory.nodes === expectedNodes + (fixture.frames?.length ?? 0), String(inventory.nodes));
 check(`editor holds ${expectedConns} connections`, inventory.connections === expectedConns, String(inventory.connections));
 
 const built = await page.evaluate(async () => {

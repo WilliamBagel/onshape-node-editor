@@ -11,6 +11,7 @@
     role="menu" tabindex="0" aria-label="Editor context menu"
     :aria-activedescendant="activeId"
     @keydown="onKeydown"
+    @mousemove="noteMouse"
     @mouseover="cancelHide" @mouseleave="scheduleHide" @wheel.stop="onWheel">
     <div v-if="searchBar" class="block">
       <input ref="search" v-model="term" class="search" data-testid="context-menu-search-input"
@@ -25,7 +26,7 @@
         role="menuitem" :id="`cm-${item.key}`" tabindex="-1"
         :aria-haspopup="hasChildren(item) ? 'menu' : undefined"
         :aria-expanded="hasChildren(item) ? openKey === item.key : undefined"
-        @mouseenter="activeKey = item.key" @focus="activeKey = item.key"
+        @mouseenter="hoverRow(item.key, $event)" @focus="activeKey = item.key"
         @click.stop="activate(item)">
         <span v-if="item.icon" class="row-icon" aria-hidden="true">
           <SvgIcon :href="item.icon" :size="16" />
@@ -38,7 +39,7 @@
           <div v-for="sub in item.subitems" :key="sub.key" class="block subitem"
             :class="{ 'block--active': sub.key === activeKey }"
             role="menuitem" :id="`cm-${sub.key}`" tabindex="-1"
-            @mouseenter="activeKey = sub.key" @focus="activeKey = sub.key"
+            @mouseenter="hoverRow(sub.key, $event)" @focus="activeKey = sub.key"
             @click.stop="activate(sub)">
             <span v-if="sub.icon" class="row-icon" aria-hidden="true">
               <SvgIcon :href="sub.icon" :size="16" />
@@ -54,7 +55,7 @@
       <div v-for="hit in hits" :key="hit.item.key" class="block"
         :class="{ 'block--active': hit.item.key === activeKey }"
         role="menuitem" :id="`cm-${hit.item.key}`" tabindex="-1"
-        @mouseenter="activeKey = hit.item.key" @focus="activeKey = hit.item.key"
+        @mouseenter="hoverRow(hit.item.key, $event)" @focus="activeKey = hit.item.key"
         @click.stop="activate(hit.item)">
         <span v-if="hit.item.icon" class="row-icon" aria-hidden="true">
           <SvgIcon :href="hit.item.icon" :size="16" />
@@ -151,6 +152,18 @@ watch(visibleItems, () => {
 }, { immediate: true });
 
 /**
+ * A new menu invocation arrives as a fresh items array (the render plugin
+ * reuses this component instance across opens, so local state would
+ * otherwise leak): a stale search query from the previous menu filtered
+ * the new menu's rows and broke Home/End/arrow order (harness-proven
+ * 2026-12-15). Reset per-invocation state when items are replaced.
+ */
+watch(() => props.items, () => {
+  term.value = "";
+  openKey.value = null;
+});
+
+/**
  * Keep the active row inside the menu by scrolling the menu only.
  * (Same rule as the palettes: never scroll the document/canvas.)
  */
@@ -193,6 +206,24 @@ function closeAndRefocus(): void {
     canvas.tabIndex = -1;
     canvas.focus();
   }
+}
+
+/**
+ * Hover activation must ignore mouseenter caused by the menu SCROLLING
+ * under a stationary mouse (keyboard Home/End scrolls the list; the row
+ * sliding under the cursor fired mouseenter and hijacked the active row
+ * — harness-proven 2026-12-15). A genuine hover arrives right after a
+ * mousemove at new coordinates; a scroll-enter arrives at the last
+ * recorded mousemove coordinates. Track both.
+ */
+const lastMousePos = { x: -1, y: -1 };
+function noteMouse(event: MouseEvent): void {
+  lastMousePos.x = event.clientX;
+  lastMousePos.y = event.clientY;
+}
+function hoverRow(key: string, event: MouseEvent): void {
+  if (event.clientX === lastMousePos.x && event.clientY === lastMousePos.y) return;
+  activeKey.value = key;
 }
 
 function onKeydown(event: KeyboardEvent): void {

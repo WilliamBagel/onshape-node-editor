@@ -343,10 +343,15 @@ try {
     const homeActive = (await readMenu(page)).active;
     check('End/Home jump to last/first row', endActive !== homeActive && homeActive === 'cm-copy', `${homeActive} / ${endActive}`);
     // Open the first category inline, walk into a leaf, activate with Enter.
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await sleep(150);
+    // (Navigate dynamically: layout rows above the categories — 2026-12-15 —
+    // shifted the first category's index, so a fixed ArrowDown count lands
+    // on Organize/Frame/Group and Enter would run the action + close.)
+    for (let i = 0; i < 16; i += 1) {
+        const cur = (await readMenu(page))?.active ?? '';
+        if (cur.startsWith('cm-category:')) break;
+        await page.keyboard.press('ArrowDown');
+        await sleep(60);
+    }
     const catActive = (await readMenu(page)).active;
     await page.keyboard.press('Enter');
     await sleep(400);

@@ -8,8 +8,9 @@
 // UNtransformed (internal void, one visible dimple).
 //
 // Asserts:
-//   1. loadGraph(fixture) resolves with 79 nodes and no load error.
-//   2. The editor holds exactly the fixture's 79 nodes / 103 connections.
+//   1. loadGraph(fixture) resolves with the fixture's node count and no load error.
+//   2. The editor holds exactly the fixture's nodes (+ its frame nodes) / connections.
+// Counts derive from the fixture file (2026-12-15 framing+params pass made hard pins rot).
 //   3. studioEvents.build() succeeds; the FeatureScript contains both
 //      sphere radii, the opTransform cutter placement, and the
 //      SUBTRACTION boolean with qCreatedBy queries.
@@ -35,6 +36,7 @@ const check = (name, ok, detail = '') => {
 };
 
 const fixtureText = readFileSync('qa/fixtures/golfball-graph.json', 'utf8');
+const fixture = JSON.parse(fixtureText);
 
 const browser = await chromium.launch({
     headless: true,
@@ -58,15 +60,15 @@ const loaded = await page.evaluate(async (text) => {
     }
 }, fixtureText);
 check('loadGraph(fixture) resolves', loaded.ok === true, loaded.ok ? `${loaded.nodes} nodes` : loaded.error);
-check('loadGraph reports 79 nodes', loaded.nodes === 79, String(loaded.nodes));
+check(`loadGraph reports ${fixture.nodes.length} nodes`, loaded.nodes === fixture.nodes.length, String(loaded.nodes));
 
 await page.waitForTimeout(800);
 const inventory = await page.evaluate(() => ({
     nodes: window.editor.getNodes().length,
     connections: window.editor.getConnections().length,
 }));
-check('editor holds fixture graph (79 nodes)', inventory.nodes === 79, String(inventory.nodes));
-check('editor holds fixture wires (103 connections)', inventory.connections === 103, String(inventory.connections));
+check('editor holds fixture graph (+frames)', inventory.nodes === fixture.nodes.length + (fixture.frames?.length ?? 0), String(inventory.nodes));
+check('editor holds fixture wires', inventory.connections === fixture.connections.length, String(inventory.connections));
 
 const built = await page.evaluate(async () => {
     try {
@@ -91,8 +93,8 @@ const roundTrip = await page.evaluate(() => {
     const graph = JSON.parse(window.controls.serializeGraph());
     return { nodes: graph.nodes.length, connections: graph.connections.length };
 });
-check('round-trip keeps 79 nodes', roundTrip.nodes === 79, String(roundTrip.nodes));
-check('round-trip keeps 103 connections', roundTrip.connections === 103, String(roundTrip.connections));
+check('round-trip keeps fixture nodes', roundTrip.nodes === fixture.nodes.length, String(roundTrip.nodes));
+check('round-trip keeps fixture connections', roundTrip.connections === fixture.connections.length, String(roundTrip.connections));
 
 await page.screenshot({ path: `${OUT}golfball.png` });
 check('no page errors', pageErrors.length === 0, pageErrors.join(' ;; ').slice(0, 300));
