@@ -502,6 +502,12 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
                             await autoConnectDragCreatedNode(pending, node);
                         }
                     },
+                    // Canvas layout aids (owner 2026-12-15): organize +
+                    // collapse selection. Closures run at menu-click time,
+                    // after editorBase finished defining them below.
+                    organizeGraph: () => organizeGraph(),
+                    frameSelection: async () => { await createFrameFromSelection(); },
+                    groupSelection: async () => { await createGroupFromSelection(); },
                     // Per-graph studios (2026-12-15): picker over the
                     // document's studios (+ New). Graph move rebinds the
                     // identity; group move only stamps the node's studioEid

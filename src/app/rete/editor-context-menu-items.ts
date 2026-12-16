@@ -34,6 +34,14 @@ export interface EditorContextMenuActions {
      * the graph's own studio.
      */
     moveGroupToStudio?: (node: OnshapeNode) => void | Promise<void>;
+    /**
+     * Canvas-menu layout aids (owner 2026-12-15, large messy graphs):
+     * auto-arrange + collapse the selection into a frame or a group.
+     * Shown on the root menu; frame/group no-op on an empty selection.
+     */
+    organizeGraph?: () => void | Promise<void>;
+    frameSelection?: () => void | Promise<void>;
+    groupSelection?: () => void | Promise<void>;
 }
 
 /**
@@ -97,6 +105,37 @@ export function buildEditorContextMenuList(
         });
     }
 
+    // Canvas-menu layout aids (owner 2026-12-15): organize + collapse the
+    // selection. Root menu only; frame/group safely no-op with no selection.
+    const layoutRows: EditorContextMenuItem[] = [];
+    if (isRoot) {
+        if (actions.organizeGraph !== undefined) {
+            layoutRows.push({
+                key: "organize-graph",
+                label: "Organize layout",
+                shortcut: shortcutChipLabel(bindings.organizeGraph),
+                sectionStart: true,
+                handler: () => actions.organizeGraph?.(),
+            });
+        }
+        if (actions.frameSelection !== undefined) {
+            layoutRows.push({
+                key: "frame-selection",
+                label: "Frame selection",
+                shortcut: shortcutChipLabel(bindings.createFrame),
+                handler: () => actions.frameSelection?.(),
+            });
+        }
+        if (actions.groupSelection !== undefined) {
+            layoutRows.push({
+                key: "group-selection",
+                label: "Group selection",
+                shortcut: shortcutChipLabel(bindings.createGroup),
+                handler: () => actions.groupSelection?.(),
+            });
+        }
+    }
+
     // A node right-click is actions only: the catalog/search belongs to the
     // canvas menu, where "add a node here" is what the click means.
     const categories: EditorContextMenuItem[] = isRoot
@@ -118,5 +157,5 @@ export function buildEditorContextMenuList(
         }))
         : [];
 
-    return { searchBar: isRoot, list: [...actionRows, ...studioRows, ...categories] };
+    return { searchBar: isRoot, list: [...actionRows, ...studioRows, ...layoutRows, ...categories] };
 }

@@ -224,4 +224,24 @@ describe("computeOrganizeLayout", () => {
             expect(Number.isFinite(pos.y)).toBe(true);
         }
     });
+
+    it("orders columns by barycenter of placed sources, not stale y (owner 2026-12-15)", () => {
+        // s1 (feeds t2) sits low, s2 (feeds t1) sits high today; column 0
+        // sorts by y (s2 first). Column 1 must follow its sources: t1 above
+        // t2 even though t2's current y is smaller.
+        const layout = computeOrganizeLayout(
+            [
+                node("s1", 0, 900),
+                node("s2", 0, 10),
+                node("t1", 0, 800),
+                node("t2", 0, 20),
+            ],
+            [
+                { source: "s1", target: "t2" },
+                { source: "s2", target: "t1" },
+            ],
+        );
+        expect(layout.get("s2")!.y).toBeLessThan(layout.get("s1")!.y);
+        expect(layout.get("t1")!.y).toBeLessThan(layout.get("t2")!.y);
+    });
 });

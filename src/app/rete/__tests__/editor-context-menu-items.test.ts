@@ -152,6 +152,29 @@ describe("buildEditorContextMenuList", () => {
         expect(unwired.list.map((item) => item.key)).toEqual(["copy", "paste", "delete"]);
     });
 
+    it("offers organize/frame/group on the canvas menu, wired with shortcut chips", () => {
+        const spies = {
+            ...actions(),
+            organizeGraph: vi.fn(),
+            frameSelection: vi.fn(),
+            groupSelection: vi.fn(),
+        };
+        const { list } = buildEditorContextMenuList("root", GROUPS, spies, BINDINGS);
+        const keys = list.map((item) => item.key);
+        expect(keys).toContain("organize-graph");
+        expect(keys).toContain("frame-selection");
+        expect(keys).toContain("group-selection");
+        const organize = list.find((item) => item.key === "organize-graph");
+        expect(organize?.sectionStart).toBe(true);
+        expect(organize?.shortcut).toBeTruthy();
+        organize?.handler();
+        expect(spies.organizeGraph).toHaveBeenCalledOnce();
+        // Node menus never get the layout rows.
+        const group = new GroupNode(createGroupDefinition("group-layout", "Layout group"));
+        const nodeMenu = buildEditorContextMenuList(group, GROUPS, spies, BINDINGS);
+        expect(nodeMenu.list.map((item) => item.key)).not.toContain("organize-graph");
+    });
+
     it("shows Move group to studio only on group instances, when wired", () => {
         const group = new GroupNode(createGroupDefinition("group-menu", "Menu group"));
         const spies = { ...actions(), moveGraphToStudio: vi.fn(), moveGroupToStudio: vi.fn() };

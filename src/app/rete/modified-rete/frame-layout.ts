@@ -151,9 +151,31 @@ export function computeOrganizeLayout(
         columns.set(d, column);
     }
     const out = new Map<string, { x: number; y: number }>();
+    // Barycenter ordering (owner 2026-12-15, large messy graphs): within a
+    // column, order by the median assigned y of the node's already-placed
+    // sources, so wires run roughly horizontal instead of crossing. Falls
+    // back to the node's current y; ties keep current-y then input order.
+    const sourcesByTarget = new Map<string, string[]>();
+    for (const edge of edges) {
+        const list = sourcesByTarget.get(edge.target) ?? [];
+        list.push(edge.source);
+        sourcesByTarget.set(edge.target, list);
+    }
+    const median = (values: number[]): number => {
+        const sorted = [...values].sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)] ?? 0;
+    };
     let x = originX;
     for (const d of [...columns.keys()].sort((a, b) => a - b)) {
-        const column = [...(columns.get(d) ?? [])].sort((a, b) => a.y - b.y);
+        const column = [...(columns.get(d) ?? [])]
+            .map((node, index) => {
+                const placed = (sourcesByTarget.get(node.id) ?? [])
+                    .map((sourceId) => out.get(sourceId)?.y)
+                    .filter((y): y is number => y !== undefined);
+                return { node, index, key: placed.length > 0 ? median(placed) : node.y };
+            })
+            .sort((a, b) => a.key - b.key || a.node.y - b.node.y || a.index - b.index)
+            .map((entry) => entry.node);
         let y = originY;
         for (const node of column) {
             out.set(node.id, { x, y });
