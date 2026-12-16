@@ -85,9 +85,16 @@ export class GroupNode extends OnshapeNode {
             this.removeOutput(key);
         }
         for (const socket of this.definition.inputs) {
-            // Loop groups: the "index" boundary input is internal (the
-            // loop variable), never an instance socket.
-            if (this.definition.loop != null && socket.id === "index") {
+            // Loop groups: the "index" (and array-loop "element") boundary
+            // inputs are internal (loop variable / items[loopIndex]),
+            // never instance sockets.
+            if (
+                this.definition.loop != null &&
+                (socket.id === "index" ||
+                    socket.id === "element" ||
+                    socket.label === "index" ||
+                    socket.label === "element")
+            ) {
                 continue;
             }
             const valueType = socket.valueType != null ? parseValueType(socket.valueType) : undefined;

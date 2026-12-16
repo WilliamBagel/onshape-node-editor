@@ -818,7 +818,10 @@ export function groupFunctionSignature(definition: GroupDefinition): GroupFuncti
         // (L4): the "element" boundary input is items[loopIndex] inside
         // the body, likewise never a call parameter (the "items" array
         // input itself IS a parameter).
-        if (definition.loop != null && (socket.id === "index" || socket.id === "element")) {
+        if (
+            definition.loop != null &&
+            (socket.id === "index" || socket.id === "element" || socket.label === "index" || socket.label === "element")
+        ) {
             continue;
         }
         const desired = sanitizeFsIdentifier(socket.label, sanitizeFsIdentifier(socket.socketKey ?? socket.label, "input"));

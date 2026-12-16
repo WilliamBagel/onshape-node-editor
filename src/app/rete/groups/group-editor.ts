@@ -97,6 +97,8 @@ export interface GroupBoundaryState {
         outputs: GroupSocketCandidate[];
     } | null;
     boundaryNodeIds: { input: string | null; output: string | null };
+    /** Loop settings (iteration plan L1-L4), or null for ordinary groups. */
+    loop: { boundType: "count" | "array"; carried: string[] } | null;
 }
 
 export class GroupEditorController {
@@ -247,7 +249,40 @@ export class GroupEditorController {
                 input: this.groupInput?.id ?? null,
                 output: this.groupOutput?.id ?? null,
             },
+            loop:
+                definition.loop != null
+                    ? { boundType: definition.loop.boundType, carried: [...definition.loop.carried] }
+                    : null,
         };
+    }
+
+    /**
+     * Set/clear loop settings (iteration plan L2/L4 UI). Carried labels
+     * must each have matching boundary input+output sockets; array bounds
+     * require an "items" boundary input. Returns false (no change) when
+     * the settings are invalid for the current interface.
+     */
+    async setLoopSettings(settings: { boundType: "count" | "array"; carried: string[] } | null): Promise<boolean> {
+        const definition = this.currentDefinition;
+        if (definition == null) return false;
+        if (settings != null) {
+            const inputLabels = new Set(definition.inputs.map((socket) => socket.label));
+            const outputLabels = new Set(definition.outputs.map((socket) => socket.label));
+            for (const name of settings.carried) {
+                if (!inputLabels.has(name) || !outputLabels.has(name)) {
+                    return false;
+                }
+            }
+            if (settings.boundType === "array" && !inputLabels.has("items")) {
+                return false;
+            }
+            definition.loop = { boundType: settings.boundType, carried: [...settings.carried] };
+        } else {
+            definition.loop = undefined;
+        }
+        this.syncBoundaryInstances(definition);
+        await this.refreshBoundary();
+        return true;
     }
 
     /** Add one boundary socket by binding a member input/output socket. */

@@ -268,7 +268,7 @@ function generateFunctionBody(
     const loop = definition.loop ?? null;
     const itemsParam =
         loop != null && loop.boundType === "array"
-            ? signature.params.find((param) => param.socket?.id === "items")
+            ? signature.params.find((param) => param.socket?.id === "items" || param.socket?.label === "items")
             : undefined;
     if (loop != null && loop.boundType === "array" && itemsParam == null) {
         throw new Error(
@@ -381,10 +381,14 @@ function generateFunctionBody(
         // boundary input reads its mutable carried local.
         if (loop != null) {
             const loopSocket = boundarySocketFor(member.id, inputKey);
-            if (loopSocket != null && loopSocket.id === "index") {
+            if (loopSocket != null && (loopSocket.id === "index" || loopSocket.label === "index")) {
                 return { kind: "param", name: LOOP_VAR };
             }
-            if (loopSocket != null && loopSocket.id === "element" && itemsParam != null) {
+            if (
+                loopSocket != null &&
+                (loopSocket.id === "element" || loopSocket.label === "element") &&
+                itemsParam != null
+            ) {
                 return { kind: "param", name: `${itemsParam.name}[${LOOP_VAR}]` };
             }
             const carriedLocal = loopSocket != null ? carriedLocals.get(loopSocket.label) : undefined;

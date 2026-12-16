@@ -9,7 +9,7 @@
   component never touches the editor directly and uses no browser dialogs.
 -->
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import SvgIcon from './SvgIcon.vue'
 import TypePicker from './TypePicker.vue'
 import type { GroupBoundaryState } from '../rete/groups/group-editor'
@@ -24,6 +24,7 @@ const emit = defineEmits<{
   (e: 'update', payload: { socketId: string; direction: 'input' | 'output'; patch: { label?: string; valueType?: string } }): void
   (e: 'add-any', payload: { direction: 'input' | 'output'; label: string; valueType: string }): void
   (e: 'remove', payload: { socketId: string; direction: 'input' | 'output' }): void
+  (e: 'loop', payload: { boundType: 'count' | 'array'; carried: string[] } | null): void
   (e: 'close'): void
 }>()
 
@@ -95,6 +96,46 @@ function removeSocket(socket: GroupSocketDefinition): void {
   timers.delete(key)
   emit('remove', { socketId: socket.id, direction: socket.direction })
 }
+
+/** Labels present as both a boundary input and output (carried candidates). */
+const carriedCandidates = computed<string[]>(() => {
+  if (props.state == null) return []
+  const outputLabels = new Set(props.state.outputs.map((s) => s.label))
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const socket of props.state.inputs) {
+    if (outputLabels.has(socket.label) && !seen.has(socket.label)) {
+      seen.add(socket.label)
+      out.push(socket.label)
+    }
+  }
+  return out
+})
+
+function onLoopToggle(event: Event): void {
+  const enabled = (event.target as HTMLInputElement).checked
+  if (!enabled) {
+    emit('loop', null)
+    return
+  }
+  emit('loop', {
+    boundType: props.state?.loop?.boundType ?? 'count',
+    carried: props.state?.loop?.carried ?? [],
+  })
+}
+
+function onLoopBoundChange(event: Event): void {
+  const boundType = (event.target as HTMLSelectElement).value as 'count' | 'array'
+  emit('loop', { boundType, carried: props.state?.loop?.carried ?? [] })
+}
+
+function onLoopCarriedToggle(name: string): void {
+  if (props.state?.loop == null) return
+  const carried = props.state.loop.carried.includes(name)
+    ? props.state.loop.carried.filter((n) => n !== name)
+    : [...props.state.loop.carried, name]
+  emit('loop', { boundType: props.state.loop.boundType, carried })
+}
 </script>
 
 <template>
@@ -132,6 +173,47 @@ function removeSocket(socket: GroupSocketDefinition): void {
       </div>
     </div>
     <p class="panel-meta">Start Feature / End Feature sockets for this group. Bind sockets by dragging wires on the canvas.</p>
+
+    <section aria-labelledby="group-loop-heading" class="loop-section">
+      <h3 id="group-loop-heading" class="section-label">Loop</h3>
+      <label class="loop-toggle">
+        <input
+          type="checkbox"
+          data-testid="group-loop-enabled"
+          :checked="state.loop != null"
+          @change="onLoopToggle"
+        />
+        Iterate body in a loop
+      </label>
+      <div v-if="state.loop != null" class="loop-controls">
+        <label>
+          Bound by
+          <select data-testid="group-loop-bound" :value="state.loop.boundType" @change="onLoopBoundChange">
+            <option value="count">count (instance “count” input)</option>
+            <option value="array">array (“items” input)</option>
+          </select>
+        </label>
+        <p v-if="state.loop.boundType === 'array'" class="loop-hint">
+          Needs an input named “items”; bind an input named “element” inside the body to read the current item.
+        </p>
+        <p class="loop-hint">Bind an input named “index” inside the body to read the iteration number.</p>
+        <fieldset class="loop-carried">
+          <legend>Carried (accumulated across iterations)</legend>
+          <p v-if="carriedCandidates.length === 0" class="empty-state">
+            No label has both an input and an output yet.
+          </p>
+          <label v-for="name in carriedCandidates" :key="name" class="loop-carried-row">
+            <input
+              type="checkbox"
+              :data-testid="`group-loop-carried-${name}`"
+              :checked="state.loop.carried.includes(name)"
+              @change="onLoopCarriedToggle(name)"
+            />
+            {{ name }}
+          </label>
+        </fieldset>
+      </div>
+    </section>
 
     <section aria-labelledby="group-inputs-heading">
       <h3 id="group-inputs-heading" class="section-label">Inputs</h3>
@@ -310,6 +392,47 @@ function removeSocket(socket: GroupSocketDefinition): void {
   font-size: var(--font-size-meta);
   line-height: var(--line-height-body);
   color: var(--text-secondary);
+}
+
+.loop-section {
+  margin: 4px 0 8px;
+}
+
+.loop-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-body);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.loop-controls {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font-size-body);
+  color: var(--text-primary);
+}
+
+.loop-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.loop-carried {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.loop-carried-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
 }
 
 .section-label {

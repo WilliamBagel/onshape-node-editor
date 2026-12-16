@@ -161,6 +161,8 @@ export type EditorControls = {
     updateGroupBoundarySocket: (socketId: string, patch: GroupSocketPatch, direction?: "input" | "output") => Promise<boolean>
     /** #14: remove a group boundary socket. */
     removeGroupBoundarySocket: (socketId: string, direction?: "input" | "output") => Promise<boolean>
+    /** Loop settings for the group being edited (null clears). */
+    setGroupLoopSettings: (settings: { boundType: "count" | "array"; carried: string[] } | null) => Promise<boolean>
     /** #14: register the callback fired on live boundary changes. */
     setGroupBoundaryChangedCallback?: (cb: (() => void) | null) => void
     /** Feature-signature editor: true when `nodeId` is a Define Feature node. */
@@ -245,6 +247,8 @@ export type EditorBaseInfo = {
     updateGroupBoundarySocket: (socketId: string, patch: GroupSocketPatch, direction?: "input" | "output") => Promise<boolean>
     /** #14: remove a group boundary socket. */
     removeGroupBoundarySocket: (socketId: string, direction?: "input" | "output") => Promise<boolean>
+    /** Loop settings for the group being edited (null clears). */
+    setGroupLoopSettings: (settings: { boundType: "count" | "array"; carried: string[] } | null) => Promise<boolean>
     /** #14: register the callback fired on live boundary changes. */
     setGroupBoundaryChangedCallback?: (cb: (() => void) | null) => void
     /** Feature-signature editor: true when `nodeId` is a Define Feature node. */
@@ -1652,6 +1656,8 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         groupController.updateBoundarySocket(socketId, patch, direction);
     const removeGroupBoundarySocket = (socketId: string, direction?: "input" | "output"): Promise<boolean> =>
         groupController.removeBoundarySocket(socketId, direction);
+    const setGroupLoopSettings = (settings: { boundType: "count" | "array"; carried: string[] } | null): Promise<boolean> =>
+        groupController.setLoopSettings(settings);
 
     const toggleMuteSelected = async (): Promise<number> => {
         const selected = editor.getNodes().filter((node) => node.selected && !(node instanceof FrameNode));
@@ -2407,6 +2413,7 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
         addGroupBoundarySocketAny,
         updateGroupBoundarySocket,
         removeGroupBoundarySocket,
+        setGroupLoopSettings,
         setGroupBoundaryChangedCallback,
         isDefineFeatureNode,
         getDefineFeatureState,

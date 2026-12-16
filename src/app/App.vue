@@ -811,6 +811,11 @@ export default defineComponent({
       await this.controls?.removeGroupBoundarySocket(payload.socketId, payload.direction);
       this.refreshGroupBoundaryState();
     },
+    /** Group config: set/clear loop settings, then refresh. */
+    async onGroupConfigLoop(payload: { boundType: 'count' | 'array'; carried: string[] } | null) {
+      await this.controls?.setGroupLoopSettings(payload);
+      this.refreshGroupBoundaryState();
+    },
     /** Feature config: refresh the panel state from the editor controls. */
     refreshFeatureState(nodeId?: string) {
       const state = this.controls?.getDefineFeatureState(nodeId ?? this.selectedDefineFeatureId ?? undefined) ?? null;
@@ -945,6 +950,7 @@ export default defineComponent({
     @update="onGroupConfigUpdate"
     @add-any="onGroupConfigAddAny"
     @remove="onGroupConfigRemove"
+    @loop="onGroupConfigLoop"
     @close="closeGroupConfigPanel"
   />
   <FeatureConfigPanel
