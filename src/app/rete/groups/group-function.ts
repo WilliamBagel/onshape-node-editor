@@ -301,23 +301,24 @@ function generateFunctionBody(
         }
     }
     // Per-iteration id uniquification: member operation ids inside the
-    // loop body get a carried string suffix that grows by one "n" per
-    // iteration, so the same member executed N times registers N
-    // distinct feature ids (live-proven 2026-12-16: count=1 inserts,
-    // count=12 with bare member ids kernel-errors on duplicate ids).
-    // FeatureScript has no number->string conversion in std, hence the
-    // growing string instead of the loop index.
+    // loop body get a per-iteration suffix read from a literal string
+    // array by loop index, so the same member executed N times registers
+    // N distinct feature ids (live-proven 2026-12-16: plain duplicate ids
+    // kernel-error at count>=2; a mutable accumulated string suffix also
+    // kernel-errors even at count=1, while array-indexed constant suffix
+    // strings evaluate). Array covers loop indices 0..127.
     let LOOP_SUFFIX_VAR = "";
+    const LOOP_SUFFIX_COUNT = 128;
     if (loop != null) {
         const taken = new Set<string>([
             ...signature.params.map((param) => param.name),
             LOOP_VAR,
             ...carriedLocals.values(),
         ]);
-        let candidate = "loopIdSuffix";
+        let candidate = "loopIdSuffixes";
         let counter = 0;
         while (taken.has(candidate)) {
-            candidate = `loopIdSuffix${counter}`;
+            candidate = `loopIdSuffixes${counter}`;
             counter += 1;
         }
         LOOP_SUFFIX_VAR = candidate;
@@ -405,7 +406,7 @@ function generateFunctionBody(
     };
     const memberIdExpr = (nodeId: string): string =>
         loop != null
-            ? `id + "${idComponent(nodeId)}" + ${LOOP_SUFFIX_VAR}`
+            ? `id + "${idComponent(nodeId)}" + ${LOOP_SUFFIX_VAR}[${LOOP_VAR}]`
             : `id + "${idComponent(nodeId)}"`;
     const isStatementMember = (node: OnshapeNode | undefined): boolean =>
         node instanceof UtilityStatementNode || node instanceof CustomFeatureNode;
@@ -638,7 +639,9 @@ function generateFunctionBody(
             const param = signature.params.find((entry) => entry.socket != null && entry.socket.label === name);
             lines.push({ line: `var ${local} = ${param?.name ?? name};` });
         }
-        lines.push({ line: `var ${LOOP_SUFFIX_VAR} = "";` });
+        lines.push({
+            line: `var ${LOOP_SUFFIX_VAR} = [${Array.from({ length: LOOP_SUFFIX_COUNT }, (_, i) => `"${"n".repeat(i)}"`).join(", ")}];`,
+        });
         lines.push({
             line: `for (var ${LOOP_VAR} = 0; ${LOOP_VAR} < ${boundParam.name}; ${LOOP_VAR} += 1) {`,
             postindent: 1,
@@ -651,7 +654,6 @@ function generateFunctionBody(
             // member value is the assignment source, not the local itself.
             lines.push({ line: `${local} = ${outputIdentifier(byId.get(socket.nodeId as string) as OnshapeNode, socket.socketKey as string)};` });
         }
-        lines.push({ line: `${LOOP_SUFFIX_VAR} = ${LOOP_SUFFIX_VAR} + "n";` });
         lines.push({ line: "}", preindent: -1 });
         if (signature.valuedOutputs.length === 1) {
             lines.push({ line: `return ${returnIdentifier(signature.valuedOutputs[0])};` });

@@ -99,7 +99,7 @@ const CASES: Array<{
         fragments: [
             "for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1) {",
             "var carried_tools = tools;",
-            'var loopIdSuffix = "";',
+            'var loopIdSuffixes = ["", "n", "nn"',
             "BooleanOperationType.SUBTRACTION",
         ],
     },

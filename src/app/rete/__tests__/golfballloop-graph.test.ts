@@ -4,11 +4,12 @@
  * unrolled chain. Pins the loop emission shape end-to-end (definition
  * round-trip, helper-function for-loop, carried assignment, instance call
  * with the count bound) so L2 regressions cannot silently return. Live
- * kernel status (2026-12-16 bisection): qCreatedBy inside a for-loop body
- * does not evaluate at kernel in any valid variant (returned, carried, or
- * consumed in-loop — all kernel ERROR with correct sources), so this
- * fixture pins emission shape only; loop statement chains without
- * in-loop queries insert live (count=1). See checkpoint 2026-12-16.
+ * kernel status (2026-12-16 bisection): primitive statement loops insert
+ * live (index-driven cube loop, count=3, array-indexed id suffixes);
+ * qCreatedBy inside a for-loop body does not evaluate at kernel in any
+ * valid variant (returned, carried, or consumed in-loop — all kernel
+ * ERROR with correct sources), so this fixture (query-driven cutters)
+ * pins emission shape only. See checkpoint 2026-12-16.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
