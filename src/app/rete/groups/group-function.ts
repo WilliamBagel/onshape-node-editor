@@ -300,6 +300,28 @@ function generateFunctionBody(
             carriedLocals.set(name, local);
         }
     }
+    // Per-iteration id uniquification: member operation ids inside the
+    // loop body get a carried string suffix that grows by one "n" per
+    // iteration, so the same member executed N times registers N
+    // distinct feature ids (live-proven 2026-12-16: count=1 inserts,
+    // count=12 with bare member ids kernel-errors on duplicate ids).
+    // FeatureScript has no number->string conversion in std, hence the
+    // growing string instead of the loop index.
+    let LOOP_SUFFIX_VAR = "";
+    if (loop != null) {
+        const taken = new Set<string>([
+            ...signature.params.map((param) => param.name),
+            LOOP_VAR,
+            ...carriedLocals.values(),
+        ]);
+        let candidate = "loopIdSuffix";
+        let counter = 0;
+        while (taken.has(candidate)) {
+            candidate = `loopIdSuffix${counter}`;
+            counter += 1;
+        }
+        LOOP_SUFFIX_VAR = candidate;
+    }
     const boundarySocketFor = (memberId: string, inputKey: string): GroupSocketDefinition | undefined =>
         definition.inputs.find((socket) => socket.nodeId === memberId && socket.socketKey === inputKey);
 
@@ -381,6 +403,10 @@ function generateFunctionBody(
         const cleaned = nodeId.replace(/[^A-Za-z0-9_+\-/]/g, "");
         return `n_${cleaned === "" ? "node" : cleaned}`;
     };
+    const memberIdExpr = (nodeId: string): string =>
+        loop != null
+            ? `id + "${idComponent(nodeId)}" + ${LOOP_SUFFIX_VAR}`
+            : `id + "${idComponent(nodeId)}"`;
     const isStatementMember = (node: OnshapeNode | undefined): boolean =>
         node instanceof UtilityStatementNode || node instanceof CustomFeatureNode;
     const valueExpressions: ValueExpression[] = [];
@@ -400,7 +426,7 @@ function generateFunctionBody(
                     variableMapping[inputKey] = cap;
                     inputProducers[inputKey] = cap;
                 } else if (feed.outputKey === "id" && isStatementMember(producer)) {
-                    const expr = `id + "${idComponent(feed.memberId)}"`;
+                    const expr = memberIdExpr(feed.memberId);
                     variableMapping[inputKey] = expr;
                     inputProducers[inputKey] = expr;
                 } else {
@@ -428,6 +454,7 @@ function generateFunctionBody(
     const reserved = new Set<string>(signature.params.map((param) => param.name));
     if (loop != null) {
         reserved.add(LOOP_VAR);
+        reserved.add(LOOP_SUFFIX_VAR);
         for (const local of carriedLocals.values()) {
             reserved.add(local);
         }
@@ -564,7 +591,7 @@ function generateFunctionBody(
         // bare function `id` parameter — bare ids collide across
         // instances of the same group (live-proven 2026-12-15).
         if (isStatementMember(member)) {
-            variableMapping["id"] = `id + "${idComponent(member.id)}"`;
+            variableMapping["id"] = memberIdExpr(member.id);
         }
         statements.push({
             nodeId: member.id,
@@ -611,6 +638,7 @@ function generateFunctionBody(
             const param = signature.params.find((entry) => entry.socket != null && entry.socket.label === name);
             lines.push({ line: `var ${local} = ${param?.name ?? name};` });
         }
+        lines.push({ line: `var ${LOOP_SUFFIX_VAR} = "";` });
         lines.push({
             line: `for (var ${LOOP_VAR} = 0; ${LOOP_VAR} < ${boundParam.name}; ${LOOP_VAR} += 1) {`,
             postindent: 1,
@@ -623,6 +651,7 @@ function generateFunctionBody(
             // member value is the assignment source, not the local itself.
             lines.push({ line: `${local} = ${outputIdentifier(byId.get(socket.nodeId as string) as OnshapeNode, socket.socketKey as string)};` });
         }
+        lines.push({ line: `${LOOP_SUFFIX_VAR} = ${LOOP_SUFFIX_VAR} + "n";` });
         lines.push({ line: "}", preindent: -1 });
         if (signature.valuedOutputs.length === 1) {
             lines.push({ line: `return ${returnIdentifier(signature.valuedOutputs[0])};` });

@@ -92,13 +92,14 @@ const CASES: Array<{
         ],
     },
     {
-        name: "golfballloop-graph (12 loop iterations via ONE count-loop group, boolean-in-loop carried targets)",
+        name: "golfballloop-graph (12 dimple cutters via ONE count-loop group, carried qUnion tools, per-iteration id suffix)",
         fixture: "qa/fixtures/golfballloop-graph.json",
-        nodes: 6,
-        connections: 8,
+        nodes: 8,
+        connections: 12,
         fragments: [
             "for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1) {",
-            "var carried_targets = targets;",
+            "var carried_tools = tools;",
+            'var loopIdSuffix = "";',
             "BooleanOperationType.SUBTRACTION",
         ],
     },
