@@ -18,7 +18,48 @@
         "type": "Feature Type Name",
         "value": "Flange"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "discRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "20 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "boreRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "6 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "boltCircleRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "12 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "boltHoleRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "2 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "thickness"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "6 * millimeter"
+        }
+      ]
     },
     {
       "id": "a222222222222222",
@@ -698,8 +739,8 @@
       "utilityId": "bnSkCircle",
       "literals": {
         "circleId": "\"bolt1\"",
-        "centerX": "12 * millimeter",
         "centerY": "0 * millimeter",
+        "centerX": "12 * millimeter",
         "radius": "2 * millimeter"
       }
     },
@@ -893,8 +934,8 @@
       "utilityId": "bnSkCircle",
       "literals": {
         "circleId": "\"bolt4\"",
-        "centerX": "-12 * millimeter",
         "centerY": "0 * millimeter",
+        "centerX": "-12 * millimeter",
         "radius": "2 * millimeter"
       }
     },
@@ -1361,6 +1402,90 @@
         "height": 150
       },
       "group": null
+    },
+    {
+      "id": "math-boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -420
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "boltCircleRadius"
+    },
+    {
+      "id": "math-0-50000-boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -250
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.50000 * boltCircleRadius"
+    },
+    {
+      "id": "math-0-86600-boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": -80
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "0.86600 * boltCircleRadius"
+    },
+    {
+      "id": "math--0-50000-boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 90
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.50000 * boltCircleRadius"
+    },
+    {
+      "id": "math--boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 260
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-boltCircleRadius"
+    },
+    {
+      "id": "math--0-86600-boltCircleRadius-boltCircleRadius",
+      "kind": "math-expression",
+      "position": {
+        "x": 1150,
+        "y": 430
+      },
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "source": "-0.86600 * boltCircleRadius"
     }
   ],
   "connections": [
@@ -1513,6 +1638,162 @@
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "c666666666666666",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boreRadius",
+      "target": "c077777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c177777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math-boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c177777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c277777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math-0-50000-boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math-0-50000-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c277777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math-0-86600-boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math-0-86600-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c277777777777777",
+      "targetInput": "centerY"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c377777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math--0-50000-boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math--0-50000-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c377777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "math-0-86600-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c377777777777777",
+      "targetInput": "centerY"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c477777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math--boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math--boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c477777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c577777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "math--0-50000-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c577777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltCircleRadius",
+      "target": "math--0-86600-boltCircleRadius-boltCircleRadius",
+      "targetInput": "boltCircleRadius"
+    },
+    {
+      "source": "math--0-86600-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c577777777777777",
+      "targetInput": "centerY"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.boltHoleRadius",
+      "target": "c677777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "math-0-50000-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c677777777777777",
+      "targetInput": "centerX"
+    },
+    {
+      "source": "math--0-86600-boltCircleRadius-boltCircleRadius",
+      "sourceOutput": "return",
+      "target": "c677777777777777",
+      "targetInput": "centerY"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "e999999999999999",
+      "targetInput": "depth"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "e111111111111111",
+      "targetInput": "depth"
     }
   ],
   "nodeOrder": [
@@ -1536,6 +1817,12 @@
     "d999999999999999",
     "d000000000000001",
     "e111111111111111",
-    "f000000000000000"
+    "f000000000000000",
+    "math-boltCircleRadius-boltCircleRadius",
+    "math-0-50000-boltCircleRadius-boltCircleRadius",
+    "math-0-86600-boltCircleRadius-boltCircleRadius",
+    "math--0-50000-boltCircleRadius-boltCircleRadius",
+    "math--boltCircleRadius-boltCircleRadius",
+    "math--0-86600-boltCircleRadius-boltCircleRadius"
   ]
 }

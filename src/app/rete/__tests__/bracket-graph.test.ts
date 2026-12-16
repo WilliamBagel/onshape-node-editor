@@ -45,8 +45,9 @@ describe("bracket fixture graph (MountingBracket)", () => {
         editor.use(engine);
         await applyGraph(editor, result.graph);
 
-        expect(editor.getNodes()).toHaveLength(26);
-        expect(editor.getConnections()).toHaveLength(30);
+        // 26 fixture nodes + 2 shared maths (plateLength/Width - 8mm hole insets, 2026-12-15 parametric pass).
+        expect(editor.getNodes()).toHaveLength(28);
+        expect(editor.getConnections()).toHaveLength(44);
 
         const source = (await generateFeatureStudioSource(editor, engine, { autoIds: true })) as string;
         expect(source).toContain('"Feature Type Name" : "MountingBracket"');
@@ -62,14 +63,14 @@ describe("bracket fixture graph (MountingBracket)", () => {
         // Gusset triangle.
         expect(source.match(/bnSkLineSegment\(/g)?.length).toBeGreaterThanOrEqual(3);
         expect(source).toContain("skLineSegment(sketch, lineId,");
-        // Two extrudes (plate depth 6mm, gusset 4mm).
+        // Two extrudes (plate depth = definition.thickness 6mm, gusset 4mm literal).
         expect(source.match(/extrude\(context/g)).toHaveLength(2);
-        expect(source).toContain('"depth": 6 * millimeter');
+        expect(source).toContain('"depth": definition.thickness');
         expect(source).toContain('"depth": 4 * millimeter');
         // Fillet over the base-extrude edges.
         expect(source).toMatch(/qCreatedBy\(id \+ "n_[0-9a-f]+", EntityType\.EDGE\)/);
         expect(source).toMatch(/fillet\(context/);
-        expect(source).toContain('"radius": 2 * millimeter');
+        expect(source).toContain('"radius": definition.filletRadius');
 
         const roundTripped = serializeGraph(editor);
         expect(roundTripped.nodes).toHaveLength(expected.nodes.length);

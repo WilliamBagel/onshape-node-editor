@@ -18,7 +18,24 @@
         "type": "Feature Type Name",
         "value": "HoleTest"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "discRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "15 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "thickness"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "8 * millimeter"
+        }
+      ]
     },
     {
       "id": "a222222222222222",
@@ -2098,6 +2115,18 @@
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.discRadius",
+      "target": "c666666666666666",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.thickness",
+      "target": "e999999999999999",
+      "targetInput": "depth"
     }
   ],
   "nodeOrder": [

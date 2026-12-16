@@ -18,7 +18,32 @@
         "type": "Feature Type Name",
         "value": "Spring"
       },
-      "preconditions": []
+      "preconditions": [
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "coilRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "15 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "height"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "20 * millimeter"
+        },
+        {
+          "annotation": {
+            "type": "Name",
+            "value": "wireRadius"
+          },
+          "btType": "BTParameterSpecQuantity-173",
+          "defaultValue": "1.5 * millimeter"
+        }
+      ]
     },
     {
       "id": "a222222222222222",
@@ -830,9 +855,9 @@
       ],
       "utilityId": "vector",
       "literals": {
-        "x": "15 * millimeter",
         "y": "0 * millimeter",
-        "z": "0 * millimeter"
+        "z": "0 * millimeter",
+        "x": "15 * millimeter"
       }
     },
     {
@@ -1408,6 +1433,42 @@
       "sourceOutput": "context",
       "target": "f000000000000000",
       "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.coilRadius",
+      "target": "c666666666666666",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.wireRadius",
+      "target": "c777777777777777",
+      "targetInput": "radius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.coilRadius",
+      "target": "1212121212121212",
+      "targetInput": "startRadius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.coilRadius",
+      "target": "1212121212121212",
+      "targetInput": "endRadius"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.height",
+      "target": "1212121212121212",
+      "targetInput": "height"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "definition.coilRadius",
+      "target": "1515151515151515",
+      "targetInput": "x"
     }
   ],
   "nodeOrder": [
