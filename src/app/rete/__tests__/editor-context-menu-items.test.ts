@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { buildEditorContextMenuList } from "../editor-context-menu-items";
 import { CustomFeatureNode } from "../nodes/customfeaturenode";
+import { DefineFeatureNode } from "../nodes/definefeaturenode";
+import { GroupNode } from "../nodes/groupinstancenode";
+import { createGroupDefinition } from "../groups/groupmodel";
 import type { CatalogEntry } from "../../onshape/catalog/types";
 import type { CategoryGroup } from "../catalog-node-factory";
 import { DEFAULT_BINDINGS, type ShortcutBindings } from "../../ui/editorSettings";
@@ -130,5 +133,43 @@ describe("buildEditorContextMenuList", () => {
             }
         }
         expect(list[3].subitems?.[0].icon).toBe("#svg-icon-chamfer-button");
+    });
+
+    // Per-graph studios (2026-12-15): define node moves the graph, a group
+    // instance moves its function; other nodes get neither row.
+    it("shows Move graph to studio only on the define node, when wired", () => {
+        const define = new DefineFeatureNode({
+            annotation: { type: "Feature Type Name", value: "Menu Feature" },
+            preconditions: [],
+        } as never);
+        const spies = { ...actions(), moveGraphToStudio: vi.fn(), moveGroupToStudio: vi.fn() };
+        const { list } = buildEditorContextMenuList(define, GROUPS, spies, BINDINGS);
+        expect(list.map((item) => item.key)).toEqual(["copy", "paste", "delete", "move-graph-studio"]);
+        list.find((item) => item.key === "move-graph-studio")?.handler();
+        expect(spies.moveGraphToStudio).toHaveBeenCalledOnce();
+
+        const unwired = buildEditorContextMenuList(define, GROUPS, actions(), BINDINGS);
+        expect(unwired.list.map((item) => item.key)).toEqual(["copy", "paste", "delete"]);
+    });
+
+    it("shows Move group to studio only on group instances, when wired", () => {
+        const group = new GroupNode(createGroupDefinition("group-menu", "Menu group"));
+        const spies = { ...actions(), moveGraphToStudio: vi.fn(), moveGroupToStudio: vi.fn() };
+        const { list } = buildEditorContextMenuList(group, GROUPS, spies, BINDINGS);
+        expect(list.map((item) => item.key)).toEqual(["copy", "paste", "delete", "move-group-studio"]);
+        list.find((item) => item.key === "move-group-studio")?.handler();
+        expect(spies.moveGroupToStudio).toHaveBeenCalledWith(group);
+        expect(spies.moveGraphToStudio).not.toHaveBeenCalled();
+    });
+
+    it("round-trips a group studioEid through serialization", () => {
+        const group = new GroupNode(createGroupDefinition("group-studio", "Studio group"));
+        group.studioEid = "studio-42";
+        const json = group.toJSON() as unknown as Record<string, unknown>;
+        expect(json.studioEid).toBe("studio-42");
+        const back = GroupNode.fromJSON(group.toJSON(), group.getDefinition());
+        expect(back.studioEid).toBe("studio-42");
+        const plain = new GroupNode(createGroupDefinition("group-plain", "Plain group"));
+        expect((plain.toJSON() as unknown as Record<string, unknown>).studioEid).toBeUndefined();
     });
 });

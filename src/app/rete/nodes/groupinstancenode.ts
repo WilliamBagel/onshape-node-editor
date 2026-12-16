@@ -51,6 +51,13 @@ export class GroupNode extends OnshapeNode {
      */
     public codegenFunctionName: string | null = null;
 
+    /**
+     * Per-graph studios (2026-12-15): Feature Studio element this group's
+     * generated function belongs to; undefined = the graph's own studio.
+     * Set from the node context menu ("Move group to studio…").
+     */
+    public studioEid: string | undefined = undefined;
+
     constructor(definition: GroupDefinition, muted = false) {
         super("group-instance", definition.name);
         this.definition = definition;
@@ -192,11 +199,15 @@ export class GroupNode extends OnshapeNode {
             kind: "group-instance",
             definitionId: this.definitionId,
             ...(this.muted ? { muted: true } : {}),
+            ...(this.studioEid !== undefined ? { studioEid: this.studioEid } : {}),
         } as SerializedGroupInstanceNode;
     }
 
     public static fromJSON(data: SerializedGroupInstanceNode, definition: GroupDefinition): GroupNode {
         const node = new GroupNode(definition, data.muted === true);
+        if (typeof data.studioEid === 'string' && data.studioEid !== '') {
+            node.studioEid = data.studioEid;
+        }
         node.applySerializedBase(data);
         return node;
     }

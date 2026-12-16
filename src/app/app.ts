@@ -222,6 +222,64 @@ export class App extends BaseApp {
         this.activeGraphIdentity = undefined;
     }
 
+    /** Per-graph studios: every Feature Studio element in the document. */
+    public async listFeatureStudios(): Promise<{ id: string; name: string }[]> {
+        const api = this.onshape;
+        if (api == null || this.documentId === '' || this.workspaceId === '') return [];
+        const elements = await api.documentApi.getElementsInDocument({
+            did: this.documentId,
+            wvm: 'w',
+            wvmid: this.workspaceId,
+        });
+        return (elements ?? [])
+            .filter((element) => element?.elementType === 'FEATURESTUDIO' && element.id != null)
+            .map((element) => ({ id: element.id as string, name: typeof element.name === 'string' ? element.name : (element.id as string) }))
+            .sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    /** Per-graph studios: create a named Feature Studio element; returns its id. */
+    public async createNamedFeatureStudio(name: string): Promise<string | undefined> {
+        const api = this.onshape;
+        if (api == null || this.documentId === '' || this.workspaceId === '') return undefined;
+        const studio = await api.featureStudioApi.createFeatureStudio({
+            did: this.documentId,
+            wid: this.workspaceId,
+            bTModelElementParams: { name },
+        });
+        return typeof studio?.id === 'string' ? studio.id : undefined;
+    }
+
+    /**
+     * Per-graph studios: rebind the active graph to another studio (an
+     * element id, or `'__new__'` to create one). The previous studio's
+     * contents are left untouched; the next Upload writes wholesale to the
+     * new studio. Run inserts from the new namespace (a fresh Part Studio
+     * row; the old row keeps the old studio's feature).
+     */
+    public async moveActiveGraphToStudio(target: string): Promise<void> {
+        const identity = this.activeGraphIdentity;
+        if (identity == null) return;
+        let eid = target;
+        if (target === '__new__') {
+            const created = await this.createNamedFeatureStudio(`${identity.graphName} studio`);
+            if (created === undefined) {
+                this.reportMessage('Move graph: creating a new Feature Studio failed.', 'error', 'editor');
+                return;
+            }
+            eid = created;
+        }
+        const moved: GraphIdentity = { ...identity, featureStudioElementId: eid };
+        this.graphIdentities = this.graphIdentities.map((known) =>
+            known.graphElementId === moved.graphElementId ? moved : known,
+        );
+        this.activeGraphIdentity = moved;
+        this.reportMessage(
+            `Moved graph "${moved.graphName}" to Feature Studio ${eid}. Next Upload writes there; the previous studio is untouched.`,
+            'info',
+            'editor',
+        );
+    }
+
     /**
      * Resolve the active graph against the active document's elements. Drift
      * is reported through the log (`severity: 'error'`, source `upload`) and

@@ -23,6 +23,17 @@ export interface EditorContextMenuActions {
     remove: (node?: OnshapeNode) => void | Promise<void>;
     /** Factory for a catalog leaf: creates AND adds the node at the pointer. */
     createNode: (entry: CatalogEntry) => () => void;
+    /**
+     * Per-graph studios (2026-12-15): shown on the define-feature node.
+     * Rebinds the whole graph to another (or a new) Feature Studio.
+     */
+    moveGraphToStudio?: () => void | Promise<void>;
+    /**
+     * Per-graph studios: shown on a group instance. Assigns the group's
+     * generated function to another (or a new) Feature Studio; absent =
+     * the graph's own studio.
+     */
+    moveGroupToStudio?: (node: OnshapeNode) => void | Promise<void>;
 }
 
 /**
@@ -67,6 +78,25 @@ export function buildEditorContextMenuList(
         },
     ];
 
+    // Per-graph studios (2026-12-15): the define node moves the whole
+    // graph; a group instance moves only its generated function. Both are
+    // pickers over the document's studios plus "New studio…".
+    const studioRows: EditorContextMenuItem[] = [];
+    if (node?.type === "define-feature" && actions.moveGraphToStudio !== undefined) {
+        studioRows.push({
+            key: "move-graph-studio",
+            label: "Move graph to studio…",
+            handler: () => actions.moveGraphToStudio?.(),
+        });
+    }
+    if (node?.type === "group-instance" && actions.moveGroupToStudio !== undefined) {
+        studioRows.push({
+            key: "move-group-studio",
+            label: "Move group to studio…",
+            handler: () => actions.moveGroupToStudio?.(node),
+        });
+    }
+
     // A node right-click is actions only: the catalog/search belongs to the
     // canvas menu, where "add a node here" is what the click means.
     const categories: EditorContextMenuItem[] = isRoot
@@ -88,5 +118,5 @@ export function buildEditorContextMenuList(
         }))
         : [];
 
-    return { searchBar: isRoot, list: [...actionRows, ...categories] };
+    return { searchBar: isRoot, list: [...actionRows, ...studioRows, ...categories] };
 }

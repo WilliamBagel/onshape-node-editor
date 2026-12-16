@@ -52,6 +52,10 @@ interface FeatureStudioHost {
   tryAdoptExistingGraph?(graphName: string): Promise<boolean> | boolean;
   /** Per-graph studios: forget the active binding (ad-hoc loads re-ensure). */
   clearActiveGraphIdentity?(): void;
+  /** Per-graph studios: studios in this document + move/rebind seams. */
+  listFeatureStudios?(): Promise<{ id: string; name: string }[]>;
+  createNamedFeatureStudio?(name: string): Promise<string | undefined>;
+  moveActiveGraphToStudio?(target: string): Promise<void>;
   /** #31: `+` — an additional graph with its own studio and element. */
   createAdditionalGraph(graphName: string): Promise<unknown> | unknown;
   getPartStudioTarget(): FeatureStudioTarget | undefined;

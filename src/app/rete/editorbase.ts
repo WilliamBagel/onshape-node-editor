@@ -51,6 +51,7 @@ import { editorSettings, applyCanvasPreferences, type EditorPreferences } from "
 import { ContextMenuPlugin } from "rete-context-menu-plugin";
 import { editorContextMenuPreset } from "./editor-context-menu";
 import { buildEditorContextMenuList } from "./editor-context-menu-items";
+import { chooseOption } from "../ui/dialog";
 import { captureClipboard, planPaste, restoreClipboardNode, type ClipboardSnapshot } from "./clipboard";
 import { propagateMathReturnType, syncMathInputType } from "./math-type-propagation";
 import { wireEndColorKey } from "./wire-color";
@@ -500,6 +501,57 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
                         if (node != null && pending != null) {
                             await autoConnectDragCreatedNode(pending, node);
                         }
+                    },
+                    // Per-graph studios (2026-12-15): picker over the
+                    // document's studios (+ New). Graph move rebinds the
+                    // identity; group move only stamps the node's studioEid
+                    // (absent = graph's studio, the default).
+                    moveGraphToStudio: async () => {
+                        if (typeof app?.listFeatureStudios !== 'function' || typeof app?.moveActiveGraphToStudio !== 'function') return;
+                        const studios: { id: string; name: string }[] = await app.listFeatureStudios();
+                        const currentEid: string | undefined = app.activeGraphIdentity?.featureStudioElementId;
+                        const options = [
+                            ...studios.filter((s) => s.id !== currentEid).map((s) => ({ value: s.id, label: s.name })),
+                            { value: '__new__', label: 'New studio…' },
+                        ];
+                        const pick = await chooseOption({
+                            title: 'Move graph to studio',
+                            body: 'The graph writes to the chosen studio on next Upload. The current studio is left untouched.',
+                            options,
+                        });
+                        if (pick == null) return;
+                        await app.moveActiveGraphToStudio(pick);
+                    },
+                    moveGroupToStudio: async (node) => {
+                        if (!(node instanceof GroupNode)) return;
+                        if (typeof app?.listFeatureStudios !== 'function') return;
+                        const studios: { id: string; name: string }[] = await app.listFeatureStudios();
+                        const options = [
+                            { value: '', label: 'Same as graph (default)' },
+                            ...studios.map((s) => ({ value: s.id, label: s.name })),
+                            { value: '__new__', label: 'New studio…' },
+                        ];
+                        const pick = await chooseOption({
+                            title: 'Move group to studio',
+                            body: 'This group\'s generated function is written to the chosen studio. Default: the graph\'s own studio.',
+                            options,
+                        });
+                        if (pick == null) return;
+                        if (pick === '__new__') {
+                            if (typeof app.createNamedFeatureStudio !== 'function') return;
+                            const created: string | undefined = await app.createNamedFeatureStudio(`${node.getTitle()} studio`);
+                            if (created === undefined) return;
+                            node.studioEid = created;
+                        } else {
+                            node.studioEid = pick === '' ? undefined : pick;
+                        }
+                        app.reportMessage?.(
+                            node.studioEid === undefined
+                                ? `Group "${node.getTitle()}" moved to the graph's studio (default).`
+                                : `Group "${node.getTitle()}" moved to Feature Studio ${node.studioEid}.`,
+                            'info',
+                            'editor',
+                        );
                     },
                 },
                 editorSettings.getBindings(),

@@ -212,6 +212,12 @@ export interface SerializedGroupInstanceNode extends SerializedNodeBase {
     kind: "group-instance";
     definitionId: string;
     muted?: boolean;
+    /**
+     * Per-graph studios (2026-12-15): the Feature Studio element this
+     * group's generated function should be written to. Absent = the graph's
+     * own studio (the default). Set via the node context menu.
+     */
+    studioEid?: string;
 }
 
 /** One declared boundary socket of a group definition (#14). */
