@@ -1,6 +1,6 @@
 /**
  * GolfballLoop fixture (iteration plan L3): 12 dimple cutters produced by
- * ONE count-loop group (carried `tools` qUnion accumulator) instead of an
+ * ONE count-loop group (carried `targets` (boolean targets updated each iteration)) instead of an
  * unrolled chain. Pins the loop emission shape end-to-end (definition
  * round-trip, helper-function for-loop, carried assignment, instance call
  * with the count bound) so L2 regressions cannot silently return. Live
@@ -27,8 +27,8 @@ describe("golfballloop fixture graph (loop group, L3)", () => {
             groupDefinitions: Array<{ loop?: unknown }>;
         };
         expect(result.graph.groupDefinitions).toHaveLength(1);
-        expect(result.graph.groupDefinitions[0].loop).toEqual({ boundType: "count", carried: ["tools"] });
-        expect(expected.groupDefinitions[0].loop).toEqual({ bound: { type: "count" }, carried: ["tools"] });
+        expect(result.graph.groupDefinitions[0].loop).toEqual({ boundType: "count", carried: ["targets"] });
+        expect(expected.groupDefinitions[0].loop).toEqual({ bound: { type: "count" }, carried: ["targets"] });
 
         const editor = new NodeEditor<Schemes>();
         const engine = new DataflowEngine<Schemes>();
@@ -39,14 +39,14 @@ describe("golfballloop fixture graph (loop group, L3)", () => {
         expect(source).toContain('"Feature Type Name" : "GolfballLoop"');
         expect(source).toContain("15 * millimeter");
         expect(source).toContain("for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1) {");
-        expect(source).toContain("var carried_tools = tools;");
-        expect(source).toMatch(/carried_tools = v\d+;/);
-        expect(source).toContain("return carried_tools;");
+        expect(source).toContain("var carried_targets = targets;");
+        expect(source).toMatch(/carried_targets = v\d+;/);
+        expect(source).toContain("return carried_targets;");
         expect(source).toContain('"operationType": BooleanOperationType.SUBTRACTION');
 
         const roundTrip = serializeGraph(editor);
         expect(roundTrip.nodes).toHaveLength(expected.nodes.length);
         expect(roundTrip.connections).toHaveLength(expected.connections.length);
-        expect(roundTrip.groupDefinitions?.[0].loop).toEqual({ bound: { type: "count" }, carried: ["tools"] });
+        expect(roundTrip.groupDefinitions?.[0].loop).toEqual({ bound: { type: "count" }, carried: ["targets"] });
     });
 });

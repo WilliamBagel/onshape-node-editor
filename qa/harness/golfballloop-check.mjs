@@ -78,8 +78,8 @@ check('studioEvents.build() succeeds', built.ok === true, built.ok ? `${built.so
 if (built.ok) {
     check('ball radius emitted', built.source.includes('15 * millimeter'));
     check('for-loop wrap emitted', built.source.includes('for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1) {'));
-    check('carried accumulator initialized', built.source.includes('var carried_tools = tools;'));
-    check('carried assignment emitted', /carried_tools = v\d+;/.test(built.source));
+    check('carried accumulator initialized', built.source.includes('var carried_targets = targets;'));
+    check('carried assignment emitted', /carried_targets = v\d+;/.test(built.source));
     check('SUBTRACTION boolean emitted', built.source.includes('"operationType": BooleanOperationType.SUBTRACTION'));
     check('booleanBodies emitted', /booleanBodies\(context\d*,/.test(built.source));
 }
@@ -94,7 +94,7 @@ const roundTrip = await page.evaluate(() => {
 });
 check('round-trip keeps fixture nodes', roundTrip.nodes === fixture.nodes.length, String(roundTrip.nodes));
 check('round-trip keeps fixture connections', roundTrip.connections === fixture.connections.length, String(roundTrip.connections));
-check('round-trip keeps loop settings', roundTrip.loop?.bound?.type === 'count' && JSON.stringify(roundTrip.loop?.carried) === '["tools"]', JSON.stringify(roundTrip.loop));
+check('round-trip keeps loop settings', roundTrip.loop?.bound?.type === 'count' && JSON.stringify(roundTrip.loop?.carried) === '["targets"]', JSON.stringify(roundTrip.loop));
 
 await page.screenshot({ path: `${OUT}golfballloop.png` });
 check('no page errors', pageErrors.length === 0, pageErrors.join(' ;; ').slice(0, 300));
