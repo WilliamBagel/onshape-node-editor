@@ -94,6 +94,7 @@ export function buildEditorContextMenuList(
         studioRows.push({
             key: "move-graph-studio",
             label: "Move graph to studio…",
+            icon: "#svg-icon-arrow-right",
             handler: () => actions.moveGraphToStudio?.(),
         });
     }
@@ -101,6 +102,7 @@ export function buildEditorContextMenuList(
         studioRows.push({
             key: "move-group-studio",
             label: "Move group to studio…",
+            icon: "#svg-icon-arrow-right",
             handler: () => actions.moveGroupToStudio?.(node),
         });
     }
@@ -113,6 +115,7 @@ export function buildEditorContextMenuList(
             layoutRows.push({
                 key: "organize-graph",
                 label: "Organize layout",
+                icon: "#svg-icon-grid-view",
                 shortcut: shortcutChipLabel(bindings.organizeGraph),
                 sectionStart: true,
                 handler: () => actions.organizeGraph?.(),
@@ -122,6 +125,7 @@ export function buildEditorContextMenuList(
             layoutRows.push({
                 key: "frame-selection",
                 label: "Frame selection",
+                icon: "#svg-icon-frame-button",
                 shortcut: shortcutChipLabel(bindings.createFrame),
                 handler: () => actions.frameSelection?.(),
             });
@@ -130,6 +134,7 @@ export function buildEditorContextMenuList(
             layoutRows.push({
                 key: "group-selection",
                 label: "Group selection",
+                icon: "#svg-icon-bottom-stack",
                 shortcut: shortcutChipLabel(bindings.createGroup),
                 handler: () => actions.groupSelection?.(),
             });

@@ -167,6 +167,10 @@ describe("buildEditorContextMenuList", () => {
         const organize = list.find((item) => item.key === "organize-graph");
         expect(organize?.sectionStart).toBe(true);
         expect(organize?.shortcut).toBeTruthy();
+        // Every canvas row carries an icon (harness asserts this live).
+        for (const key of ["organize-graph", "frame-selection", "group-selection"]) {
+            expect(list.find((item) => item.key === key)?.icon, key).toMatch(/^#svg-icon-/);
+        }
         organize?.handler();
         expect(spies.organizeGraph).toHaveBeenCalledOnce();
         // Node menus never get the layout rows.
