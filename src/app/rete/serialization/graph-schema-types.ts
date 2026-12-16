@@ -251,9 +251,17 @@ export interface SerializedGroupBoundaryNodes {
  * reference the definition by `id`. Member nodes may themselves be group
  * instances (nesting), referencing other definitions in the same array.
  */
+/** Serialized loop settings (iteration plan L1); absent = ordinary group. */
+export interface SerializedLoopSettings {
+    bound: { type: "count" } | { type: "array" };
+    carried: string[];
+}
+
 export interface SerializedGroupDefinition {
     id: string;
     name: string;
+    /** Loop settings; absent in ordinary-group and pre-L1 documents. */
+    loop?: SerializedLoopSettings;
     nodes: SerializedNode[];
     connections: SerializedConnection[];
     inputs: SerializedGroupSocket[];

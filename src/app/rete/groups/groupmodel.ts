@@ -72,9 +72,24 @@ export interface GroupBoundaryNodes {
     outputPosition: Vec2 | null;
 }
 
+/**
+ * Loop-group settings (iteration plan L1, docs/iteration-nodes-plan.md).
+ * Presence on a definition makes it a loop group: the instance gains a
+ * `count` (bounded) or `array` bound input, the body sees `index` (and
+ * `item` for array loops, L4), and each carried name is a loop-carried
+ * socket (initial value in, post-loop value out). Codegen lands in L2;
+ * until then loop definitions round-trip schema-only.
+ */
+export interface LoopSettings {
+    boundType: "count" | "array";
+    carried: string[];
+}
+
 export interface GroupDefinition {
     id: string;
     name: string;
+    /** Loop settings; absent for ordinary groups (see LoopSettings). */
+    loop?: LoopSettings;
     /** Member nodes. Not in the editor except while this group is being edited. */
     nodes: OnshapeNode[];
     /** Connections *between* member nodes only. */

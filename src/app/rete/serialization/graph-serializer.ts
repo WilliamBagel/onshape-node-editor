@@ -210,6 +210,9 @@ export function serializeGraph(
             connections: definition.connections.map((connection) => ({ ...connection })),
             inputs: definition.inputs.map((socket) => ({ ...socket })),
             outputs: definition.outputs.map((socket) => ({ ...socket })),
+            ...(definition.loop != null
+                ? { loop: { bound: { type: definition.loop.boundType }, carried: [...definition.loop.carried] } }
+                : {}),
             boundaryNodes: { ...boundary },
         });
     };
@@ -392,6 +395,18 @@ export function deserializeGraph(raw: unknown, options: DeserializeOptions): Loa
             }
             definition.inputs = (serialized.inputs ?? []).map((socket) => ({ ...socket }));
             definition.outputs = (serialized.outputs ?? []).map((socket) => ({ ...socket }));
+            // L1 loop settings: malformed shapes fail the load (never throws).
+            if (serialized.loop != null) {
+                const loop = serialized.loop as { bound?: { type?: unknown }; carried?: unknown };
+                const boundType = loop.bound?.type;
+                if (boundType !== "count" && boundType !== "array") {
+                    return { ok: false, error: `Graph could not be loaded: group definition "${serialized.id}": "loop.bound.type" must be "count" or "array".` };
+                }
+                if (loop.carried != null && (!Array.isArray(loop.carried) || loop.carried.some((c) => typeof c !== "string" || c === ""))) {
+                    return { ok: false, error: `Graph could not be loaded: group definition "${serialized.id}": "loop.carried" must be an array of socket names.` };
+                }
+                definition.loop = { boundType, carried: [...((loop.carried ?? []) as string[])] };
+            }
             definition.connections = (serialized.connections ?? []).map((connection) => ({ ...connection }));
             if (serialized.boundaryNodes != null && typeof serialized.boundaryNodes === "object") {
                 ensureBoundaryNodes(definition);
