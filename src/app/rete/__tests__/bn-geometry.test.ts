@@ -60,7 +60,7 @@ describe("bn* geometry catalog placement", () => {
         const helpers = (scale as UtilityStatementNode).getFeatureScriptInfo({}).inlineHelpers ?? [];
         expect(helpers.map((h) => h.name)).toEqual(["bnScaleElements"]);
         expect(helpers[0].source).toContain("opTransform(context, id,");
-        expect(helpers[0].source).toContain("scaleUniformly(definition.scale)");
+        expect(helpers[0].source).toContain("scaleUniformly(definition.scale as number)");
 
         const join = createUtilityNode("bnJoinGeometry");
         expect(join).toBeInstanceOf(UtilityStatementNode);
@@ -129,6 +129,6 @@ describe("bn* geometry codegen end-to-end", () => {
         expect(source).toMatch(/opDeleteBodies\(context\d*, id \+ "n_[0-9a-f]+", \{/);
         expect(source.match(/function bnScaleElements\(/g)).toHaveLength(1);
         expect(source).toMatch(/bnScaleElements\(context\d*, id \+ "n_[0-9a-f]+", \{/);
-        expect(source).toContain("scaleUniformly(definition.scale)");
+        expect(source).toContain("scaleUniformly(definition.scale as number)");
     });
 });

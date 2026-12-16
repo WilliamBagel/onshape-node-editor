@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "a111111111111111",
+      "kind": "define-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "title": "BnChainTest",
+      "annotation": {
+        "type": "Feature Type Name",
+        "value": "BnChainTest"
+      },
+      "preconditions": []
+    },
+    {
+      "id": "b222222222222222",
+      "kind": "CustomFeature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "spec": {
+        "did": "5ab0ba1a353e19a0a1bddc88",
+        "wvm": "w",
+        "wvmid": "f5abca71c823e23dde08eb3e",
+        "eid": "131be772abef8bcbb2fc6c9e",
+        "featureType": "cube",
+        "microversion": "1c9152a287e931645aadb489"
+      },
+      "parameters": {
+        "sideLength": {
+          "type": "ValueWithUnits",
+          "value": {
+            "value": 0.025,
+            "units": "meter"
+          }
+        }
+      }
+    },
+    {
+      "id": "c333333333333333",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "d444444444444444",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnRotateElements",
+      "literals": {
+        "entities": "qNothing()",
+        "axis": "vector(0 * millimeter, 0 * millimeter, 1 * millimeter)",
+        "angle": "90 * degree"
+      }
+    },
+    {
+      "id": "c444444444444444",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "d555555555555555",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnTranslateElements",
+      "literals": {
+        "entities": "qNothing()",
+        "translation": "vector(5 * millimeter, 0 * millimeter, 0 * millimeter)"
+      }
+    },
+    {
+      "id": "c555555555555555",
+      "kind": "function",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "functionName": "qCreatedBy",
+      "outputs": [
+        {
+          "name": "return",
+          "valueType": "Query",
+          "scrapedType": "Query",
+          "description": "Entities created by the feature."
+        }
+      ],
+      "inputs": [
+        {
+          "name": "featureId",
+          "valueType": "Id",
+          "scrapedType": "Id",
+          "description": "Id of the feature/operation that created the entities (wire an operation Id output here)."
+        },
+        {
+          "name": "entityType",
+          "valueType": "Enum",
+          "scrapedType": "EntityType",
+          "description": "Entity type to query.",
+          "defaultLiteral": "EntityType.BODY"
+        }
+      ],
+      "utilityId": "qCreatedBy",
+      "literals": {
+        "entityType": "EntityType.BODY"
+      }
+    },
+    {
+      "id": "d666666666666666",
+      "kind": "utility-statement",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null,
+      "utilityId": "bnScaleElements",
+      "literals": {
+        "entities": "qNothing()",
+        "scale": "2"
+      }
+    },
+    {
+      "id": "e777777777777777",
+      "kind": "output-feature",
+      "position": null,
+      "size": {
+        "width": 220,
+        "height": 150
+      },
+      "group": null
+    }
+  ],
+  "connections": [
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "context",
+      "target": "b222222222222222",
+      "targetInput": "context"
+    },
+    {
+      "source": "a111111111111111",
+      "sourceOutput": "id",
+      "target": "b222222222222222",
+      "targetInput": "id"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "id",
+      "target": "c333333333333333",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "context",
+      "target": "d444444444444444",
+      "targetInput": "context"
+    },
+    {
+      "source": "b222222222222222",
+      "sourceOutput": "id",
+      "target": "d444444444444444",
+      "targetInput": "id"
+    },
+    {
+      "source": "c333333333333333",
+      "sourceOutput": "return",
+      "target": "d444444444444444",
+      "targetInput": "entities"
+    },
+    {
+      "source": "d444444444444444",
+      "sourceOutput": "id",
+      "target": "c444444444444444",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "d444444444444444",
+      "sourceOutput": "context",
+      "target": "d555555555555555",
+      "targetInput": "context"
+    },
+    {
+      "source": "d444444444444444",
+      "sourceOutput": "id",
+      "target": "d555555555555555",
+      "targetInput": "id"
+    },
+    {
+      "source": "c444444444444444",
+      "sourceOutput": "return",
+      "target": "d555555555555555",
+      "targetInput": "entities"
+    },
+    {
+      "source": "d555555555555555",
+      "sourceOutput": "id",
+      "target": "c555555555555555",
+      "targetInput": "featureId"
+    },
+    {
+      "source": "d555555555555555",
+      "sourceOutput": "context",
+      "target": "d666666666666666",
+      "targetInput": "context"
+    },
+    {
+      "source": "d555555555555555",
+      "sourceOutput": "id",
+      "target": "d666666666666666",
+      "targetInput": "id"
+    },
+    {
+      "source": "c555555555555555",
+      "sourceOutput": "return",
+      "target": "d666666666666666",
+      "targetInput": "entities"
+    },
+    {
+      "source": "d666666666666666",
+      "sourceOutput": "context",
+      "target": "e777777777777777",
+      "targetInput": "context"
+    }
+  ],
+  "nodeOrder": [
+    "a111111111111111",
+    "b222222222222222",
+    "c333333333333333",
+    "d444444444444444",
+    "c444444444444444",
+    "d555555555555555",
+    "c555555555555555",
+    "d666666666666666",
+    "e777777777777777"
+  ]
+}

@@ -159,6 +159,18 @@ const CASES: Array<{
         ],
     },
     {
+        name: "bnchain-graph (cube -> bnRotateElements -> bnTranslateElements -> bnScaleElements, re-query per step)",
+        fixture: "qa/fixtures/bnchain-graph.json",
+        nodes: 9,
+        connections: 15,
+        fragments: [
+            "export const bnChainTest",
+            "bnRotateElements(context,",
+            "bnTranslateElements(context,",
+            "bnScaleElements(context,",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,

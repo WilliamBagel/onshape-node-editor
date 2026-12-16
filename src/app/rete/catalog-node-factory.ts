@@ -213,7 +213,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
         name: "bnScaleElements",
         source: `function bnScaleElements(context is Context, id is Id, definition is map)
 {
-\topTransform(context, id, { "bodies" : definition.entities, "transform" : scaleUniformly(definition.scale) });
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : scaleUniformly(definition.scale as number) });
 }`,
       },
     },
@@ -254,7 +254,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
         name: "bnRotateElements",
         source: `function bnRotateElements(context is Context, id is Id, definition is map)
 {
-\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(definition.axis, definition.angle), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(definition.axis as Vector, definition.angle as ValueWithUnits), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
 }`,
       },
     },
@@ -274,7 +274,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
         name: "bnTranslateElements",
         source: `function bnTranslateElements(context is Context, id is Id, definition is map)
 {
-\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(definition.translation) });
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(definition.translation as Vector) });
 }`,
       },
     },
