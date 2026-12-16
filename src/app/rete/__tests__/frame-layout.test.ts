@@ -7,6 +7,7 @@ import {
     collapsedFrameSize,
     computeFrameBounds,
     computeOrganizeLayout,
+    computeOrganizeLayoutWithFrames,
     frameDescendantIds,
     installFrameSizeSync,
     measureElementSize,
@@ -243,5 +244,64 @@ describe("computeOrganizeLayout", () => {
         );
         expect(layout.get("s2")!.y).toBeLessThan(layout.get("s1")!.y);
         expect(layout.get("t1")!.y).toBeLessThan(layout.get("t2")!.y);
+    });
+});
+
+describe("computeOrganizeLayoutWithFrames (owner 2026-12-16)", () => {
+    const fnode = (id: string, x: number, y: number, group: string | null, isFrame = false, width = 200, height = 100) =>
+        ({ id, x, y, width, height, group, isFrame });
+
+    it("moves a collapsed frame as one block; members keep relative offsets", () => {
+        const layout = computeOrganizeLayoutWithFrames(
+            [
+                fnode("src", 0, 0, null),
+                fnode("frame", 900, 900, null, true, 280, 82),
+                fnode("m1", 920, 950, "frame"),
+                fnode("m2", 920, 1100, "frame"),
+            ],
+            [
+                { source: "src", target: "m1" },
+                { source: "m2", target: "src" },
+            ],
+        );
+        // src -> frame (via m1), frame -> src (via m2): cycle at unit level
+        // stays finite; members ride the frame delta unchanged relative.
+        const framePos = layout.get("frame")!;
+        expect(Number.isFinite(framePos.x)).toBe(true);
+        expect(layout.get("m1")!.x - framePos.x).toBe(20);
+        expect(layout.get("m1")!.y - framePos.y).toBe(50);
+        expect(layout.get("m2")!.y - layout.get("m1")!.y).toBe(150);
+    });
+
+    it("places a frame feeding an outside node in an earlier column", () => {
+        const layout = computeOrganizeLayoutWithFrames(
+            [
+                fnode("frame", 0, 0, null, true, 280, 82),
+                fnode("inner", 20, 40, "frame"),
+                fnode("out", 0, 0, null),
+            ],
+            [{ source: "inner", target: "out" }],
+        );
+        expect(layout.get("frame")!.x).toBe(80);
+        expect(layout.get("out")!.x).toBeGreaterThan(layout.get("frame")!.x);
+        expect(layout.get("inner")!.x).toBe(layout.get("frame")!.x + 20);
+    });
+
+    it("ignores members' internal edges for unit depth (no self-loops)", () => {
+        const layout = computeOrganizeLayoutWithFrames(
+            [
+                fnode("frame", 500, 500, null, true),
+                fnode("a", 520, 540, "frame"),
+                fnode("b", 520, 700, "frame"),
+                fnode("solo", 0, 0, null),
+            ],
+            [
+                { source: "a", target: "b" },
+                { source: "b", target: "a" },
+            ],
+        );
+        // Internal cycle must not push the frame (or solo) out of column 0.
+        expect(layout.get("frame")!.x).toBe(80);
+        expect(layout.get("solo")!.x).toBe(80);
     });
 });

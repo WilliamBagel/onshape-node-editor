@@ -186,6 +186,74 @@ export function computeOrganizeLayout(
     return out;
 }
 
+export interface OrganizeFrameNodeLike extends OrganizeNodeLike {
+    /** Owning frame id, or null at top level. */
+    group: string | null;
+    /** True for frame nodes (units themselves; their descendants ride along). */
+    isFrame?: boolean;
+}
+
+/**
+ * Frame-aware organize (owner 2026-12-16, large messy graphs): the
+ * layout unit is each TOP-LEVEL node — a frame (collapsed or expanded)
+ * moves as one block sized by its current bounds, and its descendants
+ * keep their relative offsets (delta-translated with the frame) instead
+ * of being scattered into dependency columns. Edges aggregate through
+ * ownership, so a frame's column follows its members' external wires.
+ * Returns a position for every input node.
+ */
+export function computeOrganizeLayoutWithFrames(
+    nodes: readonly OrganizeFrameNodeLike[],
+    connections: readonly OrganizeConnectionLike[],
+    options: OrganizeLayoutOptions = {},
+): Map<string, { x: number; y: number }> {
+    const byId = new Map(nodes.map((node) => [node.id, node] as const));
+    const ownerOf = (id: string): string => {
+        let current = byId.get(id);
+        const seen = new Set<string>();
+        while (current != null && current.group != null && byId.has(current.group) && !seen.has(current.id)) {
+            seen.add(current.id);
+            current = byId.get(current.group);
+        }
+        return current?.id ?? id;
+    };
+    const units = nodes.filter((node) => ownerOf(node.id) === node.id);
+    const unitEdges: OrganizeConnectionLike[] = [];
+    const seenEdges = new Set<string>();
+    for (const connection of connections) {
+        const source = ownerOf(connection.source);
+        const target = ownerOf(connection.target);
+        if (source === target || !byId.has(source) || !byId.has(target)) {
+            continue;
+        }
+        const key = `${source}->${target}`;
+        if (!seenEdges.has(key)) {
+            seenEdges.add(key);
+            unitEdges.push({ source, target });
+        }
+    }
+    const unitLayout = computeOrganizeLayout(units, unitEdges, options);
+    const out = new Map<string, { x: number; y: number }>();
+    for (const unit of units) {
+        const target = unitLayout.get(unit.id);
+        if (target == null) {
+            continue;
+        }
+        out.set(unit.id, target);
+        const dx = target.x - unit.x;
+        const dy = target.y - unit.y;
+        if (unit.isFrame && (dx !== 0 || dy !== 0)) {
+            for (const descendantId of frameDescendantIds(nodes, unit.id)) {
+                const descendant = byId.get(descendantId);
+                if (descendant != null) {
+                    out.set(descendantId, { x: descendant.x + dx, y: descendant.y + dy });
+                }
+            }
+        }
+    }
+    return out;
+}
+
 export interface Size {
     width: number;
     height: number;

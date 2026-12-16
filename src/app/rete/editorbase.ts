@@ -41,7 +41,7 @@ import { DataflowEngine } from 'rete-engine';
 import { FixSelector } from './modified-rete/fixselector';
 import { installNodeOrder, NodeOrderKeeper } from './modified-rete/nodeorder';
 import { installConnectionRaise, syncConnectionRaise } from './modified-rete/connection-raise';
-import { FRAME_HEADER_HEIGHT, FRAME_PADDING, areaZoom, collapsedFrameSize, computeFrameBounds, computeOrganizeLayout, frameDescendantIds, installFrameSizeSync, pinFrameElement, syncNodeSize } from './modified-rete/frame-layout';
+import { FRAME_HEADER_HEIGHT, FRAME_PADDING, areaZoom, collapsedFrameSize, computeFrameBounds, computeOrganizeLayout, computeOrganizeLayoutWithFrames, frameDescendantIds, installFrameSizeSync, pinFrameElement, syncNodeSize } from './modified-rete/frame-layout';
 import { clampNodePlacement } from './modified-rete/node-placement';
 import { generateDebugEvaluation, generateFeatureStudioSource, describeGeneratedFeature, GeneratedFeatureDescription } from "./graph-codegen";
 import { deserializeGraphText, serializeGraph as serializeEditorGraph } from "./serialization/graph-serializer";
@@ -1152,16 +1152,18 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
     };
 
     /**
-     * Automatic graph layout (owner ask 2026-12-14): longest-path
-     * columns over the connection DAG (see `computeOrganizeLayout`),
-     * then re-fit frames. Frame nodes themselves are not moved.
+     * Automatic graph layout (owner ask 2026-12-14; frame-aware
+     * 2026-12-16): longest-path columns over the connection DAG with
+     * each top-level frame as one unit (collapsed frames stack as
+     * blocks; expanded-frame members keep relative offsets), then
+     * re-fit expanded frames (see `computeOrganizeLayoutWithFrames`).
      */
     const organizeGraph = async (): Promise<void> => {
-        const nodes = editor.getNodes().filter((node) => !(node instanceof FrameNode));
+        const nodes = editor.getNodes();
         for (const node of nodes) {
             syncNodeSize(node, area.nodeViews.get(node.id), areaZoom(area));
         }
-        const layout = computeOrganizeLayout(
+        const layout = computeOrganizeLayoutWithFrames(
             nodes.map((node) => {
                 const position = area.nodeViews.get(node.id)?.position ?? { x: 0, y: 0 };
                 return {
@@ -1170,6 +1172,8 @@ export async function editorBase(container: HTMLElement, appOverride?: any): Pro
                     y: position.y,
                     width: node.width,
                     height: node.height,
+                    group: node.group ?? null,
+                    isFrame: node instanceof FrameNode,
                 };
             }),
             editor.getConnections().map((c) => ({ source: c.source, target: c.target })),
