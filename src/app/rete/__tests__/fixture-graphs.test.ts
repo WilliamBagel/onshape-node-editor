@@ -92,6 +92,17 @@ const CASES: Array<{
         ],
     },
     {
+        name: "golfballloop-graph (12 dimple cutters via ONE count-loop group, carried qUnion tools)",
+        fixture: "qa/fixtures/golfballloop-graph.json",
+        nodes: 8,
+        connections: 12,
+        fragments: [
+            "for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1) {",
+            "var carried_tools = tools;",
+            "BooleanOperationType.SUBTRACTION",
+        ],
+    },
+    {
         name: "cabinetgrp-graph (cabinet carcass via Panel group-function: 6 instances -> UNION)",
         fixture: "qa/fixtures/cabinetgrp-graph.json",
         nodes: 39,
