@@ -171,6 +171,16 @@ const CASES: Array<{
         ],
     },
     {
+        name: "bntranslate-graph (cube -> bnTranslateElements(qCreatedBy(BODY)))",
+        fixture: "qa/fixtures/bntranslate-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: [
+            "export const bnTranslateTest",
+            "bnTranslateElements(context,",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,

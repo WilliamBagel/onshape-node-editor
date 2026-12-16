@@ -254,7 +254,7 @@ const STATEMENT_DEFS: Readonly<Record<string, { def: UtilityStatementDef; ports:
         name: "bnRotateElements",
         source: `function bnRotateElements(context is Context, id is Id, definition is map)
 {
-\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(definition.axis as Vector, definition.angle as ValueWithUnits), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
+\topTransform(context, id, { "bodies" : definition.entities, "transform" : transform(rotationMatrix3d(normalize(definition.axis as Vector), definition.angle as ValueWithUnits), vector(0 * millimeter, 0 * millimeter, 0 * millimeter)) });
 }`,
       },
     },

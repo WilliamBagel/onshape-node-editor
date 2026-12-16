@@ -93,7 +93,7 @@ describe("parity bn* helper emission", () => {
 
     it("bnRotateElements helper composes rotationMatrix3d + transform + opTransform", () => {
         const src = helperSource("bnRotateElements");
-        expect(src).toContain("rotationMatrix3d(definition.axis as Vector, definition.angle as ValueWithUnits)");
+        expect(src).toContain("rotationMatrix3d(normalize(definition.axis as Vector), definition.angle as ValueWithUnits)");
         expect(src).toContain('opTransform(context, id, { "bodies" : definition.entities, "transform" : transform(');
     });
 
@@ -155,7 +155,7 @@ describe("parity bn* codegen end-to-end", () => {
             expect(source.match(new RegExp(`function ${name}\\(`, "g"))).toHaveLength(1);
             expect(source).toMatch(new RegExp(`${name}\\(context\\d*, id \\+ "n_[0-9a-f]+", \\{`));
         }
-        expect(source).toContain("rotationMatrix3d(definition.axis as Vector, definition.angle as ValueWithUnits)");
+        expect(source).toContain("rotationMatrix3d(normalize(definition.axis as Vector), definition.angle as ValueWithUnits)");
         expect(source).toContain("transform(definition.translation as Vector)");
         expect(source).toContain('"bodies" : definition.entities');
         expect(source).toContain("identityTransform()");
