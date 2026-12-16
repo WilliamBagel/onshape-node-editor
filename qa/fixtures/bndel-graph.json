@@ -10,10 +10,10 @@
         "height": 150
       },
       "group": null,
-      "title": "BnJoinTest",
+      "title": "BnDeleteTest",
       "annotation": {
         "type": "Feature Type Name",
-        "value": "BnJoinTest"
+        "value": "BnDeleteTest"
       },
       "preconditions": []
     },
@@ -118,10 +118,9 @@
         "height": 150
       },
       "group": null,
-      "utilityId": "bnJoinGeometry",
+      "utilityId": "bnDeleteGeometry",
       "literals": {
-        "operationType": "BooleanOperationType.UNION",
-        "tools": "qNothing()"
+        "entities": "qNothing()"
       }
     },
     {
@@ -182,7 +181,7 @@
       "source": "c444444444444444",
       "sourceOutput": "return",
       "target": "d555555555555555",
-      "targetInput": "tools"
+      "targetInput": "entities"
     },
     {
       "source": "d555555555555555",
