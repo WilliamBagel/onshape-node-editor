@@ -159,7 +159,7 @@ const CASES: Array<{
         ],
     },
     {
-        name: "bnchain-graph (cube -> bnRotateElements -> bnTranslateElements -> bnScaleElements, re-query per step)",
+        name: "bnchain-graph (cube -> bnRotateElements -> bnTranslateElements -> bnScaleElements, all target qCreatedBy(cube))",
         fixture: "qa/fixtures/bnchain-graph.json",
         nodes: 9,
         connections: 15,
@@ -178,6 +178,28 @@ const CASES: Array<{
         fragments: [
             "export const bnTranslateTest",
             "bnTranslateElements(context,",
+        ],
+    },
+    {
+        name: "bnrotate-graph (cube -> bnRotateElements(qCreatedBy(BODY), Z, 90deg))",
+        fixture: "qa/fixtures/bnrotate-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: [
+            "export const bnRotateTest",
+            "bnRotateElements(context,",
+            "normalize(definition.axis as Vector)",
+        ],
+    },
+    {
+        name: "bnscale-graph (cube -> bnScaleElements(qCreatedBy(BODY)))",
+        fixture: "qa/fixtures/bnscale-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: [
+            "export const bnScaleTest",
+            "bnScaleElements(context,",
+            "scaleUniformly(definition.scale as number)",
         ],
     },
     {
