@@ -212,6 +212,17 @@ export class App extends BaseApp {
     }
 
     /**
+     * Forget the active graph binding (per-graph studios, 2026-12-15): a
+     * graph loaded outside the open flow (dev/CDP `controls.loadGraph`) must
+     * not keep uploading into the previously active graph's studio. The next
+     * write re-ensures identity for the loaded graph's own name, creating or
+     * adopting ITS studio.
+     */
+    public clearActiveGraphIdentity(): void {
+        this.activeGraphIdentity = undefined;
+    }
+
+    /**
      * Resolve the active graph against the active document's elements. Drift
      * is reported through the log (`severity: 'error'`, source `upload`) and
      * the caller must not write.

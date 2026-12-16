@@ -13,6 +13,7 @@ import { inject } from 'vue'
 import ToolTip from './components/tooltip/ToolTip.vue';
 import { editorBase, EditorControls } from './rete/editorbase.js';
 import { formatTarget, type FeatureStudioTarget } from './onshape-utils/featurestudiotarget';
+import { defineTitleFromSerializedGraph } from './onshape-utils/graphidentity';
 import type { GraphIdentity } from './onshape-utils/graphidentity';
 import type { GroupBoundaryState } from './rete/groups/group-editor';
 import type { SpecResolver } from './rete/serialization/graph-schema-types';
@@ -49,6 +50,8 @@ interface FeatureStudioHost {
   ensureGraphForDeploy(graphName: string): Promise<unknown> | unknown;
   /** #103: adopt-by-name without prompting; true when a graph is now active. */
   tryAdoptExistingGraph?(graphName: string): Promise<boolean> | boolean;
+  /** Per-graph studios: forget the active binding (ad-hoc loads re-ensure). */
+  clearActiveGraphIdentity?(): void;
   /** #31: `+` — an additional graph with its own studio and element. */
   createAdditionalGraph(graphName: string): Promise<unknown> | unknown;
   getPartStudioTarget(): FeatureStudioTarget | undefined;
@@ -285,7 +288,35 @@ export default defineComponent({
     this.controls = editorControls;
     // QA harness hook: the browser checks (qa/harness/*) assert live editor
     // state through the same controls the UI calls, not a re-implementation.
-    (window as unknown as { controls?: EditorControls }).controls = editorControls;
+    // Per-graph studios (2026-12-15): a graph loaded through this dev/CDP
+    // surface must bind to ITS studio, not keep the previously active
+    // graph's. The wrapped loadGraph adopts by the loaded graph's define
+    // title, or clears the binding so the next write ensures/creates that
+    // graph's own studio. Internal loads (open flow) use the raw controls.
+    const rawControls = editorControls;
+    const wrappedLoadGraph = async (reteJSON: string, resolveSpec: SpecResolver) => {
+      const result = await rawControls.loadGraph(reteJSON, resolveSpec);
+      try {
+        const loadedName = defineTitleFromSerializedGraph(reteJSON);
+        const hostNow = this.featureStudioHost();
+        if (loadedName !== undefined && hostNow != null) {
+          this.graphName = loadedName;
+          if (!(await hostNow.tryAdoptExistingGraph?.(loadedName))) {
+            hostNow.clearActiveGraphIdentity?.();
+          }
+        }
+      } catch {
+        // Identity sync is best-effort on the dev path; the load itself passed.
+      }
+      return result;
+    };
+    (window as unknown as { controls?: EditorControls }).controls = new Proxy(rawControls, {
+      get(target, prop) {
+        if (prop === 'loadGraph') return wrappedLoadGraph;
+        const value = Reflect.get(target, prop, target);
+        return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+      },
+    });
     // Live group I/O: wire binds/rebinds/unbinds refresh the open panel
     // state immediately (read-only — refreshGroupBoundaryState never opens
     // the panel or writes back, so this cannot loop).

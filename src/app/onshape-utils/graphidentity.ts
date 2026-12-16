@@ -52,6 +52,37 @@ export function graphElementNameFor(graphName: string): string {
     return `${graphName} graph`;
 }
 
+/**
+ * The name a serialized graph carries for itself: its define feature's
+ * "Feature Type Name" annotation (falling back to the define node's title).
+ * Used to bind a graph loaded outside the open flow (dev/CDP
+ * `controls.loadGraph`) to ITS studio instead of the previously active
+ * graph's (per-graph studios, 2026-12-15). Pure string work; undefined when
+ * the JSON has no define feature or does not parse.
+ */
+export function defineTitleFromSerializedGraph(reteJSON: string): string | undefined {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(reteJSON);
+    } catch {
+        return undefined;
+    }
+    const nodes = (parsed as { nodes?: unknown })?.nodes;
+    if (!Array.isArray(nodes)) return undefined;
+    for (const node of nodes as Record<string, unknown>[]) {
+        const annotation = node?.annotation as { type?: unknown; value?: unknown } | undefined;
+        if (annotation?.type === 'Feature Type Name' && typeof annotation.value === 'string' && annotation.value.trim() !== '') {
+            return annotation.value.trim();
+        }
+    }
+    for (const node of nodes as Record<string, unknown>[]) {
+        if (node?.kind === 'define-feature' && typeof node.title === 'string' && node.title.trim() !== '') {
+            return node.title.trim();
+        }
+    }
+    return undefined;
+}
+
 /** Build the identity for a freshly created graph. */
 export function createGraphIdentity(
     graphName: string,

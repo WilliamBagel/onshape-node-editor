@@ -13,6 +13,7 @@ import {
     GraphIdentityService,
     adoptSoleClaimant,
     createGraphIdentity,
+    defineTitleFromSerializedGraph,
     graphElementNameFor,
     resolveGraphTarget,
     type GraphIdentity,
@@ -270,5 +271,28 @@ describe('GraphIdentityService create flow', () => {
         expect(outcome.identity.featureStudioElementId).toBe('studio-second');
         expect(outcome.identity.graphElementId).toBe('graph-el-second');
         expect(outcome.identity.graphName).toBe('Second Graph');
+    });
+});
+
+describe('defineTitleFromSerializedGraph (per-graph studios)', () => {
+    it('reads the Feature Type Name annotation off the define node', () => {
+        const json = JSON.stringify({
+            nodes: [
+                { id: 'x', kind: 'custom-feature' },
+                { id: 'a', kind: 'define-feature', title: 'Knob', annotation: { type: 'Feature Type Name', value: 'Knob' } },
+            ],
+        });
+        expect(defineTitleFromSerializedGraph(json)).toBe('Knob');
+    });
+
+    it('falls back to the define node title', () => {
+        const json = JSON.stringify({ nodes: [{ id: 'a', kind: 'define-feature', title: 'Dice' }] });
+        expect(defineTitleFromSerializedGraph(json)).toBe('Dice');
+    });
+
+    it('is undefined for unparseable or define-less graphs', () => {
+        expect(defineTitleFromSerializedGraph('not json')).toBeUndefined();
+        expect(defineTitleFromSerializedGraph(JSON.stringify({ nodes: [] }))).toBeUndefined();
+        expect(defineTitleFromSerializedGraph(JSON.stringify({}))).toBeUndefined();
     });
 });

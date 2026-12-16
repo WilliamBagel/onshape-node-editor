@@ -80,7 +80,7 @@ root `package-lock.json` was deleted under DR-004 — see "Local pre-work").
 ```
 CI=true pnpm install          # required: node_modules may exist as empty dirs,
                               # and pnpm refuses to purge them without a TTY
-pnpm test                     # vitest run: 116 files / 1145 tests (at d0a83e6)
+pnpm test                     # vitest run: 116 files / 1148 tests (at d0a83e6)
 pnpm test:ui                  # vitest UI run: 25 files / 151 tests (at d0a83e6)
 pnpm run type-check           # vue-tsc --build over all three projects: 0 errors
 pnpm run type-check:gate      # same run, parsed into counts; fails on any error (0/0/0)
@@ -137,7 +137,7 @@ the node processor's main-path selection and leaf pruning, the linked-node walk
 ordering, the DR-001 warning gate and the load-time selection guard, a
 byte-identical graph serialize/deserialize round trip, and the Feature Studio
 upload flow (payload byte-exactness, the read/diff/confirm/write ordering, the
-error text surfaced verbatim). At `d0a83e6` that suite is 116 files / 1145 tests.
+error text surfaced verbatim). At `d0a83e6` that suite is 116 files / 1148 tests.
 `pnpm test:ui` (`vitest.ui.config.ts`, jsdom) is the DOM/UI suite over the
 rendered editor chrome: 25 files / 151 tests at `d0a83e6`. Run one file with
 `pnpm test <path>` (or `npx vitest run <path>`).
