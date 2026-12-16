@@ -3,6 +3,38 @@
 Owner ask: "better iterative nodes made/used" for large graphs (golfball
 79n, present, knob 91n carry long unrolled chains).
 
+## Status (2026-12-16): implementation vs plan
+
+- **L1 shape deviates additively**: loop settings live in
+  `GroupDefinition.loop` (`{boundType: "count"|"array", carried: string[]}`)
+  instead of `kind: "loop"`. Round-trip serialization, loop boundary
+  sockets, and the "Loop" context-menu action are wired.
+- **L2 codegen**: count-bound loops compile to a helper function whose body
+  is wrapped in `for (var loopIndex = 0; loopIndex < loopBound; loopIndex += 1)`.
+  Per-iteration statement ids use an array-indexed constant suffix
+  (`loopIdSuffixes[loopIndex]`, a 128-entry literal array) — a mutable
+  string accumulator (`suffix = suffix + "n"`) kernel-ERRORs even at
+  count=1 (live-proven).
+- **L4 array loops**: `items` boundary input -> bound `size(items)`,
+  `element` feeds `items[loopIndex]`, carried values still work. Live
+  proof `ZLoopArr3`: loop over `[30,40,50] mm`, carried total + element
+  sized cubes 30/70/120 mm, top-level boolean subtracts the first cube —
+  inserted clean.
+- **Loop UI** in `GroupConfigPanel` (Loop section: enable toggle,
+  count/array bound select, carried checkboxes) + editor control
+  `setGroupLoopSettings` (validates carried in+out pairs, array items
+  input). Live-verified 2026-12-16: entering a group surfaces the rail;
+  rail click opens the panel with `group-loop-enabled`; enabling sets
+  boundary loop `{"boundType":"count","carried":[]}`.
+- **Live kernel boundary**: statement-only loops insert (K6 count=1,
+  `ZLoopArr3` count=3). `qCreatedBy(...)` inside the loop body kernel-ERRORs
+  in every tested variant (V3–V16, K2/K5, V12C1); the loop
+  sketch-extrude chain (bnNewSketch/bnSk*/extrude) also kernel-ERRORed in
+  the tested shape (~03:40 bisection). A loop collecting per-iteration
+  bodies into a carried `Query` is therefore NOT live-insertable yet.
+  `golfballloop-graph.json` pins emission shape only, not a live-proven
+  feature.
+
 ## What exists today
 
 - `BoundedForNode` / `ForEachNode` (`src/app/rete/nodes/arraynodes.ts`):
