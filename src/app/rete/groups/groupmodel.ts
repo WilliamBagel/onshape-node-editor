@@ -793,7 +793,15 @@ export function groupFunctionSignature(definition: GroupDefinition): GroupFuncti
             const socket = definition.inputs.find((entry) => entry.socketKey === key);
             if (socket != null) {
                 usedNames.add(key);
-                params.push({ socket, implicit: null, name: key, fsType: fsTypeOf(socket) });
+                // Explicit context/id boundary sockets still take the
+                // implicit call path: graph-codegen namespaces the `id`
+                // mapping per instance (and the qc-by-instance-id
+                // composition assumes that namespaced call), so sourcing
+                // the argument from the boundary socket's producer expr
+                // would pass the bare feature id while consumers compose
+                // instance ids — live-proven 2026-12-16, golfballloop
+                // (explicit id socket) vs cabinetgrp (implicit id).
+                params.push({ socket, implicit: key, name: key, fsType: fsTypeOf(socket) });
                 consumedSockets.add(socket.id);
             } else {
                 usedNames.add(key);
