@@ -257,6 +257,52 @@ function generateFunctionBody(
     const byId = new Map(members.map((member) => [member.id, member]));
     const ordered = topologicalMembers(definition);
 
+    // Loop groups (L2, count bounds): the body is wrapped in a `for` loop
+    // inside this helper function. Carried sockets (loop.carried labels)
+    // are function parameters copied into mutable locals before the loop,
+    // reassigned from their boundary outputs at each iteration end, and
+    // returned after the loop. The boundary input with id "index" feeds
+    // members from the loop variable instead of a parameter.
+    const loop = definition.loop ?? null;
+    if (loop != null && loop.boundType !== "count") {
+        throw new Error(
+            `Group "${definition.id}": array loop bounds are not supported yet (iteration plan L4); ` +
+                `use a count bound.`,
+        );
+    }
+    const LOOP_VAR = "loopIndex";
+    const carriedLocals = new Map<string, string>();
+    if (loop != null) {
+        const taken = new Set(signature.params.map((param) => param.name));
+        taken.add(LOOP_VAR);
+        for (const name of loop.carried) {
+            const param = signature.params.find((entry) => entry.socket != null && entry.socket.label === name);
+            if (param == null) {
+                throw new Error(
+                    `Group "${definition.id}": loop carried socket "${name}" has no boundary input with that label; ` +
+                        `bind a member input to a boundary input labeled "${name}".`,
+                );
+            }
+            const hasOutput = signature.valuedOutputs.some((socket) => socket.label === name);
+            if (!hasOutput) {
+                throw new Error(
+                    `Group "${definition.id}": loop carried socket "${name}" has no boundary output with that label; ` +
+                        `bind a member output to a boundary output labeled "${name}" (the post-loop value).`,
+                );
+            }
+            let local = `carried_${sanitizeFsIdentifier(name, "value")}`;
+            let counter = 0;
+            while (taken.has(local)) {
+                local = `carried_${sanitizeFsIdentifier(name, "value")}${counter}`;
+                counter += 1;
+            }
+            taken.add(local);
+            carriedLocals.set(name, local);
+        }
+    }
+    const boundarySocketFor = (memberId: string, inputKey: string): GroupSocketDefinition | undefined =>
+        definition.inputs.find((socket) => socket.nodeId === memberId && socket.socketKey === inputKey);
+
     // Internal connections by target member + input key.
     const incoming = new Map<string, { sourceId: string; sourceOutput: string }>();
     for (const connection of definition.connections) {
@@ -300,6 +346,19 @@ function generateFunctionBody(
                 return { kind: "none" };
             }
             return { kind: "member", memberId: producer.id, outputKey: connection.sourceOutput };
+        }
+        // Loop feeds take precedence over the plain parameter name: the
+        // "index" boundary input is the loop variable, and a carried
+        // boundary input reads its mutable carried local.
+        if (loop != null) {
+            const loopSocket = boundarySocketFor(member.id, inputKey);
+            if (loopSocket != null && loopSocket.id === "index") {
+                return { kind: "param", name: LOOP_VAR };
+            }
+            const carriedLocal = loopSocket != null ? carriedLocals.get(loopSocket.label) : undefined;
+            if (carriedLocal != null) {
+                return { kind: "param", name: carriedLocal };
+            }
         }
         const param = paramNameFor(member.id, inputKey);
         if (param != null) {
@@ -349,6 +408,12 @@ function generateFunctionBody(
                 }
             } else if (feed.kind === "param") {
                 variableMapping[inputKey] = feed.name;
+                // Math-expression members substitute only inputProducers
+                // (their variableMapping is ignored), and the expression
+                // planner treats non-member producer strings as external
+                // identifiers verbatim — so param feeds (including loop
+                // carried/index feeds) must be registered in both maps.
+                inputProducers[inputKey] = feed.name;
             }
         }
         const expression = member.getExpressionInfo({ variableMapping, inputProducers });
@@ -361,6 +426,12 @@ function generateFunctionBody(
     // Top-level variables declared by members (e.g. a CustomFeature's
     // selection query) are emitted at the top of the function body.
     const reserved = new Set<string>(signature.params.map((param) => param.name));
+    if (loop != null) {
+        reserved.add(LOOP_VAR);
+        for (const local of carriedLocals.values()) {
+            reserved.add(local);
+        }
+    }
     for (const member of ordered) {
         if (member instanceof GroupNode && !groupUsesExpressionPath(member.getDefinition())) {
             reserved.add(groupResultVariable(member.id));
@@ -503,13 +574,18 @@ function generateFunctionBody(
         });
     }
 
-    const lines = [
+    const bodyLines = [
         ...topLevelLines,
         ...assembleExpressionCode(valueExpressions, statements, reserved),
     ];
 
     // Return the boundary outputs (context/id pass-throughs excluded).
+    // Loop carried outputs read their mutable local after the loop.
     const returnIdentifier = (socket: GroupSocketDefinition): string => {
+        const carriedLocal = loop != null ? carriedLocals.get(socket.label) : undefined;
+        if (carriedLocal != null) {
+            return carriedLocal;
+        }
         if (socket.nodeId == null || socket.socketKey == null) {
             throw new Error(
                 `Group "${definition.id}" boundary output "${socket.label}" (${socket.id}) is not bound to a member output; ` +
@@ -525,6 +601,41 @@ function generateFunctionBody(
         }
         return outputIdentifier(member, socket.socketKey);
     };
+    if (loop != null) {
+        const boundParam = signature.params.find((param) => param.implicit === "loopBound");
+        if (boundParam == null) {
+            throw new Error(`Group "${definition.id}": loop definition has no loopBound parameter.`);
+        }
+        const lines: NodeFeaturescriptInfo[] = [];
+        for (const [name, local] of carriedLocals) {
+            const param = signature.params.find((entry) => entry.socket != null && entry.socket.label === name);
+            lines.push({ line: `var ${local} = ${param?.name ?? name};` });
+        }
+        lines.push({
+            line: `for (var ${LOOP_VAR} = 0; ${LOOP_VAR} < ${boundParam.name}; ${LOOP_VAR} += 1) {`,
+            postindent: 1,
+        });
+        lines.push(...bodyLines);
+        for (const name of loop.carried) {
+            const local = carriedLocals.get(name) as string;
+            const socket = signature.valuedOutputs.find((entry) => entry.label === name) as GroupSocketDefinition;
+            // Not returnIdentifier: inside the loop the carried output's
+            // member value is the assignment source, not the local itself.
+            lines.push({ line: `${local} = ${outputIdentifier(byId.get(socket.nodeId as string) as OnshapeNode, socket.socketKey as string)};` });
+        }
+        lines.push({ line: "}", preindent: -1 });
+        if (signature.valuedOutputs.length === 1) {
+            lines.push({ line: `return ${returnIdentifier(signature.valuedOutputs[0])};` });
+        } else if (signature.valuedOutputs.length > 1) {
+            const entries = signature.valuedOutputs.map(
+                (socket, index) => `"${escapeFsString(signature.outputKeys[index])}" : ${returnIdentifier(socket)}`,
+            );
+            lines.push({ line: `return { ${entries.join(", ")} };` });
+        }
+        return lines;
+    }
+
+    const lines = bodyLines;
     if (signature.valuedOutputs.length === 1) {
         lines.push({ line: `return ${returnIdentifier(signature.valuedOutputs[0])};` });
     } else if (signature.valuedOutputs.length > 1) {

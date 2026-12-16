@@ -665,6 +665,11 @@ export function groupOutputKeys(definition: GroupDefinition): string[] {
 
 /** Whether this definition's instances codegen through the value-expression path. */
 export function groupUsesExpressionPath(definition: GroupDefinition): boolean {
+    // Loop groups always call through the statement path: the loop body
+    // (and its carried locals) lives in the generated function (L2).
+    if (definition.loop != null) {
+        return false;
+    }
     return !definitionIsStatementKind(definition) && valuedBoundaryOutputs(definition).length === 1;
 }
 
@@ -734,10 +739,10 @@ const FS_TYPE_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 export interface GroupFunctionParam {
-    /** The boundary input socket, or null for an implicit `context`/`id` parameter. */
+    /** The boundary input socket, or null for an implicit `context`/`id`/`loopBound` parameter. */
     socket: GroupSocketDefinition | null;
-    /** `context`/`id` for an implicit parameter; null when sourced from a boundary socket. */
-    implicit: "context" | "id" | null;
+    /** `context`/`id` for an implicit parameter; `loopBound` for a loop group's bound; null when sourced from a boundary socket. */
+    implicit: "context" | "id" | "loopBound" | null;
     /** Parameter identifier in the generated function. */
     name: string;
     /** The `is <Type>` annotation, when the boundary socket declares a known FeatureScript type. */
@@ -800,8 +805,16 @@ export function groupFunctionSignature(definition: GroupDefinition): GroupFuncti
         if (consumedSockets.has(socket.id)) {
             continue;
         }
+        // Loop groups (L2): the boundary input with id "index" is the loop
+        // variable inside the body, never a call parameter.
+        if (definition.loop != null && socket.id === "index") {
+            continue;
+        }
         const desired = sanitizeFsIdentifier(socket.label, sanitizeFsIdentifier(socket.socketKey ?? socket.label, "input"));
         params.push({ socket, implicit: null, name: uniqueName(desired), fsType: fsTypeOf(socket) });
+    }
+    if (definition.loop != null) {
+        params.push({ socket: null, implicit: "loopBound", name: uniqueName("loopBound"), fsType: "number" });
     }
     return {
         kind: statement ? "statement" : "value",

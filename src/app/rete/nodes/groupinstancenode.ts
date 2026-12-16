@@ -85,6 +85,11 @@ export class GroupNode extends OnshapeNode {
             this.removeOutput(key);
         }
         for (const socket of this.definition.inputs) {
+            // Loop groups: the "index" boundary input is internal (the
+            // loop variable), never an instance socket.
+            if (this.definition.loop != null && socket.id === "index") {
+                continue;
+            }
             const valueType = socket.valueType != null ? parseValueType(socket.valueType) : undefined;
             const input = new OnshapeInput(
                 new OnshapeSocket(socket.label, valueType),
@@ -98,6 +103,15 @@ export class GroupNode extends OnshapeNode {
             input.showControl = false;
             input.showLabel = true;
             this.addInput(socket.id, input);
+        }
+        // Loop groups (L2): the iteration bound is an instance input named
+        // `count` (count bounds; array bounds land in L4). It is not part
+        // of the definition's boundary inputs — it exists only here.
+        if (this.definition.loop?.boundType === "count") {
+            const countInput = new OnshapeInput(new OnshapeSocket("count"), "count", "unknown");
+            countInput.showControl = false;
+            countInput.showLabel = true;
+            this.addInput("count", countInput);
         }
         for (const socket of this.definition.outputs) {
             const valueType = socket.valueType != null ? parseValueType(socket.valueType) : undefined;
@@ -122,6 +136,11 @@ export class GroupNode extends OnshapeNode {
     private callArguments(variableMapping: Record<string, string>): string[] {
         const signature = groupFunctionSignature(this.definition);
         return signature.params.map((param) => {
+            if (param.implicit === "loopBound") {
+                // Unwired bound: emit the undefined name `loopCount` so the
+                // studio fails to compile loudly instead of looping silently.
+                return variableMapping["count"] ?? "loopCount";
+            }
             if (param.implicit != null) {
                 return variableMapping[param.implicit] ?? param.implicit;
             }
