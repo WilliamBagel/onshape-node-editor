@@ -148,6 +148,17 @@ const CASES: Array<{
         ],
     },
     {
+        name: "bntransform-graph (cube -> bnTransformElements(qCreatedBy(BODY), identity))",
+        fixture: "qa/fixtures/bntransform-graph.json",
+        nodes: 5,
+        connections: 7,
+        fragments: [
+            "export const bnTransformTest",
+            "bnTransformElements(context,",
+            "opTransform(context, id, {",
+        ],
+    },
+    {
         name: "present-graph (gift box: panel carcass + lid + ribbon straps, UNION)",
         fixture: "qa/fixtures/present-graph.json",
         nodes: 97,
