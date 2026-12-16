@@ -216,6 +216,12 @@
       "severity": "moderate",
       "package": "glob",
       "reason": "Codegen/build-time only via glob tooling. Absolute ignore-pattern bypass needs a brace-containing cwd path chosen by the attacker; CI/repo paths are controlled. Not shipped."
+    },
+    {
+      "id": "1253089",
+      "severity": "moderate",
+      "package": "node-semver",
+      "reason": "Dev-only transitive via @babel/core (vite-plugin-vue-devtools chain). ReDoS in range parsing; ranges parsed are internal constants, never attacker input. Not shipped in app bundle or Azure server."
     }
   ]
 }
