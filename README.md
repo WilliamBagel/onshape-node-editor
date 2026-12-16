@@ -22,6 +22,9 @@ pnpm run build         # type-check + build:app + build:server
 
 ## Docs
 
+- [`docs/walkthrough.md`](docs/walkthrough.md) — using the editor:
+  Build/Upload/Run loop, node kinds, per-graph studios, organizing
+  big graphs, shortcuts.
 - [`AIREADME.md`](AIREADME.md) — repo map: live/dead/absent state, commands,
   file map, and traps.
 - [`docs/extension-setup.md`](docs/extension-setup.md) — Onshape extension
