@@ -606,11 +606,18 @@ The credentials it wants are the Web App's **SCM / publish** credentials
 (Deployment Center → FTPS/publish credentials in the Azure portal), not an
 AAD token. They are separate from the OAuth client secret in §4.1.
 
-**L3 (deployed Web App answering on Azure) is not verified by the #28
-change.** Manual steps for the maintainer: create or convert the
-`onshape-node-editor-function` app to a Node Web App (or create a new one and
-update `src/app/app.ts:50` `myserver`), set the Application Settings from
-§4.1, run `pnpm run deploy:server` with the root `.env` filled in, then check
+**L3 verified live (2026-12-15):** the Web App `onshape-node-editor-web`
+(Node 22 LTS, eastus) serves the panel at
+`https://onshape-node-editor-web.azurewebsites.net/onshape-node-editor/` with
+OAuth answering 200s in the CDP corpus drives; the live deployment ships one
+combined zip (server at root, frontend under `onshape-node-editor/`,
+`node_modules` included because OneDeploy does not install dependencies) via
+`az webapp deploy --type zip`, and the server serves the frontend statics
+itself (`src/server/staticApp.ts`). The steps below are the original #28
+manual-verification recipe, kept for reference: create or convert the app to
+a Node Web App (update `src/app/app.ts:67` `myserver` if renamed), set the
+Application Settings from §4.1, run `pnpm run deploy:server` with the root
+`.env` filled in, then check
 `curl -s -o /dev/null -w '%{http_code}' https://<app>.azurewebsites.net/oauthsignin?redirectOnshapeUri=https%3A%2F%2Fcad.onshape.com%2F`
 returns `302` and the Pages URLs in §9 return `200`.
 
