@@ -39,23 +39,31 @@ import type { BaseAreaPlugin } from "rete-area-plugin";
 import type { BaseSchemes } from "rete";
 
 export const FRAME_PADDING = 16;
-/** Height of FrameNodeView's header; the frame label sits above the first child. */
-export const FRAME_HEADER_HEIGHT = 30;
+/** Height of FrameNodeView's header including vertical padding and border. */
+export const FRAME_HEADER_HEIGHT = 33;
 /** Below the connection layer (-5), above the background (-10). */
 export const FRAME_Z_INDEX = -6;
 export const BACKGROUND_Z_INDEX = -10;
 
-/** Collapsed-frame geometry: fixed width, one row per member. */
+/** Collapsed-frame geometry; kept in sync with FrameNodeView's CSS. */
 export const FRAME_COLLAPSED_WIDTH = 280;
 export const FRAME_COLLAPSED_ROW_HEIGHT = 22;
-export const FRAME_COLLAPSED_PADDING = 8;
+export const FRAME_COLLAPSED_GAP = 2;
+export const FRAME_COLLAPSED_PADDING_TOP = 4;
+export const FRAME_COLLAPSED_PADDING_BOTTOM = 8;
+export const FRAME_BORDER_WIDTH = 1;
 
 /** Size of a collapsed frame holding `memberCount` stacked rows. */
 export function collapsedFrameSize(memberCount: number): Size {
-    const rows = Math.max(0, memberCount);
+    // The empty frame renders one placeholder row, so it needs the same
+    // minimum stack height as a single member.
+    const rows = Math.max(1, Math.max(0, memberCount));
+    const gaps = Math.max(0, rows - 1) * FRAME_COLLAPSED_GAP;
     return {
         width: FRAME_COLLAPSED_WIDTH,
-        height: FRAME_HEADER_HEIGHT + rows * FRAME_COLLAPSED_ROW_HEIGHT + FRAME_COLLAPSED_PADDING,
+        height: 2 * FRAME_BORDER_WIDTH + FRAME_HEADER_HEIGHT +
+            FRAME_COLLAPSED_PADDING_TOP + FRAME_COLLAPSED_PADDING_BOTTOM +
+            rows * FRAME_COLLAPSED_ROW_HEIGHT + gaps,
     };
 }
 

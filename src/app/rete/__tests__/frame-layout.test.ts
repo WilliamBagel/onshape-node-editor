@@ -174,9 +174,16 @@ describe("installFrameSizeSync", () => {
 });
 
 describe("collapsedFrameSize / frameDescendantIds", () => {
-    it("sizes a collapsed frame as header + one row per member", () => {
-        expect(collapsedFrameSize(0).height).toBe(FRAME_HEADER_HEIGHT + 8);
-        expect(collapsedFrameSize(3).height).toBe(FRAME_HEADER_HEIGHT + 3 * 22 + 8);
+    it("reserves the full rendered height for the empty placeholder row", () => {
+        // Header (33px including vertical padding/border) + frame borders
+        // + stack padding + one 22px empty row must all fit in the frame.
+        expect(collapsedFrameSize(0).height).toBe(69);
+    });
+
+    it("accounts for every stacked row and the gaps between rows", () => {
+        // 2px frame border + 33px header + 12px stack padding +
+        // 3×22px rows + 2×2px gaps = 117px.
+        expect(collapsedFrameSize(3).height).toBe(117);
         expect(collapsedFrameSize(3).width).toBe(280);
     });
 
