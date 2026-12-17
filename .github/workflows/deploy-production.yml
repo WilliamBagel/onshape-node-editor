@@ -91,6 +91,7 @@ jobs:
         run: python3 -m pip install --user --break-system-packages pillow
 
       - name: Serve the app for exploratory UI QA
+        id: ui-server
         run: |
           # The production entrypoint goes through Onshape OAuth and cannot run
           # without the Onshape host; the dev entrypoint boots the sample graph
@@ -154,54 +155,54 @@ jobs:
         run: pnpm run qa:default-graph
 
       - name: Testcubechamfer fixture check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:testcubechamfer
 
       - name: Pattern graph check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:pattern-graph
       - name: QA golfball
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:golfball
 
       - name: QA knob
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:knob
 
       - name: QA flange
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:flange
 
       - name: QA dice
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:dice
 
       - name: QA spring
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:spring
 
       - name: QA hole
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:hole
 
       - name: Drag-create gestures check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:drag-create
@@ -212,13 +213,13 @@ jobs:
         run: pnpm run qa:collapsed-grid
 
       - name: Documentation and group navigation check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:docs-nav
 
       - name: Build validation check
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.ui-server.outcome == 'success' }}
         env:
           QA_URL: http://127.0.0.1:5173/onshape-node-editor/
         run: pnpm run qa:build-validation

@@ -14,6 +14,8 @@
         type="button"
         class="frame-collapse-toggle"
         :title="data.collapsed ? 'Expand frame' : 'Collapse frame'"
+        :aria-label="data.collapsed ? 'Expand frame' : 'Collapse frame'"
+        :aria-expanded="!data.collapsed"
         @pointerdown.stop
         @click.stop="toggleCollapse"
         @dblclick.stop
@@ -23,7 +25,7 @@
         class="frame-title"
         v-show="!titleEditFocus"
         style="user-select: none;"
-        @dblclick="titleEditFocus = true"
+        @dblclick="beginTitleEdit"
         >{{ data.label }}</span
       >
       <input
@@ -33,7 +35,8 @@
         v-model="data.label"
         v-show="titleEditFocus"
         @blur="endTitleEdit"
-        @keydown.enter="endTitleEdit"
+        @keydown.enter.prevent="endTitleEdit"
+        @keydown.esc.prevent.stop="cancelTitleEdit"
         @pointerdown.stop
       />
       <span class="frame-actions">
@@ -42,6 +45,7 @@
           class="frame-color"
           v-model="data.color"
           title="Frame colour"
+          aria-label="Frame colour"
           @change="data.update()"
           @pointerdown.stop
         />
@@ -60,7 +64,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, ref, type PropType } from "vue";
+import { defineComponent, nextTick, onMounted, ref, type PropType } from "vue";
 import type { FrameNode } from "../rete/nodes/framenode";
 import { installNodeCategoryStyles } from "../ui/nodeTypeColors";
 
@@ -74,15 +78,30 @@ export default defineComponent({
   setup(props) {
     const titleEditFocus = ref(false);
     const titleEditElem = ref<HTMLInputElement | null>(null);
+    let titleBeforeEdit = props.data.label;
 
     // Colour-coded node types: a frame is its own category, so the shared
     // `[data-node-category]` rule tints its title bar (#99; see
     // `ui/nodeTypeColors.ts`).
     onMounted(() => installNodeCategoryStyles());
 
+    async function beginTitleEdit() {
+      titleBeforeEdit = props.data.label;
+      titleEditFocus.value = true;
+      await nextTick();
+      titleEditElem.value?.focus();
+      titleEditElem.value?.select();
+    }
+
     function endTitleEdit() {
       titleEditFocus.value = false;
       props.data.setTitle(props.data.label);
+      props.data.update();
+    }
+
+    function cancelTitleEdit() {
+      props.data.setTitle(titleBeforeEdit);
+      titleEditFocus.value = false;
       props.data.update();
     }
 
@@ -91,7 +110,7 @@ export default defineComponent({
       props.data.update();
     }
 
-    return { titleEditFocus, titleEditElem, endTitleEdit, toggleCollapse };
+    return { titleEditFocus, titleEditElem, beginTitleEdit, endTitleEdit, cancelTitleEdit, toggleCollapse };
   },
 });
 </script>

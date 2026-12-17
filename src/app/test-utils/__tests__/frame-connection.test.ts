@@ -29,15 +29,45 @@ function connectionData(source: string, target: string, id: string) {
   };
 }
 
-describe('frame view: no collapse affordance', () => {
-  it('renders no toggle and no collapsed body; frames stay expanded', () => {
+describe('frame view: collapse controls and keyboard editing', () => {
+  it('renders an accessible collapse toggle and updates its state', async () => {
     const frame = new FrameNode('Finishing');
-    expect(frame.collapsed).toBe(false);
     const wrapper = mount(FrameNodeView, { props: { data: frame, width: 320, height: 200 } });
-    expect(wrapper.find('.frame-toggle').exists()).toBe(false);
-    expect(wrapper.find('.frame-body').exists()).toBe(false);
-    expect(wrapper.classes()).not.toContain('collapsed');
-    expect(wrapper.find('.frame-title').text()).toBe('Finishing');
+    const toggle = wrapper.get('.frame-collapse-toggle');
+    expect(toggle.attributes('aria-label')).toBe('Collapse frame');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.find('[data-testid="frame-stack"]').exists()).toBe(false);
+    expect(wrapper.get('input[type="color"]').attributes('aria-label')).toBe('Frame colour');
+    await toggle.trigger('click');
+    await nextTick();
+    expect(frame.collapsed).toBe(true);
+    expect(wrapper.get('.frame-collapse-toggle').attributes('aria-label')).toBe('Expand frame');
+    expect(wrapper.get('.frame-collapse-toggle').attributes('aria-expanded')).toBe('false');
+    expect(wrapper.find('[data-testid="frame-stack"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('focuses the title editor on double-click and commits on Enter', async () => {
+    const frame = new FrameNode('Finishing');
+    const wrapper = mount(FrameNodeView, { props: { data: frame, width: 320, height: 200 }, attachTo: document.body });
+    await wrapper.get('.frame-title').trigger('dblclick');
+    await nextTick();
+    const input = wrapper.get('.frame-title-edit').element as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    await wrapper.get('.frame-title-edit').setValue('Polished');
+    await wrapper.get('.frame-title-edit').trigger('keydown.enter');
+    expect(frame.label).toBe('Polished');
+    wrapper.unmount();
+  });
+
+  it('restores the original title when editing is cancelled with Escape', async () => {
+    const frame = new FrameNode('Finishing');
+    const wrapper = mount(FrameNodeView, { props: { data: frame, width: 320, height: 200 } });
+    await wrapper.get('.frame-title').trigger('dblclick');
+    await wrapper.get('.frame-title-edit').setValue('Discard me');
+    await wrapper.get('.frame-title-edit').trigger('keydown.esc');
+    expect(frame.label).toBe('Finishing');
+    expect(wrapper.get('.frame-title').text()).toBe('Finishing');
     wrapper.unmount();
   });
 });
